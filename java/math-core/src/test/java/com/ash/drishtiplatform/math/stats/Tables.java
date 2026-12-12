@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.Map;
 
 /** Reads the JSONL reference tables of src/test/resources/tables (written by tools/math_tables.py): a minimal JSON reader, objects of strings, numbers and arrays. */
-final class Tables {
+public final class Tables {
     private final String s;
     private int i;
 
@@ -23,7 +23,7 @@ final class Tables {
         this.s = s;
     }
 
-    static List<Map<String, Object>> read(String name) {
+    public static List<Map<String, Object>> read(String name) {
         List<Map<String, Object>> rows = new ArrayList<>();
         try (InputStream in = Tables.class.getResourceAsStream("/tables/" + name);
                 BufferedReader r = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8))) {
@@ -83,12 +83,12 @@ final class Tables {
         return d;
     }
 
-    static double num(Object o) {
+    public static double num(Object o) {
         return (Double) o;
     }
 
     @SuppressWarnings("unchecked")
-    static double[] arr(Object o) {
+    public static double[] arr(Object o) {
         List<Object> l = (List<Object>) o;
         double[] a = new double[l.size()];
         for (int k = 0; k < a.length; k++) {

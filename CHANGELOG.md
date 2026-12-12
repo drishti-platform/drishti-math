@@ -71,3 +71,11 @@ Entries are written per release; the work of the next release is listed first, u
 - **Documentation**: `docs/guide/STATISTICS-3.md`, `docs/tutorials/06-tall-regression.md` (checked against `math-examples`), regenerated `docs/reference/`;
   `python tools/math_tables.py s6` writes `tables/s6.jsonl` (numpy and scipy answers for regression, principal components, robust estimators, autocorrelation,
   periodogram and the GARCH likelihood). The README no longer lists tutorial 5 and statistics part 2 twice.
+- **Quant maths part 1 (slice S7)**: package `quant`. `Var` (`valueAtRisk` with `VarRule` KTH_WORST / INTERPOLATED, `expectedShortfall` with `TailRule` WORST_K /
+  FRACTIONAL, `weightedValueAtRisk` and `weightedExpectedShortfall`, `ageWeights`, `volatilityScaled` for filtered scenarios, `componentVar` and
+  `componentExpectedShortfall` that add up to the portfolio measure, `incrementalVar`; the tail size n(1-c) is read with a 1e-9 near-tie rule); `ParametricVar` (normal,
+  Student t scaled to the stated standard deviation, Cornish-Fisher with a monotonicity check, normal portfolio VaR and components); `Backtest` (`exceptions`,
+  `trafficLight` reproducing the published 250-day table, `run` returning `BacktestResult` with the Kupiec and Christoffersen tests); `Aggregate` (`aggregate`
+  sqrt(w'Rw), Euler `contributions`, two-level `bucketed` with optional clamped bucket sums, `diversificationBenefit`). Pure Java, no new dependency.
+- **Documentation**: `docs/guide/QUANT.md`, `docs/tutorials/07-var-by-hand.md` (checked against `math-examples`), regenerated `docs/reference/`;
+  `python tools/math_tables.py s7` writes `tables/s7.jsonl` (numpy and scipy).

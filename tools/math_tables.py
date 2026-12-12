@@ -7,6 +7,8 @@
   python tools/math_tables.py sobol    the Joe-Kuo direction numbers (first 1024 dimensions) from the data file of scipy,
                                        and the known-answer points of scipy.stats.qmc.Sobol (unscrambled)
   python tools/math_tables.py s6       regression, PCA, robust and time-series tables from numpy and scipy (seeded, no mpmath needed)
+  python tools/math_tables.py s7       value-at-risk, expected shortfall, components, parametric forms, aggregation and traffic-light tables
+                                       from numpy and scipy (seeded; independent formulations of the same definitions)
   python tools/math_tables.py rng      known-answer vectors of Philox4x32-10, SplitMix64 and xoshiro256++ from an independent
                                        implementation in this file
 
@@ -462,6 +464,126 @@ def s6():
     emit(TABLES / "s6.jsonl", rows)
 
 
+def s7():
+    """Seeded data and the answers of independent numpy / scipy formulations of the value-at-risk, aggregation and backtest definitions."""
+    import numpy as np
+    from scipy import stats, integrate
+    rng_ = np.random.default_rng(20261213)
+    rows = []
+    L = lambda a: [float(v) for v in np.asarray(a).ravel()]
+
+    def hist(pnl, c):
+        n = len(pnl)
+        s = np.sort(pnl)                      # worst first
+        t = n * (1 - c)
+        t = round(t) if abs(t - round(t)) <= 1e-9 * max(1, t) else t
+        k = max(1, int(np.ceil(t)))
+        kth = -s[k - 1]
+        fl = int(np.floor(t))
+        if fl < 1:
+            interp = -s[0]
+        else:
+            f = t - fl
+            interp = -((1 - f) * s[fl - 1] + f * s[min(fl, n - 1)]) if f != 0 else -s[fl - 1]
+        es_k = -float(np.mean(s[:k]))
+        # fractional ES as -(1/alpha) * integral of the empirical quantile function over (0, alpha)
+        edges = np.arange(n + 1) / n
+        alpha = 1 - c
+        mass = np.clip(np.minimum(edges[1:], alpha) - edges[:-1], 0, None)
+        es_f = -float(np.sum(mass * s) / alpha) if t >= 1 else -s[0]
+        return kth, interp, es_k, es_f
+
+    for n in (500, 253, 1000, 97):
+        pnl = rng_.standard_t(5, n) * 1.2e5 + 3e3
+        for c in (0.99, 0.975, 0.95, 0.999):
+            kth, interp, es_k, es_f = hist(pnl, c)
+            rows.append({"k": "var", "n": n, "c": c, "pnl": L(pnl), "kth": kth, "interp": interp, "esk": es_k, "esf": es_f})
+
+    # weighted scenarios
+    n = 300
+    pnl = rng_.standard_normal(n) * 1e4
+    lam = 0.98
+    age = np.arange(n)[::-1]
+    w = lam ** age * (1 - lam) / (1 - lam ** n)
+    rnd = rng_.random(n) + 0.1
+    for name, ww in (("age", w), ("random", rnd)):
+        for c in (0.99, 0.95, 0.9):
+            order = np.argsort(pnl, kind="stable")
+            tot = ww.sum()
+            mass = (1 - c) * tot
+            cum = np.cumsum(ww[order])
+            j = int(np.searchsorted(cum, mass * (1 - 1e-12), side="left"))
+            var = -pnl[order[j]]
+            before = cum[j - 1] if j > 0 else 0.0
+            take = np.concatenate([ww[order][:j], [mass - before]])
+            es = -float(np.sum(take * pnl[order][: j + 1]) / mass)
+            rows.append({"k": "wvar", "name": name, "c": c, "pnl": L(pnl), "w": L(ww), "var": float(var), "es": es})
+    rows.append({"k": "age", "n": 10, "lam": 0.9, "w": L(0.9 ** np.arange(9, -1, -1) * 0.1 / (1 - 0.9 ** 10))})
+
+    # components
+    for n, m, c in ((400, 5, 0.99), (250, 4, 0.975), (333, 6, 0.95)):
+        P = rng_.standard_normal((n, m)) * np.array([1, 2, 3, 1.5, 0.5, 2.5][:m]) * 1e4
+        tot = P.sum(1)
+        s_order = np.argsort(tot, kind="stable")
+        t = n * (1 - c)
+        t = round(t) if abs(t - round(t)) <= 1e-9 * max(1, t) else t
+        k = max(1, int(np.ceil(t)))
+        comp_k = -P[s_order[k - 1]]
+        fl = int(np.floor(t)); f = t - fl
+        comp_i = -P[s_order[fl - 1]] if f == 0 else -((1 - f) * P[s_order[fl - 1]] + f * P[s_order[fl]])
+        es_wk = -P[s_order[:k]].mean(0)
+        comp_f = -(P[s_order[:fl]].sum(0) + f * (P[s_order[fl]] if f else 0)) / t
+        rows.append({"k": "comp", "n": n, "m": m, "c": c, "p": L(P), "kth": L(comp_k), "interp": L(comp_i), "esk": L(es_wk), "esf": L(comp_f)})
+
+    # parametric
+    for c in (0.9, 0.95, 0.99, 0.999):
+        for nu in (3.0, 4.5, 10.0, 60.0):
+            mu, sg = 250.0, 1.7e4
+            sc = sg * np.sqrt((nu - 2) / nu)
+            q = stats.t.ppf(c, nu)
+            tail = integrate.quad(lambda x: x * stats.t.pdf(x, nu), q, np.inf, epsabs=0, epsrel=1e-12, limit=400)[0] / (1 - c)
+            rows.append({"k": "tvar", "c": c, "nu": nu, "mu": mu, "sg": sg, "var": float(-mu + sc * q), "es": float(-mu + sc * tail)})
+        z = stats.norm.ppf(c)
+        mu, sg = -120.0, 9.5e3
+        rows.append({"k": "nvar", "c": c, "mu": mu, "sg": sg, "var": float(-mu + sg * z), "es": float(-mu + sg * stats.norm.pdf(z) / (1 - c))})
+        for S, K in ((0.0, 0.0), (-0.4, 1.5), (0.3, 0.8), (-0.8, 3.0)):
+            zc = z + (z * z - 1) * S / 6 + (z ** 3 - 3 * z) * K / 24 - (2 * z ** 3 - 5 * z) * S * S / 36
+            slope = 1 + z * S / 3 + (3 * z * z - 3) * K / 24 - (6 * z * z - 5) * S * S / 36
+            rows.append({"k": "cf", "c": c, "mu": 0.0, "sg": 1.0, "S": S, "K": K, "var": float(-0.0 + zc), "ok": int(slope > 0)})
+
+    # aggregation
+    def corr(m):
+        A = rng_.standard_normal((m, m + 3))
+        C = A @ A.T
+        d = np.sqrt(np.diag(C))
+        return C / d[:, None] / d[None, :]
+    for m in (1, 2, 5, 12):
+        R = corr(m)
+        w = rng_.standard_normal(m) * 100
+        K = float(np.sqrt(w @ R @ w))
+        rows.append({"k": "agg", "m": m, "r": L(R), "w": L(w), "K": K, "parts": L(w * (R @ w) / K)})
+    sizes = (3, 4, 2)
+    Rs = [corr(m) for m in sizes]
+    ws = [rng_.standard_normal(m) * 50 for m in sizes]
+    G = corr(3) * 0.5
+    np.fill_diagonal(G, 1.0)
+    for clamp in (0, 1):
+        Ks = [float(np.sqrt(w @ R @ w)) for w, R in zip(ws, Rs)]
+        Ss = [float(np.clip(w.sum(), -K, K)) if clamp else float(w.sum()) for w, K in zip(ws, Ks)]
+        q = sum(K * K for K in Ks) + sum(G[i, j] * Ss[i] * Ss[j] for i in range(3) for j in range(3) if i != j)
+        rows.append({"k": "bucket", "clamp": clamp, "sizes": [float(s) for s in sizes], "w": L(np.concatenate(ws)), "r": L(np.concatenate([R.ravel() for R in Rs])),
+                     "g": L(G), "K": Ks, "S": Ss, "total": float(np.sqrt(q))})
+
+    # traffic light: the zone of every exception count, from the binomial cdf rounded to the four digits of the table
+    for n, c in ((250, 0.99), (500, 0.99), (250, 0.95), (1000, 0.975)):
+        zones = []
+        for x in range(0, 61):
+            cum = stats.binom.cdf(x, n, 1 - c)
+            zones.append(0 if cum < 0.95 else (1 if round(cum, 4) < 0.9999 else 2))
+        rows.append({"k": "zone", "n": n, "c": c, "zones": [float(z) for z in zones]})
+    emit(TABLES / "s7.jsonl", rows)
+
+
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
-    {"tables": tables, "sobol": sobol, "rng": rng, "s6": s6}.get(cmd, lambda: print(__doc__))()
+    {"tables": tables, "sobol": sobol, "rng": rng, "s6": s6, "s7": s7}.get(cmd, lambda: print(__doc__))()
