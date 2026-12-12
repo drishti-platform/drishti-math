@@ -28,18 +28,19 @@ dependency. It is not published to any registry: consumers build it from source.
 | Decompositions | Cholesky, LU with partial pivoting, solve |
 | Memory | `Span` (chunks addressed by `long`), `MappedFile`, `Workspace` (cap, pooled off-heap slabs, spill), `Lease`, chunked reductions `SpanReduce`; `math-arrow` views over Arrow float64 columns |
 | Quant maths | historical, weighted and filtered value-at-risk and expected shortfall, components, normal / Student / Cornish-Fisher forms, backtests with the traffic light, correlation aggregation; interpolation of curves and surfaces on supplied nodes (linear, log-linear, natural and not-a-knot splines, monotone PCHIP, bilinear, bicubic); optimisation (Brent, Nelder-Mead, L-BFGS, Levenberg-Marquardt, linear and quadratic programs); simulation (factor draws, resampling, Brownian bridge, exact GBM and mean-reverting paths) |
+| Frames | `math-frame`: `Frame`, `Column` (float64 as a `Vec` view), `Expr`, a lazy plan (`LazyFrame`) that checks every step and writes as canonical JSON, and the Java frame engine (select, filter, with-columns, group-by, inner and left joins, as-of join, sort, concat, pivot, unpivot, rolling and cumulative windows); the parity fixture every frame engine must meet |
 | Health | `DrishtiMath.health()`: UP, DEGRADED or DOWN with reasons in words |
 
 ## Layout
 
 | Folder | What |
 |---|---|
-| `java/` | Maven wrapper, parent pom, modules `math-bom`, `math-core`, `math-arrow`, `math-examples`, `math-guards` |
+| `java/` | Maven wrapper, parent pom, modules `math-bom`, `math-core`, `math-arrow`, `math-frame`, `math-examples`, `math-guards` |
+| `docs/FRAME-CONTRACT.md` | the Frame contract, the plan format and the parity fixture specification |
 | `docs/guide/` | the guides: the maths, the algorithm, accuracy and complexity of each family |
 | `docs/tutorials/` | hands-on tutorials whose code and output are checked against `math-examples` |
 | `docs/reference/` | generated from the sources: `python tools/math.py docs` (`--check` fails when stale) |
 | `tools/math.py` | the one command (standard library only) |
-| `tools/math_tables.py` | writes the reference tables of the tests (needs mpmath and SciPy; run by hand, committed outputs) |
 | `tools/math_tables.py` | writes the reference tables of the tests (needs mpmath and SciPy; run by hand, committed outputs) |
 
 ## Build and test
@@ -57,6 +58,7 @@ Tests use fixed seeds and small sizes.
 - [Numerics, part 2](docs/guide/NUMERICS-2.md)
 - [Statistics, part 1](docs/guide/STATISTICS.md)
 - [Statistics, part 2](docs/guide/STATISTICS-2.md): special functions, distributions, tests, random streams, Sobol points, correlated draws
+- [The Frame contract](docs/FRAME-CONTRACT.md) and [Frames guide](docs/guide/FRAMES.md)
 - [Statistics, part 3](docs/guide/STATISTICS-3.md): regression, principal components, robust statistics, time series, GARCH
 - [Quant maths, part 1](docs/guide/QUANT.md): value-at-risk and expected shortfall (historical, weighted, filtered, components), normal / Student / Cornish-Fisher forms, backtests, correlation aggregation
 - [Quant maths, part 2](docs/guide/QUANT-2.md): interpolation and surfaces, optimisation, simulation

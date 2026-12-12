@@ -15,6 +15,7 @@
     <module>math-bom</module>
     <module>math-core</module>
     <module>math-arrow</module>
+    <module>math-frame</module>
     <module>math-examples</module>
     <module>math-guards</module>
   </modules>

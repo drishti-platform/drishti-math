@@ -1,0 +1,78 @@
+---
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. Drishti Math. Proprietary: see LICENSE.
+title: "Frames: the Frame API, the lazy plan and the Java frame engine"
+covers: math-frame 0.1.0 (pure Java), package com.ash.drishtiplatform.math.frame
+---
+
+<!-- Copyright (c) 2026 Ashutosh Sinha. Proprietary: see LICENSE. -->
+# Frames
+
+`math-frame` is the programmatic frame layer: a way to shape tables of numbers, text and flags before the maths families read them. It is not a second SQL engine (SQL text over lake
+tables is DuckDB's job), it never reads or writes the lake (Drishti Lake hands it Arrow batches, later), and it knows nothing of trades or instruments. The behaviour of every
+operation is fixed by the [Frame contract](../FRAME-CONTRACT.md) (types, null rules, output order, errors, the plan format and the parity fixture); this guide gives the algorithm and
+cost of each operation in the Java engine and the edge cases. The signatures are in the generated [reference](../reference/README.md) (`Frame`, `Column`, `Expr`, `LazyFrame`, `Plan`, `FrameEngine`,
+`FrameParity`); the hands-on version is [Tutorial 9](../tutorials/09-frames-to-maths.md), whose code and output are checked against `math-examples`.
+
+**How the behaviour is checked.** The parity fixture `java/math-frame/src/test/resources/parity/core.jsonl` holds 78 cases, one line each, with the expected frame worked out by hand and
+stated in the case name: every operation of the contract at least once, every null rule, the edge cases (empty input, all-null groups, `-0.0` and NaN as keys, duplicate join keys)
+and one case for each refusal. A test checks that every operation named in the contract has a case, so the fixture cannot fall behind the contract. Every engine is run against the same file.
+
+## 1. Columns and frames
+
+A `Column` is immutable: a name, one of four types (`FLOAT64`, `INT64`, `BOOL`, `STRING`) and a position-wise null mark. A float64 column holds a `Vec`, so `Column.doubles(name, vec)` is
+that vector itself (heap, direct, mapped, or Arrow-backed through `math-arrow`) and `column.vec()` hands the same view to any maths family without a copy; `vec()` refuses a column that holds
+nulls and `vecNaN()` copies with NaN in their place. A `Frame` is an ordered list of columns of one length with distinct names; operations return new frames and share the columns they do not change.
+Row selection (`take`) copies the selected values once, column by column.
+
+## 2. Expressions and plans
+
+An `Expr` is a tree of an operation, argument expressions and attributes. Building one checks the arity and the required attributes; typing is checked when it meets a schema. A `LazyFrame` is a
+plan plus the frames of its sources, and each method adds one node after checking it against the schema of its input (`Schemas.infer`): an unknown column, a predicate that is not bool, a text
+column in a sum, a column that is neither a key nor inside an aggregate in `group_by`, two output columns of one name, join keys of different types, are all refused when the step is added, in words,
+with the names that exist. After a `pivot` the columns depend on the data, so `schema()` is null and the later steps are checked when the plan runs. A `Plan` writes as canonical JSON
+(`toJson`, keys alphabetical, no white space) and reads back with `Plan.fromJson`, which refuses an unknown version, operation, arity or missing attribute; the format is section 2 of the contract.
+
+`collect()` runs the plan on the Java engine; `collect(engine)` on another `FrameEngine`, after asking it `unsupported(plan)`. The optimiser merges adjacent filters into one conjunction and moves a
+filter below a sort; neither changes the result (a filter keeps a subsequence, a stable sort keeps the relative order, and `and` of two predicates is true exactly where both are), only the work.
+
+## 3. The operations of the Java engine
+
+| Operation | Algorithm | Time | Extra memory |
+|---|---|---|---|
+| `select`, `with_columns` | each expression evaluated over whole columns (vectorised loops); a length-1 result broadcasts | O(rows) per expression | one column per expression |
+| `filter` | predicate column, then one `take` of the true rows | O(rows) | the kept rows |
+| arithmetic, comparison, logic | one loop; `int64` with `Math.*Exact` (overflow is an error); `and`/`or` by the Kleene table | O(rows) | one column |
+| `sum`, `mean`, `std`, `var`, `median`, `quantile` | the values of each group are gathered (non-null) and passed to `Reduce.sum`, `Moments`, `Quantiles`: **the same bits as the same call on the vector** | O(rows) (median and quantile: expected O(n) per group) | one group's values |
+| `min`, `max` | one pass under the IEEE total order (NaN is the largest) | O(rows) | none |
+| `group_by` | hash of the normalised key row (a `-0.0` is `0.0`, all NaNs equal, a null is a key); groups in order of first appearance | O(rows) expected | the groups' row numbers |
+| `join` (inner, left) | hash of the right side's key rows (null keys left out), probe in left order; matches in right order | O(left + right + output) | the hash |
+| `join_asof` | per key group the right rows are sorted by `on` (checked): a binary search for the last row at or below the left value; tolerance applies after | O((left + right) log right) | the groups |
+| `sort` | stable merge sort of row numbers by the keys (total order for floats, code points for text) | O(rows log rows) | the permutation |
+| `concat`, `unpivot`, `pivot` | one gather per output column; pivot aggregates each (row, column) cell with the same aggregate code as `group_by` | O(output) | the output |
+| `rolling_*` | each window is gathered and passed to the maths function (no sliding recurrence, so no drift) | O(rows x window) | one window |
+| `cum_sum`, `shift` | one pass | O(rows) | one column |
+
+**Choices to know.** (1) Division is always float64. (2) A float64 `sum` is the library's pairwise sum, so it does not depend on the group's size or position; a running `cum_sum` is a plain left-to-right sum
+(each step is one addition, which is what a running total is). (3) The `std` of fewer than `ddof + 1` values is null, not NaN. (4) `median` and `quantile` refuse NaN in the values, as the quantile family does; filter them first.
+(5) Text is ordered by code point, not by UTF-16 unit. (6) Group-by, join and sort are in memory: the streaming forms for input larger than memory come with the lake hand-off (slice F3).
+(7) `rolling_*` of an `int64` column keeps `int64` for sum, min and max and gives float64 for mean and std.
+
+## 4. Edge cases
+
+| Case | Result |
+|---|---|
+| No rows | every operation returns a frame with the right columns; aggregates give 0 for sum and count, null for the rest |
+| All nulls | sum 0, count 0, mean null, min null, a group of only nulls is still a group |
+| One row | `std` with ddof 1 is null; a rolling window of 1 gives null for `rolling_std` |
+| `-0.0`, NaN as keys | one key each (group-by, join, n_unique); sort puts `-0.0` before `0.0` and NaN last |
+| Duplicate join keys on both sides | the product of the matches, left row order, right row order inside |
+| Mixed int and float in one expression | float64; `int64` only when every input is `int64` |
+| Overflow of `int64` in add, sub, mul, sum, cum_sum, rolling_sum, neg of the minimum | `MathException`, never a wrap |
+| A plan that names a source that was not given | refused in words before anything runs |
+
+## 5. Engines, health and parity
+
+A `FrameEngine` has `execute(plan, sources)`, `unsupported(plan)` (what it cannot run, in words), `health()` and a `name()`. The Java engine is always present, runs the whole contract and
+is UP. A later engine (Polars through the Python runtime) will be preferred when installed and will report DEGRADED with the reason when the Java engine serves instead; it is held to
+the same results by `FrameParity.run(engine, fixture)`, which returns the cases that differ, with the reason, and counts an unsupported case as skipped, never as passed. A frame result and
+the maths on its columns can be mixed freely because they are the same functions on the same views.

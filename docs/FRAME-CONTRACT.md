@@ -59,7 +59,7 @@ A result of length 1 broadcasts against a result of length n where the two meet 
 | Comparison | `eq`, `ne`, `lt`, `le`, `gt`, `ge` | bool; numbers compare with numbers, strings with strings, bools with bools |
 | Logic | `and`, `or`, `not` | bool |
 | Null | `is_null`, `is_not_null`, `fill_null(value)` | bool, bool, the common type |
-| Type | `cast(type)` | the named type; int64 to float64 exact within 2^53, float64 to int64 truncates toward zero and refuses NaN, infinity and out of range |
+| Type | `cast(type)` | the named type: int64 to float64 (exact within 2^53); float64 to int64 (truncates toward zero, refuses NaN, infinity and out of range); bool to int64 or float64 (1 or 0); int64, float64 or bool to string. Text to a number and anything to bool are refused (compare instead) |
 | Naming | `alias(name)` | the input's type |
 | Aggregate | `sum`, `mean`, `min`, `max`, `count`, `len`, `std(ddof)`, `var(ddof)`, `median`, `quantile(p, rule)`, `first`, `last`, `n_unique` | below |
 | Window | `rolling_sum`, `rolling_mean`, `rolling_min`, `rolling_max`, `rolling_std(window)`, `cum_sum`, `shift(n)` | below |
@@ -102,7 +102,7 @@ Every operation builds a plan; nothing runs until `collect`. `explain` returns t
 The optimiser changes cost, never results: adjacent filters merge into one `and`, and a filter moves below a sort. Errors are `MathException`
 with a message in words, raised either when the plan is built (unknown column, wrong type, an expression that cannot work there) or when
 it runs (integer overflow, a sort-order check). Both engines raise at the same stage for the same reason; the fixture checks the message
-for the key phrase only.
+for the key phrase only. After a `pivot` the columns depend on the data, so `schema()` is unknown and the steps above it are checked when the plan runs.
 
 ### 1.6 Health and capability
 
