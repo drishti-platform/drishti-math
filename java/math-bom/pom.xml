@@ -12,6 +12,7 @@
   <dependencyManagement>
     <dependencies>
       <dependency><groupId>${project.groupId}</groupId><artifactId>math-core</artifactId><version>${project.version}</version></dependency>
+      <dependency><groupId>${project.groupId}</groupId><artifactId>math-arrow</artifactId><version>${project.version}</version></dependency>
     </dependencies>
   </dependencyManagement>
 </project>

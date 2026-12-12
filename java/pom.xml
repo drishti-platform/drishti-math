@@ -14,6 +14,7 @@
   <modules>
     <module>math-bom</module>
     <module>math-core</module>
+    <module>math-arrow</module>
     <module>math-examples</module>
     <module>math-guards</module>
   </modules>
@@ -23,6 +24,9 @@
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <project.build.outputTimestamp>2026-01-01T00:00:00Z</project.build.outputTimestamp>
     <junit.version>5.11.4</junit.version>
+    <arrow.version>19.0.0</arrow.version>
+    <!-- test scope only, as a cross-check reference; never in main scope (guarded) -->
+    <commons.math3.version>3.6.1</commons.math3.version>
     <!-- The repository root is one above this folder; the guards and the doc checks read it. -->
     <math.repo.root>${maven.multiModuleProjectDirectory}/..</math.repo.root>
     <math.tmp>${maven.multiModuleProjectDirectory}/target/tmp</math.tmp>
@@ -34,6 +38,10 @@
         <groupId>org.junit</groupId><artifactId>junit-bom</artifactId><version>${junit.version}</version>
         <type>pom</type><scope>import</scope>
       </dependency>
+      <dependency><groupId>org.apache.arrow</groupId><artifactId>arrow-vector</artifactId><version>${arrow.version}</version></dependency>
+      <dependency><groupId>org.apache.arrow</groupId><artifactId>arrow-memory-core</artifactId><version>${arrow.version}</version></dependency>
+      <dependency><groupId>org.apache.arrow</groupId><artifactId>arrow-memory-unsafe</artifactId><version>${arrow.version}</version></dependency>
+      <dependency><groupId>org.apache.commons</groupId><artifactId>commons-math3</artifactId><version>${commons.math3.version}</version></dependency>
     </dependencies>
   </dependencyManagement>
 
@@ -72,6 +80,7 @@
                     <exclude>org.springframework*:*</exclude>
                     <exclude>com.fasterxml.jackson*:*</exclude>
                     <exclude>org.slf4j:*</exclude>
+                    <exclude>org.apache.commons:commons-math3:*:*:compile</exclude>
                     <exclude>com.ash.drishtiplatform.framework*:*</exclude>
                     <exclude>com.ash.engine*:*</exclude>
                   </excludes>

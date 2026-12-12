@@ -42,6 +42,16 @@ class DocsExamplesTest {
     }
 
     @Test
+    void tutorialTwoStaysSmallAndProducesTheFiguresItShows() throws Exception {
+        String out = LargerThanTheHeap.run(Paths.get(System.getProperty("java.io.tmpdir")));
+        assertTrue(out.contains("store: 5090000 values in 5 chunks, 40 MB on disk"), out);
+        assertTrue(out.contains("same bits as Reduce.dot on a heap row: true"), out);
+        assertTrue(out.contains("small: spilled false; large: spilled true"), out);
+        assertTrue(out.contains("spill files left: 0, health: UP"), out);
+        assertTrue(out.contains("column: 3003 values in 3 chunks"), out);
+    }
+
+    @Test
     void everyIncludedBlockAndOutputOfEveryPageMatchesTheCode() throws Exception {
         List<String> bad = new ArrayList<>();
         int checked = 0;
@@ -62,7 +72,7 @@ class DocsExamplesTest {
                 }
             }
         }
-        assertTrue(checked >= 7, "the tutorial pages hold fewer examples than expected: " + checked);
+        assertTrue(checked >= 12, "the tutorial pages hold fewer examples than expected: " + checked);
         assertTrue(bad.isEmpty(), String.join("\n", bad));
     }
 
@@ -74,9 +84,12 @@ class DocsExamplesTest {
         }
     }
 
-    private static String run(String cls) {
+    private static String run(String cls) throws Exception {
         if (cls.equals("ViewsAndCholesky")) {
             return ViewsAndCholesky.run();
+        }
+        if (cls.equals("LargerThanTheHeap")) {
+            return LargerThanTheHeap.run(Paths.get(System.getProperty("java.io.tmpdir")));
         }
         throw new IllegalArgumentException("no example class " + cls);
     }

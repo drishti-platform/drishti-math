@@ -10,6 +10,38 @@
   <name>Drishti Math examples (the code of the guides and tutorials, run as tests)</name>
   <dependencies>
     <dependency><groupId>${project.groupId}</groupId><artifactId>math-core</artifactId><version>${project.version}</version></dependency>
+    <dependency><groupId>${project.groupId}</groupId><artifactId>math-arrow</artifactId><version>${project.version}</version></dependency>
+    <dependency><groupId>org.apache.arrow</groupId><artifactId>arrow-memory-unsafe</artifactId><scope>test</scope></dependency>
     <dependency><groupId>org.junit.jupiter</groupId><artifactId>junit-jupiter</artifactId><scope>test</scope></dependency>
   </dependencies>
+  <build>
+    <plugins>
+      <plugin><artifactId>maven-surefire-plugin</artifactId>
+        <configuration><argLine>-Xmx256m --add-opens=java.base/java.nio=ALL-UNNAMED</argLine></configuration></plugin>
+      <!-- Arrow itself brings Jackson and SLF4J; they are allowed here and only here, as transitive dependencies of the Arrow jars. -->
+      <plugin>
+        <artifactId>maven-enforcer-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>enforce-rules</id>
+            <goals><goal>enforce</goal></goals>
+            <configuration combine.self="override">
+              <rules>
+                <requireJavaVersion><version>[21,)</version></requireJavaVersion>
+                <bannedDependencies>
+                  <excludes>
+                    <exclude>org.springframework*:*</exclude>
+                    <exclude>com.ash.drishtiplatform.framework*:*</exclude>
+                    <exclude>com.ash.engine*:*</exclude>
+                    <exclude>org.apache.commons:commons-math3:*:*:compile</exclude>
+                  </excludes>
+                </bannedDependencies>
+              </rules>
+              <fail>true</fail>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
 </project>
