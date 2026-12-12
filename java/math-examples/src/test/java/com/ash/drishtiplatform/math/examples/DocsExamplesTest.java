@@ -52,6 +52,17 @@ class DocsExamplesTest {
     }
 
     @Test
+    void tutorialThreeProducesTheFiguresItShows() {
+        String out = RepairAndFactor.run();
+        assertTrue(out.contains("Cholesky refuses it: the matrix is not positive definite"), out);
+        assertTrue(out.contains("r(0,1) = 0.5000, r(0,2) = -0.5000"), out);
+        assertTrue(out.contains("a 4 x 4 covariance of rank 2"), out);
+        assertTrue(out.contains("intercept 1.0900, slope 1.9400, residual norm 0.2864"), out);
+        assertTrue(out.contains("solution [1.0, 2.0, 3.0, 4.0, 5.0]"), out);
+        assertTrue(out.contains("all real parts 1.0 = true"), out);
+    }
+
+    @Test
     void everyIncludedBlockAndOutputOfEveryPageMatchesTheCode() throws Exception {
         List<String> bad = new ArrayList<>();
         int checked = 0;
@@ -72,7 +83,7 @@ class DocsExamplesTest {
                 }
             }
         }
-        assertTrue(checked >= 12, "the tutorial pages hold fewer examples than expected: " + checked);
+        assertTrue(checked >= 18, "the tutorial pages hold fewer examples than expected: " + checked);
         assertTrue(bad.isEmpty(), String.join("\n", bad));
     }
 
@@ -87,6 +98,9 @@ class DocsExamplesTest {
     private static String run(String cls) throws Exception {
         if (cls.equals("ViewsAndCholesky")) {
             return ViewsAndCholesky.run();
+        }
+        if (cls.equals("RepairAndFactor")) {
+            return RepairAndFactor.run();
         }
         if (cls.equals("LargerThanTheHeap")) {
             return LargerThanTheHeap.run(Paths.get(System.getProperty("java.io.tmpdir")));

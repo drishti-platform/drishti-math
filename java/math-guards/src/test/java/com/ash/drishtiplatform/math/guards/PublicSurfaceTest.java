@@ -12,6 +12,8 @@ import com.ash.drishtiplatform.math.core.Sorting;
 import com.ash.drishtiplatform.math.linalg.Blas;
 import com.ash.drishtiplatform.math.memory.SpanReduce;
 import com.ash.drishtiplatform.math.linalg.Decompose;
+import com.ash.drishtiplatform.math.linalg.Fft;
+import com.ash.drishtiplatform.math.linalg.Sparse;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.nio.file.Files;
@@ -25,7 +27,7 @@ import org.junit.jupiter.api.Test;
 
 /** The public functions are documented and generic: one way per job, numbers and views in and out, no pricing vocabulary. */
 class PublicSurfaceTest {
-    private static final Class<?>[] FAMILIES = {Reduce.class, Sorting.class, Blas.class, Decompose.class, SpanReduce.class};
+    private static final Class<?>[] FAMILIES = {Reduce.class, Sorting.class, Blas.class, Decompose.class, SpanReduce.class, Fft.class, Sparse.class};
 
     /** The boundary of the product (design section 1): words of the excluded list may not appear in a public name. */
     private static final String[] EXCLUDED = {"price", "pricer", "pricing", "payoff", "bachelier", "swaption", "greeks", "calendar", "daycount",
