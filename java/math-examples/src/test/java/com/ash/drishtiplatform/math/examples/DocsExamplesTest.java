@@ -114,6 +114,21 @@ class DocsExamplesTest {
     }
 
     @Test
+    void tutorialEightProducesTheFiguresItShows() {
+        String out = CurvesAndDraws.run();
+        assertTrue(out.contains("MONOTONE_CUBIC at 3.0: 2.7097, at 7.5: 3.3058, slope at 3.0: 0.2776, area 1 to 10: 27.0392"), out);
+        assertTrue(out.contains("beyond the last node (40): flat 3.5000, along the last segment 3.5500"), out);
+        assertTrue(out.contains("a jump from 0 to 10: spline range -1.283 to 11.283, monotone range 0.000 to 10.000"), out);
+        assertTrue(out.contains("at (1.5, 93): bilinear 0.22729, bicubic 0.22746, formula 0.22733"), out);
+        assertTrue(out.contains("Levenberg-Marquardt: height 2.500, rate 1.323, floor 0.507"), out);
+        assertTrue(out.contains("the curve crosses 3.0 at 4.302175"), out);
+        assertTrue(out.contains("weights 0.2222 0.2222 0.5556, return 0.0500, variance 0.008370"), out);
+        assertTrue(out.contains("linear program: OPTIMAL at (3.0, 1.0), objective -11.0"), out);
+        assertTrue(out.contains("mean-reverting level after 1 year: 0.0278 (closed form 0.0278)"), out);
+        assertTrue(out.contains("99% VaR of the history 2316; over 200 resamples mean 2422, standard error 253"), out);
+    }
+
+    @Test
     void everyIncludedBlockAndOutputOfEveryPageMatchesTheCode() throws Exception {
         List<String> bad = new ArrayList<>();
         int checked = 0;
@@ -134,7 +149,7 @@ class DocsExamplesTest {
                 }
             }
         }
-        assertTrue(checked >= 46, "the tutorial pages hold fewer examples than expected: " + checked);
+        assertTrue(checked >= 56, "the tutorial pages hold fewer examples than expected: " + checked);
         assertTrue(bad.isEmpty(), String.join("\n", bad));
     }
 
@@ -155,6 +170,9 @@ class DocsExamplesTest {
         }
         if (cls.equals("DistributionsAndDraws")) {
             return DistributionsAndDraws.run();
+        }
+        if (cls.equals("CurvesAndDraws")) {
+            return CurvesAndDraws.run();
         }
         if (cls.equals("VarByHand")) {
             return VarByHand.run();

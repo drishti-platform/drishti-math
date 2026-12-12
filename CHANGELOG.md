@@ -79,3 +79,14 @@ Entries are written per release; the work of the next release is listed first, u
   sqrt(w'Rw), Euler `contributions`, two-level `bucketed` with optional clamped bucket sums, `diversificationBenefit`). Pure Java, no new dependency.
 - **Documentation**: `docs/guide/QUANT.md`, `docs/tutorials/07-var-by-hand.md` (checked against `math-examples`), regenerated `docs/reference/`;
   `python tools/math_tables.py s7` writes `tables/s7.jsonl` (numpy and scipy).
+- **Quant maths part 2 (slice S8)**: `Interpolate` (`curve` with `InterpolationKind` LINEAR / LOG_LINEAR / NATURAL_CUBIC / NOT_A_KNOT_CUBIC / MONOTONE_CUBIC and `Extrapolation`
+  ERROR / FLAT / LINEAR; `surface` bilinear and bicubic), `Curve` (`value`, `slope`, closed-form `integral`, `values`) and `Surface` (`value`, `slopeX`, `slopeY`, `values`), on
+  supplied nodes; package `optim`: `Optimise` (`findRoot` and `minimiseScalar` by Brent, `nelderMead` with restarts, `lbfgs` with strong-Wolfe line search and optional
+  numerical gradient, `numericalGradient`, `levenbergMarquardt`, `linearProgram` two-phase simplex with Bland's rule, `quadraticProgram` primal active set), with the
+  function interfaces `Scalar`, `Objective`, `GradientFn`, `Residuals`, option records and result records; `Simulate` (`standardNormals`, `pcaLoadings`, `factorDraws`, `resampleIndices`
+  and `resample` with circular blocks, `brownianPaths` sequential or bridge, exact `geometricBrownianPaths` and `meanRevertingPaths`). **`Garch.fit` now calls `Optimise.nelderMead`**; the private simplex is
+  gone and the fit is unchanged (same algorithm and parameters; its tests pass as before). Pure Java, no new dependency; native or SIMD paths are not part of this slice.
+- **Documentation**: `docs/guide/QUANT-2.md`, `docs/tutorials/08-curves-and-draws.md` (checked against `math-examples`), regenerated `docs/reference/`; `python tools/math_tables.py s8` writes
+  `tables/s8.jsonl` (scipy interpolation, least squares, HiGHS and SLSQP answers). The guard test lists `Interpolate`, `Optimise` and `Simulate`; the resampling functions are named `resample...` because
+  the guard bans the word of curve construction from public names.
+

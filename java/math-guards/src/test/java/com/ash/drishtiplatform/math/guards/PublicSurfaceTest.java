@@ -15,10 +15,13 @@ import com.ash.drishtiplatform.math.linalg.Decompose;
 import com.ash.drishtiplatform.math.linalg.Fft;
 import com.ash.drishtiplatform.math.linalg.Sparse;
 import com.ash.drishtiplatform.math.quant.Aggregate;
+import com.ash.drishtiplatform.math.optim.Optimise;
 import com.ash.drishtiplatform.math.quant.Backtest;
+import com.ash.drishtiplatform.math.quant.Interpolate;
 import com.ash.drishtiplatform.math.quant.ParametricVar;
 import com.ash.drishtiplatform.math.quant.Var;
 import com.ash.drishtiplatform.math.sim.Philox4x32;
+import com.ash.drishtiplatform.math.sim.Simulate;
 import com.ash.drishtiplatform.math.stats.Covariance;
 import com.ash.drishtiplatform.math.stats.Garch;
 import com.ash.drishtiplatform.math.stats.Pca;
@@ -48,7 +51,7 @@ import org.junit.jupiter.api.Test;
 class PublicSurfaceTest {
     private static final Class<?>[] FAMILIES = {Reduce.class, Sorting.class, Blas.class, Decompose.class, SpanReduce.class, Fft.class, Sparse.class,
         Moments.class, Quantiles.class, Covariance.class, Ranks.class, Sketches.class, Special.class, Distributions.class, HypothesisTests.class, Draws.class,
-        Philox4x32.class, Regression.class, Pca.class, Robust.class, Series.class, Garch.class, Var.class, ParametricVar.class, Aggregate.class, Backtest.class};
+        Philox4x32.class, Regression.class, Pca.class, Robust.class, Series.class, Garch.class, Var.class, ParametricVar.class, Aggregate.class, Backtest.class, Interpolate.class, Optimise.class, Simulate.class};
 
     /** The boundary of the product (design section 1): words of the excluded list may not appear in a public name. */
     private static final String[] EXCLUDED = {"price", "pricer", "pricing", "payoff", "bachelier", "swaption", "greeks", "calendar", "daycount",
