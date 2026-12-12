@@ -129,6 +129,21 @@ class DocsExamplesTest {
     }
 
     @Test
+    void tutorialNineProducesTheFiguresItShows() {
+        String out = FramesToMaths.run();
+        assertTrue(out.contains("24 rows, columns [desk, day, exposure, rate, loss]"), out);
+        assertTrue(out.contains("the exposure column is the vector we gave it: true"), out);
+        assertTrue(out.contains("rates | 8 | 1.1927 | 222.5298 | 3.8228"), out);
+        assertTrue(out.contains("fx | 6 | 1.1665 | 164.2361 | 4.3145"), out);
+        assertTrue(out.contains("read back and run, it gives the same frame: true"), out);
+        assertTrue(out.contains("rates | 24.2500 | 30.6012 | 24.1965 | 34.3381"), out);
+        assertTrue(out.contains("4 | 20.7836 | 26.0000 | false"), out);
+        assertTrue(out.contains("3 | 26.3492 | 79.0477"), out);
+        assertTrue(out.contains("22 rows: loss = 5.027 + 2.000 exposure -40.956 rate (truth 5, 2, -40), R squared 0.99995"), out);
+        assertTrue(out.contains("are the same bits: true"), out);
+    }
+
+    @Test
     void everyIncludedBlockAndOutputOfEveryPageMatchesTheCode() throws Exception {
         List<String> bad = new ArrayList<>();
         int checked = 0;
@@ -149,7 +164,7 @@ class DocsExamplesTest {
                 }
             }
         }
-        assertTrue(checked >= 56, "the tutorial pages hold fewer examples than expected: " + checked);
+        assertTrue(checked >= 65, "the tutorial pages hold fewer examples than expected: " + checked);
         assertTrue(bad.isEmpty(), String.join("\n", bad));
     }
 
@@ -173,6 +188,9 @@ class DocsExamplesTest {
         }
         if (cls.equals("CurvesAndDraws")) {
             return CurvesAndDraws.run();
+        }
+        if (cls.equals("FramesToMaths")) {
+            return FramesToMaths.run();
         }
         if (cls.equals("VarByHand")) {
             return VarByHand.run();

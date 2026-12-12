@@ -89,4 +89,11 @@ Entries are written per release; the work of the next release is listed first, u
 - **Documentation**: `docs/guide/QUANT-2.md`, `docs/tutorials/08-curves-and-draws.md` (checked against `math-examples`), regenerated `docs/reference/`; `python tools/math_tables.py s8` writes
   `tables/s8.jsonl` (scipy interpolation, least squares, HiGHS and SLSQP answers). The guard test lists `Interpolate`, `Optimise` and `Simulate`; the resampling functions are named `resample...` because
   the guard bans the word of curve construction from public names.
-
+- **Frames, contract (slice F0)**: `docs/FRAME-CONTRACT.md`: the types, null and NaN rules, expressions, operations and their output order, the plan format (version 1, canonical JSON),
+  the capability and health rules, and the parity fixture specification (files, comparison, coverage, harness).
+- **Frames, Java engine (slice F1)**: new module `math-frame` (pure Java, depends on `math-core` only): `DataType`, `Column` (a float64 column is a `Vec` view), `Frame`, `Expr`
+  (arithmetic, comparison, three-valued logic, null handling, casts, aggregates, rolling and cumulative windows, shift), `LazyFrame` (select, filter, with-columns, group-by, inner and left joins, as-of join with
+  `by` keys and tolerance, sort, limit, concat, unpivot, pivot; every step checked against the schema), `Plan` (canonical JSON, reader that refuses what it does not know, `explain`, the optimiser: merge filters,
+  filter below sort), `FrameEngine` and `JavaFrameEngine` (aggregates and windows call `Reduce`, `Moments`, `Quantiles`, so a frame result equals the maths call to the bit), `FrameParity` (the harness) and the
+  parity fixture `core.jsonl` (78 hand-worked cases, checked against the contract's list of operations).
+- **Documentation**: `docs/guide/FRAMES.md`, `docs/tutorials/09-frames-to-maths.md` (checked against `math-examples`: `FramesToMaths`), reference pages for the frame types (`tools/math.py docs` now also reads the Javadoc of `math-frame`).
