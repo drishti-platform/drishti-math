@@ -97,3 +97,6 @@ Entries are written per release; the work of the next release is listed first, u
   filter below sort), `FrameEngine` and `JavaFrameEngine` (aggregates and windows call `Reduce`, `Moments`, `Quantiles`, so a frame result equals the maths call to the bit), `FrameParity` (the harness) and the
   parity fixture `core.jsonl` (78 hand-worked cases, checked against the contract's list of operations).
 - **Documentation**: `docs/guide/FRAMES.md`, `docs/tutorials/09-frames-to-maths.md` (checked against `math-examples`: `FramesToMaths`), reference pages for the frame types (`tools/math.py docs` now also reads the Javadoc of `math-frame`).
+- **Python runtime, design note (slice P0, design only)**: `docs/PYTHON-RUNTIME.md`: the one SDK (`drishti_engine_python`, pyarrow required), the pack function manifest
+  (`python:` in `pack.yaml`), the type and null mapping, the move from address-space to resident-memory caps (cgroup v2, watchdog, `RLIMIT_AS` as backstop), package manifests checked and
+  never installed, the security model, and the exact files each platform repository changes in i11 (nothing is built in a platform repository for i10b).
