@@ -14,19 +14,15 @@ import java.util.Arrays;
  * view; the chunked, bounded-heap forms (histogram select over a mapped file) come with the memory slice.
  */
 public final class Sorting {
-    private static final long CANONICAL_NAN = 0x7ff8000000000000L;
-
     private Sorting() {
     }
 
-    /** The key of a value: signed-long order of keys equals the total order of values. */
     static long key(double v) {
-        long b = Double.isNaN(v) ? CANONICAL_NAN : Double.doubleToRawLongBits(v);
-        return b ^ ((b >> 63) & Long.MAX_VALUE);
+        return TotalOrder.key(v);
     }
 
     static double value(long k) {
-        return Double.longBitsToDouble(k ^ ((k >> 63) & Long.MAX_VALUE));
+        return TotalOrder.value(k);
     }
 
     private static long[] keys(Vec x) {
