@@ -75,6 +75,19 @@ class DocsExamplesTest {
     }
 
     @Test
+    void tutorialFiveProducesTheFiguresItShows() {
+        String out = DistributionsAndDraws.run();
+        assertTrue(out.contains("Gamma(1/2) = 1.772453850906 (sqrt(pi) = 1.772453850906)"), out);
+        assertTrue(out.contains("99% and 99.9% normal quantiles: 2.326348 and 3.090232"), out);
+        assertTrue(out.contains("99.9% quantile: normal 3.0902, Student t(4) 7.1732, ratio 2.321"), out);
+        assertTrue(out.contains("exceptions in 250 days at a 99% VaR: mean 2.50, P(5 or more) = 0.1078, 95% limit 5"), out);
+        assertTrue(out.contains("stream 0 and 1 differ: true; stream 0 repeats: true"), out);
+        assertTrue(out.contains("Sobol 1.0019"), out);
+        assertTrue(out.contains("sample correlation 0.302 (target 0.300)"), out);
+        assertTrue(out.contains("8 exceptions in 250 days at 99%: LR 7.734, p 0.0054, rejected at 5%: true"), out);
+    }
+
+    @Test
     void everyIncludedBlockAndOutputOfEveryPageMatchesTheCode() throws Exception {
         List<String> bad = new ArrayList<>();
         int checked = 0;
@@ -95,7 +108,7 @@ class DocsExamplesTest {
                 }
             }
         }
-        assertTrue(checked >= 24, "the tutorial pages hold fewer examples than expected: " + checked);
+        assertTrue(checked >= 32, "the tutorial pages hold fewer examples than expected: " + checked);
         assertTrue(bad.isEmpty(), String.join("\n", bad));
     }
 
@@ -113,6 +126,9 @@ class DocsExamplesTest {
         }
         if (cls.equals("RepairAndFactor")) {
             return RepairAndFactor.run();
+        }
+        if (cls.equals("DistributionsAndDraws")) {
+            return DistributionsAndDraws.run();
         }
         if (cls.equals("QuantilesAndSketches")) {
             return QuantilesAndSketches.run();

@@ -37,3 +37,25 @@ Entries are written per release; the work of the next release is listed first, u
   one-call `Sketches`. `core.TotalOrder` makes the key of the IEEE total order public to the package.
 - **Documentation**: `docs/guide/STATISTICS.md`, `docs/tutorials/04-quantiles-and-sketches.md` (checked against `math-examples`), regenerated
   `docs/reference/`.
+- **Statistics part 2 (slice S5)**: `Special` (`lnGamma`, `gamma`, `digamma`, `lnBeta`, `erf`, `erfc` accurate in the far tail, `erfInv`, `erfcInv`,
+  `normalCdf` with a Mills-ratio tail, `normalQuantile` to the relative 1e-15 from 1e-300, regularised incomplete gamma and beta with saddle-point prefactors
+  and their inverses by safeguarded Newton); `Distribution` and `Distributions` (normal, Student t, chi-squared, F, gamma, beta, lognormal, exponential,
+  Weibull, GEV, GPD, binomial, Poisson: pdf, logPdf, cdf, survival, quantile, mean, variance, and draws as one inverse transform of one uniform number);
+  `HypothesisTests` and `TestResult` (t, Welch t, chi-squared goodness of fit, Kolmogorov-Smirnov one sample with the exact Marsaglia-Tsang-Wang p-value and two
+  sample, Jarque-Bera, Kupiec, Christoffersen independence and conditional coverage); package `sim`: `RandomStream`, `SplitMix64`, `Philox4x32` (counter-based,
+  streams by number, constant-time `seek`), `Xoshiro256PlusPlus` (`jump`, `longJump`, `nextStream`), `Sobol` (Joe-Kuo numbers in 1,023 dimensions, Gray-code
+  order, `seek`, optional random digital shift); `Draws` (multivariate normal and Student t from a Cholesky factor, correlated normals from supplied points).
+- **Documentation**: `docs/guide/STATISTICS-2.md`, `docs/tutorials/05-distributions-and-draws.md` (checked against `math-examples`), regenerated `docs/reference/`;
+  `tools/math_tables.py` writes the mpmath, SciPy and independent-implementation tables of `math-core/src/test/resources/tables/` (about 1,400 distribution and
+  special-function values, generator known answers, Sobol points). The Joe-Kuo direction numbers are a data file of the library (`THIRD-PARTY-NOTICES.md`).
+- **Statistics part 2 (slice S5)**: `Special` (`lnGamma`, `gamma`, `digamma`, `lnBeta`, `erf`, `erfc` accurate in the far tail, `erfInv`, `erfcInv`,
+  `normalCdf` with a Mills-ratio tail, `normalQuantile` to the relative 1e-15 from 1e-300, regularised incomplete gamma and beta with saddle-point prefactors
+  and their inverses by safeguarded Newton); `Distribution` and `Distributions` (normal, Student t, chi-squared, F, gamma, beta, lognormal, exponential,
+  Weibull, GEV, GPD, binomial, Poisson: pdf, logPdf, cdf, survival, quantile, mean, variance, and draws as one inverse transform of one uniform number);
+  `HypothesisTests` and `TestResult` (t, Welch t, chi-squared goodness of fit, Kolmogorov-Smirnov one sample with the exact Marsaglia-Tsang-Wang p-value and two
+  sample, Jarque-Bera, Kupiec, Christoffersen independence and conditional coverage); package `sim`: `RandomStream`, `SplitMix64`, `Philox4x32` (counter-based,
+  streams by number, constant-time `seek`), `Xoshiro256PlusPlus` (`jump`, `longJump`, `nextStream`), `Sobol` (Joe-Kuo numbers in 1,023 dimensions, Gray-code
+  order, `seek`, optional random digital shift); `Draws` (multivariate normal and Student t from a Cholesky factor, correlated normals from supplied points).
+- **Documentation**: `docs/guide/STATISTICS-2.md`, `docs/tutorials/05-distributions-and-draws.md` (checked against `math-examples`), regenerated `docs/reference/`;
+  `tools/math_tables.py` writes the mpmath, SciPy and independent-implementation tables of `math-core/src/test/resources/tables/` (about 1,400 distribution and
+  special-function values, generator known answers, Sobol points). The Joe-Kuo direction numbers are a data file of the library (`THIRD-PARTY-NOTICES.md`).
