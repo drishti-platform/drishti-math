@@ -2,11 +2,56 @@
 # Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. Drishti Math. Proprietary: see LICENSE.
 product: Drishti Math
 summary: One home for the maths, statistics and quant maths of Drishti, on views over host-owned buffers, with pure-Java kernels and optional natives.
-status: not released (work on develop)
+language: Java 21
+status: not released; 0.1.0-SNAPSHOT on develop
+licence: proprietary (LICENSE)
+author: Ashutosh Sinha
 ---
 
 <!-- Copyright (c) 2026 Ashutosh Sinha. Proprietary: see LICENSE. -->
 # Drishti Math
 
-Drishti Math is a standalone Drishti product. It takes numbers and returns numbers; it never takes a trade or an instrument.
-Work happens on the `develop` branch; this branch holds the latest release (none yet).
+Drishti Math is a standalone Drishti product: the maths, statistics and quant maths of Drishti in one place, working on **views over
+buffers the host owns** (heap arrays, direct and memory-mapped buffers), with pure-Java kernels that always work and, later, native libraries
+behind the same functions. It takes numbers and returns numbers; it never takes a trade, an instrument or a payoff, and it has no Drishti
+dependency. It is not published to any registry: consumers build it from source.
+
+## What works today (0.1.0, not released)
+
+| Part | What |
+|---|---|
+| Views | `Vec`, `Mat` (strides: row-major, column-major, transpose, diagonal, slices) and the writable `MutableVec`, `MutableMat`, over heap, direct and mapped storage |
+| One summation order | fixed-block pairwise (`PairwiseSum`): the same bits on every view kind and machine |
+| Reductions | sum, asum, dot, norm2, argmin, argmax, min, max |
+| Sorting | sorted, argsort, select (k-th), topK under the IEEE total order, ties by lower index |
+| BLAS | axpy, scal, gemv, ger, gemm (tiled; each cell equals the dot product bit for bit) |
+| Decompositions | Cholesky, LU with partial pivoting, solve |
+| Health | `DrishtiMath.health()`: UP, DEGRADED or DOWN with reasons in words |
+
+## Layout
+
+| Folder | What |
+|---|---|
+| `java/` | Maven wrapper, parent pom, modules `math-bom`, `math-core`, `math-examples`, `math-guards` |
+| `docs/guide/` | the guides: the maths, the algorithm, accuracy and complexity of each family |
+| `docs/tutorials/` | hands-on tutorials whose code and output are checked against `math-examples` |
+| `docs/reference/` | generated from the sources: `python tools/math.py docs` (`--check` fails when stale) |
+| `tools/math.py` | the one command (standard library only) |
+
+## Build and test
+
+```
+java/mvnw -f java/pom.xml clean install
+```
+
+Java 21 and a Maven cache holding JUnit 5.11.4 are enough; there is no network access at build time beyond what the cache already holds.
+Tests use fixed seeds and small sizes.
+
+## Documents
+
+- [Numerics, part 1](docs/guide/NUMERICS.md)
+- [Tutorial 1: views, one summation order, matrix products, a Cholesky solve](docs/tutorials/01-views-and-cholesky.md)
+- [Reference](docs/reference/README.md)
+- [CHANGELOG](CHANGELOG.md), [THIRD-PARTY-NOTICES](THIRD-PARTY-NOTICES.md)
+
+Work happens on `develop`; `main` holds the latest release (none yet).

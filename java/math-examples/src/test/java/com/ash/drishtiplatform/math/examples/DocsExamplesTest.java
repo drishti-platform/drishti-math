@@ -1,0 +1,128 @@
+/*
+ * Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved.
+ * Drishti Math. Proprietary: see the LICENSE file at the root of this repository.
+ */
+package com.ash.drishtiplatform.math.examples;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.Test;
+
+/**
+ * A page cannot drift from the code. In a guide or tutorial, the line {@code <!-- include: Class#region -->} must be followed by a fenced
+ * block that holds exactly the lines between {@code // region name} and {@code // endregion} of the example class (common indent removed);
+ * the line {@code <!-- output: Class -->} must be followed by a fenced block that holds exactly what {@code Class.run()} prints.
+ */
+class DocsExamplesTest {
+    private static final Pattern INCLUDE = Pattern.compile("<!-- include: (\\w+)#(\\w+) -->");
+    private static final Pattern OUTPUT = Pattern.compile("<!-- output: (\\w+) -->");
+
+    private static Path root() {
+        String p = System.getProperty("math.repo.root");
+        return (p == null || p.contains("${") ? Paths.get("").toAbsolutePath().getParent().getParent() : Paths.get(p)).toAbsolutePath().normalize();
+    }
+
+    @Test
+    void tutorialOneProducesTheFiguresItShows() {
+        String out = ViewsAndCholesky.run();
+        assertTrue(out.contains("sum: heap 11.0, direct 11.0"), out);
+        assertTrue(out.contains("L = [2.0, 0.0, 0.0, 6.0, 1.0, 0.0, -8.0, 5.0, 3.0]"), out);
+        assertTrue(out.contains("x = [1.000000, 2.000000, 3.000000]"), out);
+        assertTrue(out.contains("log det A = 3.583519"), out);
+        assertTrue(out.contains("A * B = [58.0, 64.0, 139.0, 154.0]"), out);
+        assertTrue(out.contains("health: UP"), out);
+    }
+
+    @Test
+    void everyIncludedBlockAndOutputOfEveryPageMatchesTheCode() throws Exception {
+        List<String> bad = new ArrayList<>();
+        int checked = 0;
+        try (Stream<Path> s = Files.walk(root().resolve("docs"))) {
+            for (Path page : s.filter(p -> p.toString().endsWith(".md")).sorted().toList()) {
+                List<String> lines = Files.readAllLines(page);
+                for (int i = 0; i < lines.size(); i++) {
+                    Matcher inc = INCLUDE.matcher(lines.get(i).trim());
+                    Matcher outm = OUTPUT.matcher(lines.get(i).trim());
+                    if (inc.matches()) {
+                        checked++;
+                        compare(bad, page, i, fenced(lines, i + 1), region(inc.group(1), inc.group(2)));
+                    } else if (outm.matches()) {
+                        checked++;
+                        String expect = run(outm.group(1));
+                        compare(bad, page, i, fenced(lines, i + 1), expect.stripTrailing());
+                    }
+                }
+            }
+        }
+        assertTrue(checked >= 7, "the tutorial pages hold fewer examples than expected: " + checked);
+        assertTrue(bad.isEmpty(), String.join("\n", bad));
+    }
+
+    private static void compare(List<String> bad, Path page, int line, String shown, String expected) {
+        if (shown == null) {
+            bad.add(page.getFileName() + ":" + (line + 1) + " has no fenced block after the marker");
+        } else if (!shown.equals(expected)) {
+            bad.add(page.getFileName() + ":" + (line + 1) + " differs from the code.\n--- page ---\n" + shown + "\n--- code ---\n" + expected);
+        }
+    }
+
+    private static String run(String cls) {
+        if (cls.equals("ViewsAndCholesky")) {
+            return ViewsAndCholesky.run();
+        }
+        throw new IllegalArgumentException("no example class " + cls);
+    }
+
+    /** The text of the fenced block that starts at or after line {@code from} (the next non-blank line must open a fence). */
+    private static String fenced(List<String> lines, int from) {
+        int i = from;
+        while (i < lines.size() && lines.get(i).isBlank()) {
+            i++;
+        }
+        if (i >= lines.size() || !lines.get(i).startsWith("```")) {
+            return null;
+        }
+        StringBuilder sb = new StringBuilder();
+        for (int j = i + 1; j < lines.size() && !lines.get(j).startsWith("```"); j++) {
+            sb.append(lines.get(j)).append('\n');
+        }
+        return sb.toString().stripTrailing();
+    }
+
+    private static String region(String cls, String name) throws Exception {
+        Path src = root().resolve("java/math-examples/src/main/java/com/ash/drishtiplatform/math/examples/" + cls + ".java");
+        List<String> lines = Files.readAllLines(src);
+        List<String> body = new ArrayList<>();
+        boolean in = false;
+        for (String l : lines) {
+            String t = l.trim();
+            if (t.equals("// region " + name)) {
+                in = true;
+            } else if (in && t.equals("// endregion")) {
+                break;
+            } else if (in) {
+                body.add(l);
+            }
+        }
+        assertFalse(body.isEmpty(), "no region " + name + " in " + cls);
+        int indent = Integer.MAX_VALUE;
+        for (String l : body) {
+            if (!l.isBlank()) {
+                indent = Math.min(indent, l.length() - l.stripLeading().length());
+            }
+        }
+        StringBuilder sb = new StringBuilder();
+        for (String l : body) {
+            sb.append(l.isBlank() ? "" : l.substring(indent)).append('\n');
+        }
+        return sb.toString().stripTrailing();
+    }
+}
