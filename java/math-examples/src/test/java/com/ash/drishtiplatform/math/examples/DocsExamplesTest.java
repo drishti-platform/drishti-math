@@ -88,6 +88,17 @@ class DocsExamplesTest {
     }
 
     @Test
+    void tutorialSixProducesTheFiguresItShows() {
+        String out = TallRegression.run();
+        assertTrue(out.contains("60000 rows, intercept 2.8997 (se 0.0408), slopes 0.0210, -1.4995, 0.7972"), out);
+        assertTrue(out.contains("two halves merged give the same slope to 1e-12: true"), out);
+        assertTrue(out.contains("true intercept 1, slope 2: OLS 3.041, 1.884; Huber 1.077, 2.005"), out);
+        assertTrue(out.contains("explained: 0.968 0.031 0.001 0.001; two components carry 0.9988"), out);
+        assertTrue(out.contains("same first variance from the covariance summary: true"), out);
+        assertTrue(out.contains("converged true"), out);
+    }
+
+    @Test
     void everyIncludedBlockAndOutputOfEveryPageMatchesTheCode() throws Exception {
         List<String> bad = new ArrayList<>();
         int checked = 0;
@@ -108,7 +119,7 @@ class DocsExamplesTest {
                 }
             }
         }
-        assertTrue(checked >= 32, "the tutorial pages hold fewer examples than expected: " + checked);
+        assertTrue(checked >= 38, "the tutorial pages hold fewer examples than expected: " + checked);
         assertTrue(bad.isEmpty(), String.join("\n", bad));
     }
 
@@ -129,6 +140,9 @@ class DocsExamplesTest {
         }
         if (cls.equals("DistributionsAndDraws")) {
             return DistributionsAndDraws.run();
+        }
+        if (cls.equals("TallRegression")) {
+            return TallRegression.run();
         }
         if (cls.equals("QuantilesAndSketches")) {
             return QuantilesAndSketches.run();

@@ -16,6 +16,11 @@ import com.ash.drishtiplatform.math.linalg.Fft;
 import com.ash.drishtiplatform.math.linalg.Sparse;
 import com.ash.drishtiplatform.math.sim.Philox4x32;
 import com.ash.drishtiplatform.math.stats.Covariance;
+import com.ash.drishtiplatform.math.stats.Garch;
+import com.ash.drishtiplatform.math.stats.Pca;
+import com.ash.drishtiplatform.math.stats.Regression;
+import com.ash.drishtiplatform.math.stats.Robust;
+import com.ash.drishtiplatform.math.stats.Series;
 import com.ash.drishtiplatform.math.stats.Distributions;
 import com.ash.drishtiplatform.math.stats.Draws;
 import com.ash.drishtiplatform.math.stats.HypothesisTests;
@@ -39,7 +44,7 @@ import org.junit.jupiter.api.Test;
 class PublicSurfaceTest {
     private static final Class<?>[] FAMILIES = {Reduce.class, Sorting.class, Blas.class, Decompose.class, SpanReduce.class, Fft.class, Sparse.class,
         Moments.class, Quantiles.class, Covariance.class, Ranks.class, Sketches.class, Special.class, Distributions.class, HypothesisTests.class, Draws.class,
-        Philox4x32.class};
+        Philox4x32.class, Regression.class, Pca.class, Robust.class, Series.class, Garch.class};
 
     /** The boundary of the product (design section 1): words of the excluded list may not appear in a public name. */
     private static final String[] EXCLUDED = {"price", "pricer", "pricing", "payoff", "bachelier", "swaption", "greeks", "calendar", "daycount",
