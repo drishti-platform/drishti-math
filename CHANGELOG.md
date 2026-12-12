@@ -100,3 +100,5 @@ Entries are written per release; the work of the next release is listed first, u
 - **Python runtime, design note (slice P0, design only)**: `docs/PYTHON-RUNTIME.md`: the one SDK (`drishti_engine_python`, pyarrow required), the pack function manifest
   (`python:` in `pack.yaml`), the type and null mapping, the move from address-space to resident-memory caps (cgroup v2, watchdog, `RLIMIT_AS` as backstop), package manifests checked and
   never installed, the security model, and the exact files each platform repository changes in i11 (nothing is built in a platform repository for i10b).
+- **Python runtime, remote workers (slice P6, design only)**: `docs/PYTHON-FLIGHT.md`: a worker daemon speaking Arrow Flight (control by actions, inputs pulled from the existing data service with
+  single-use call tickets, results pushed back), mutual TLS, pack functions only, a data-class gate, failure and health rules, the exact files of the follow-on slice P7 (about 90 h, after P1 to P3).
