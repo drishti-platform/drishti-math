@@ -27,7 +27,7 @@ dependency. It is not published to any registry: consumers build it from source.
 | BLAS | axpy, scal, gemv, ger, gemm (tiled; each cell equals the dot product bit for bit) |
 | Decompositions | Cholesky, LU with partial pivoting, solve |
 | Memory | `Span` (chunks addressed by `long`), `MappedFile`, `Workspace` (cap, pooled off-heap slabs, spill), `Lease`, chunked reductions `SpanReduce`; `math-arrow` views over Arrow float64 columns |
-| Quant maths | historical, weighted and filtered value-at-risk and expected shortfall, components, normal / Student / Cornish-Fisher forms, backtests with the traffic light, correlation aggregation |
+| Quant maths | historical, weighted and filtered value-at-risk and expected shortfall, components, normal / Student / Cornish-Fisher forms, backtests with the traffic light, correlation aggregation; interpolation of curves and surfaces on supplied nodes (linear, log-linear, natural and not-a-knot splines, monotone PCHIP, bilinear, bicubic); optimisation (Brent, Nelder-Mead, L-BFGS, Levenberg-Marquardt, linear and quadratic programs); simulation (factor draws, resampling, Brownian bridge, exact GBM and mean-reverting paths) |
 | Health | `DrishtiMath.health()`: UP, DEGRADED or DOWN with reasons in words |
 
 ## Layout
@@ -59,6 +59,7 @@ Tests use fixed seeds and small sizes.
 - [Statistics, part 2](docs/guide/STATISTICS-2.md): special functions, distributions, tests, random streams, Sobol points, correlated draws
 - [Statistics, part 3](docs/guide/STATISTICS-3.md): regression, principal components, robust statistics, time series, GARCH
 - [Quant maths, part 1](docs/guide/QUANT.md): value-at-risk and expected shortfall (historical, weighted, filtered, components), normal / Student / Cornish-Fisher forms, backtests, correlation aggregation
+- [Quant maths, part 2](docs/guide/QUANT-2.md): interpolation and surfaces, optimisation, simulation
 - [Memory](docs/MEMORY.md): spans, mapped files, workspace, leases, the Arrow adapter
 - [Tutorial 1: views, one summation order, matrix products, a Cholesky solve](docs/tutorials/01-views-and-cholesky.md)
 - [Tutorial 2: larger than the heap](docs/tutorials/02-larger-than-the-heap.md)
@@ -67,6 +68,7 @@ Tests use fixed seeds and small sizes.
 - [Tutorial 5: special functions, distributions, random streams, Sobol points, correlated draws and tests](docs/tutorials/05-distributions-and-draws.md)
 - [Tutorial 6: regression on tall data, robust fits, principal components and time series](docs/tutorials/06-tall-regression.md)
 - [Tutorial 7: value-at-risk by hand and by the library](docs/tutorials/07-var-by-hand.md)
+- [Tutorial 8: curves, surfaces, fits, programs and draws](docs/tutorials/08-curves-and-draws.md)
 - [Reference](docs/reference/README.md)
 - [CHANGELOG](CHANGELOG.md), [THIRD-PARTY-NOTICES](THIRD-PARTY-NOTICES.md)
 

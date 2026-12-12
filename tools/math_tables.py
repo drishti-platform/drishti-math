@@ -9,6 +9,8 @@
   python tools/math_tables.py s6       regression, PCA, robust and time-series tables from numpy and scipy (seeded, no mpmath needed)
   python tools/math_tables.py s7       value-at-risk, expected shortfall, components, parametric forms, aggregation and traffic-light tables
                                        from numpy and scipy (seeded; independent formulations of the same definitions)
+  python tools/math_tables.py s8       interpolation (scipy interp1d, CubicSpline, PchipInterpolator, RectBivariateSpline), least-squares fits, linear and
+                                       quadratic programs (scipy least_squares, linprog, SLSQP); seeded
   python tools/math_tables.py rng      known-answer vectors of Philox4x32-10, SplitMix64 and xoshiro256++ from an independent
                                        implementation in this file
 
@@ -584,6 +586,113 @@ def s7():
     emit(TABLES / "s7.jsonl", rows)
 
 
+def s8():
+    """Interpolation, least-squares, linear-program and quadratic-program tables from scipy (seeded)."""
+    import numpy as np
+    from scipy import interpolate, optimize
+    rng_ = np.random.default_rng(20261214)
+    rows = []
+    L = lambda a: [float(v) for v in np.asarray(a).ravel()]
+
+    # curves: values, slopes and integrals of every kind, inside the nodes and beyond (flat and tangent extrapolation)
+    for n in (2, 3, 4, 9):
+        x = np.sort(rng_.uniform(0.1, 10.0, n))
+        x = x + np.arange(n) * 0.2  # keep the gaps away from zero
+        y = rng_.uniform(0.5, 5.0, n)
+        q = np.concatenate([np.linspace(x[0], x[-1], 23), [x[0] - 0.7, x[-1] + 1.3]])
+        lo, hi = x[0] + 0.1, x[-1] - 0.05
+        lin = interpolate.interp1d(x, y)
+        loglin = interpolate.interp1d(x, np.log(y))
+        splines = {
+            "NATURAL_CUBIC": interpolate.CubicSpline(x, y, bc_type="natural") if n > 2 else None,
+            "NOT_A_KNOT_CUBIC": interpolate.CubicSpline(x, y) if n > 2 else None,
+            "MONOTONE_CUBIC": interpolate.PchipInterpolator(x, y) if n > 2 else None,
+        }
+        inside = q[:-2]
+        seg = np.minimum(np.searchsorted(x, inside, side="right") - 1, n - 2)
+        gap = np.diff(x)
+        for kind in ("LINEAR", "LOG_LINEAR", "NATURAL_CUBIC", "NOT_A_KNOT_CUBIC", "MONOTONE_CUBIC"):
+            sp = splines.get(kind)
+            if kind == "LINEAR" or (sp is None and kind != "LOG_LINEAR"):  # two nodes: every cubic kind is the line
+                val = lin(inside)
+                slope = (np.diff(y) / gap)[seg]
+                inner = np.unique(np.concatenate([[lo, hi], x[(x > lo) & (x < hi)]]))
+                integ = float(np.trapezoid(lin(inner), inner))
+            elif kind == "LOG_LINEAR":
+                val = np.exp(loglin(inside))
+                lg = np.log(y)
+                sl = np.diff(lg) / gap
+                slope = sl[seg] * val
+                integ = 0.0
+                for i in range(n - 1):
+                    a0, a1 = max(lo, x[i]), min(hi, x[i + 1])
+                    if a1 > a0:
+                        ya, yb = np.exp(lg[i] + sl[i] * (a0 - x[i])), np.exp(lg[i] + sl[i] * (a1 - x[i]))
+                        integ += (yb - ya) / sl[i] if abs(sl[i]) > 1e-14 else ya * (a1 - a0)
+            else:
+                val = sp(inside)
+                slope = sp.derivative()(inside)
+                integ = float(sp.antiderivative()(hi) - sp.antiderivative()(lo))
+            rows.append({"k": "curve", "kind": kind, "x": L(x), "y": L(y), "q": L(inside), "v": L(val), "slope": L(slope),
+                         "lo": float(lo), "hi": float(hi), "integral": float(integ)})
+
+    # surfaces: bicubic not-a-knot against RectBivariateSpline, natural bicubic as spline of natural splines, bilinear
+    for nx, ny in ((4, 5), (6, 7), (3, 4)):
+        x = np.cumsum(rng_.uniform(0.5, 2.0, nx))
+        y = np.cumsum(rng_.uniform(0.5, 2.0, ny))
+        z = rng_.uniform(-2, 2, (nx, ny))
+        px = rng_.uniform(x[0], x[-1], 12)
+        py = rng_.uniform(y[0], y[-1], 12)
+        kx, ky = min(3, nx - 1), min(3, ny - 1)
+        rb = interpolate.RectBivariateSpline(x, y, z, kx=kx, ky=ky, s=0)
+        rows.append({"k": "surf", "kind": "NOT_A_KNOT_CUBIC", "x": L(x), "y": L(y), "z": L(z), "px": L(px), "py": L(py), "v": L(rb.ev(px, py)),
+                     "dx": L(rb.ev(px, py, dx=1)), "dy": L(rb.ev(px, py, dy=1))})
+        lin = interpolate.RegularGridInterpolator((x, y), z)
+        rows.append({"k": "surf", "kind": "LINEAR", "x": L(x), "y": L(y), "z": L(z), "px": L(px), "py": L(py), "v": L(lin(np.column_stack([px, py]))),
+                     "dx": [], "dy": []})
+        nat = []
+        for a, b in zip(px, py):
+            col = [float(interpolate.CubicSpline(y, z[i], bc_type="natural")(b)) for i in range(nx)]
+            nat.append(float(interpolate.CubicSpline(x, col, bc_type="natural")(a)))
+        rows.append({"k": "surf", "kind": "NATURAL_CUBIC", "x": L(x), "y": L(y), "z": L(z), "px": L(px), "py": L(py), "v": nat, "dx": [], "dy": []})
+
+    # least squares: exponential decay with noise and a rational model, from scipy least_squares (method lm)
+    for name, model, truth, x0 in (
+            ("exp", lambda p, t: p[0] * np.exp(-p[1] * t) + p[2], (2.5, 1.3, 0.5), (1.0, 1.0, 0.0)),
+            ("rat", lambda p, t: p[0] * t / (p[1] + t), (3.0, 0.7), (1.0, 1.0))):
+        t = np.linspace(0.1, 4, 40)
+        y = model(truth, t) + rng_.normal(0, 0.02, t.size)
+        sol = optimize.least_squares(lambda p: model(p, t) - y, x0, method="lm", xtol=1e-15, ftol=1e-15, gtol=1e-15)
+        rows.append({"k": "lsq", "model": name, "t": L(t), "y": L(y), "start": list(x0), "p": L(sol.x), "cost": float(sol.cost)})
+
+    # linear programs: random feasible bounded problems, objective from HiGHS
+    made = 0
+    while made < 6:
+        n, mu, me = int(rng_.integers(3, 8)), int(rng_.integers(2, 6)), int(rng_.integers(0, 2))
+        A = rng_.uniform(0, 3, (mu, n))
+        b = A @ rng_.uniform(0.2, 2, n) + rng_.uniform(0.1, 1, mu)
+        c = rng_.uniform(-2, 1, n)
+        Ae = rng_.uniform(0, 2, (me, n)) if me else None
+        be = Ae @ rng_.uniform(0.1, 1.0, n) if me else None
+        res = optimize.linprog(c, A_ub=A, b_ub=b, A_eq=Ae, b_eq=be, bounds=(0, None), method="highs")
+        if res.status != 0:
+            continue
+        made += 1
+        rows.append({"k": "lp", "n": n, "c": L(c), "a": L(A), "b": L(b), "mu": mu, "me": me, "ae": L(Ae) if me else [], "be": L(be) if me else [], "value": float(res.fun)})
+
+    # quadratic programs: long-only minimum variance with a target return and a budget
+    for n in (3, 5, 8):
+        F = rng_.normal(0, 1, (n, n))
+        H = F @ F.T / n + 0.05 * np.eye(n)
+        mu_ = rng_.uniform(0.01, 0.1, n)
+        target = float(np.quantile(mu_, 0.6))
+        cons = [{"type": "eq", "fun": lambda w: w.sum() - 1}, {"type": "ineq", "fun": lambda w: mu_ @ w - target}]
+        res = optimize.minimize(lambda w: 0.5 * w @ H @ w, np.full(n, 1 / n), jac=lambda w: H @ w, bounds=[(0, None)] * n, constraints=cons,
+                                method="SLSQP", options={"ftol": 1e-14, "maxiter": 500})
+        rows.append({"k": "qp", "n": n, "h": L(H), "mu": L(mu_), "target": target, "value": float(res.fun), "w": L(res.x)})
+    emit(TABLES / "s8.jsonl", rows)
+
+
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
-    {"tables": tables, "sobol": sobol, "rng": rng, "s6": s6, "s7": s7}.get(cmd, lambda: print(__doc__))()
+    {"tables": tables, "sobol": sobol, "rng": rng, "s6": s6, "s7": s7, "s8": s8}.get(cmd, lambda: print(__doc__))()
