@@ -59,3 +59,15 @@ Entries are written per release; the work of the next release is listed first, u
 - **Documentation**: `docs/guide/STATISTICS-2.md`, `docs/tutorials/05-distributions-and-draws.md` (checked against `math-examples`), regenerated `docs/reference/`;
   `tools/math_tables.py` writes the mpmath, SciPy and independent-implementation tables of `math-core/src/test/resources/tables/` (about 1,400 distribution and
   special-function values, generator known answers, Sobol points). The Joe-Kuo direction numbers are a data file of the library (`THIRD-PARTY-NOTICES.md`).
+- **Statistics part 3 (slice S6)**: `Regression` (`ols` by Householder QR with standard errors, t statistics, p values, R squared and adjusted R squared;
+  `wls`; `ridge` through the SVD with effective degrees of freedom; `huber` by iteratively reweighted least squares with a re-estimated scale; `residuals`;
+  `olsOfSpan`), `RegressionFit`, and the streaming `RegressionAccumulator` (normal equations on centred cross-products, mergeable, chunk lengths change no bit);
+  `Pca` (`fit` by the SVD of the centred or standardised data, `ofCovariance` for streamed data) and `PcaResult` (`transform`, `inverseTransform`,
+  `componentsFor`); `Robust` (`mad`, `trimmedMean`, `winsorise`, `huberLocation`, `theilSen` with an exact selection of the median slope in constant memory,
+  `tCovariance`, the multivariate t maximum likelihood scatter), `Line`, `RobustCovariance`; `Series` (`ewma`, `ewmaVariance`, `difference`, `rollingMean`,
+  `rollingVariance`, `rollingMax`, `rollingMin`, `autocorrelation`, `partialAutocorrelation`, `autoregression` by Yule-Walker with `ArFit.forecast`,
+  `periodogram`, `dominantPeriod`); `Garch.fit` (GARCH(1,1) by Gaussian quasi maximum likelihood, constraints by construction) and `GarchFit`.
+  The Nelder-Mead simplex inside `Garch` is private; the general optimisers of slice S8 are to replace it (one way per job).
+- **Documentation**: `docs/guide/STATISTICS-3.md`, `docs/tutorials/06-tall-regression.md` (checked against `math-examples`), regenerated `docs/reference/`;
+  `python tools/math_tables.py s6` writes `tables/s6.jsonl` (numpy and scipy answers for regression, principal components, robust estimators, autocorrelation,
+  periodogram and the GARCH likelihood). The README no longer lists tutorial 5 and statistics part 2 twice.

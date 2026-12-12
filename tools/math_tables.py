@@ -6,6 +6,7 @@
   python tools/math_tables.py tables   JSONL tables from mpmath at 40 digits (java/math-core/src/test/resources/tables/)
   python tools/math_tables.py sobol    the Joe-Kuo direction numbers (first 1024 dimensions) from the data file of scipy,
                                        and the known-answer points of scipy.stats.qmc.Sobol (unscrambled)
+  python tools/math_tables.py s6       regression, PCA, robust and time-series tables from numpy and scipy (seeded, no mpmath needed)
   python tools/math_tables.py rng      known-answer vectors of Philox4x32-10, SplitMix64 and xoshiro256++ from an independent
                                        implementation in this file
 
@@ -306,6 +307,161 @@ def rng():
     emit(TABLES / "rng.jsonl", rows)
 
 
+def s6():
+    """Seeded data and the answers of numpy / scipy (and of short independent numpy iterations where no library has the estimator)."""
+    import numpy as np
+    from scipy import stats, optimize
+    rng_ = np.random.default_rng(20261212)
+    rows = []
+    L = lambda a: [float(v) for v in np.asarray(a).ravel()]
+
+    def ols_row(kind, X, y, w=None, icpt=True, lam=None):
+        n, p = X.shape
+        A = np.hstack([np.ones((n, 1)), X]) if icpt else X
+        k = A.shape[1]
+        sw = np.ones(n) if w is None else w
+        Aw = A * np.sqrt(sw)[:, None]
+        yw = y * np.sqrt(sw)
+        if lam is None:
+            beta = np.linalg.lstsq(Aw, yw, rcond=None)[0]
+            df = n - k
+            sse = float(np.sum(sw * (y - A @ beta) ** 2))
+            cov = np.linalg.inv(Aw.T @ Aw) * sse / df
+            se = np.sqrt(np.diag(cov))
+            t = beta / se
+            pv = 2 * stats.t.sf(np.abs(t), df)
+            ybar = np.sum(sw * y) / np.sum(sw) if icpt else 0.0
+            sst = float(np.sum(sw * (y - ybar) ** 2))
+            r2 = 1 - sse / sst
+            adj = 1 - (1 - r2) * ((n - 1) if icpt else n) / df
+            return {"k": kind, "icpt": int(icpt), "n": n, "p": p, "x": L(X), "y": L(y), "beta": L(beta), "se": L(se), "t": L(t), "pv": L(pv), "r2": r2, "adj": adj, "s2": sse / df, **({} if w is None else {"w": L(w)})}
+        xm = X.mean(0) if icpt else np.zeros(p)
+        ym = y.mean() if icpt else 0.0
+        Xc, yc = X - xm, y - ym
+        b = np.linalg.solve(Xc.T @ Xc + lam * np.eye(p), Xc.T @ yc)
+        b0 = ym - xm @ b
+        return {"k": kind, "icpt": int(icpt), "n": n, "p": p, "x": L(X), "y": L(y), "lam": lam,
+                "beta": L(np.concatenate([[b0], b]) if icpt else b)}
+
+    X = rng_.normal(size=(60, 3)); X[:, 2] += 0.5 * X[:, 0]
+    y = 1.5 + X @ np.array([2.0, -1.0, 0.5]) + rng_.normal(scale=0.7, size=60)
+    rows.append(ols_row("ols", X, y))
+    rows.append(ols_row("ols", X, y, icpt=False))
+    w = rng_.uniform(0.2, 3.0, size=60)
+    rows.append(ols_row("wls", X, y, w=w))
+    rows.append(ols_row("ridge", X, y, lam=2.5))
+    rows.append(ols_row("ridge", X, y, lam=2.5, icpt=False))
+    # Huber regression: the same iteration as the Java code (scale = median |r| / 0.6745 each time), run to convergence
+    yo = y.copy(); yo[:5] += 15.0; yo[5:8] -= 12.0
+    A = np.hstack([np.ones((60, 1)), X])
+    beta = np.linalg.lstsq(A, yo, rcond=None)[0]
+    c = 1.345
+    for _ in range(500):
+        r = yo - A @ beta
+        s_ = np.median(np.abs(r)) / 0.6744897501960817
+        wt = np.where(np.abs(r) <= c * s_, 1.0, c * s_ / np.abs(r))
+        nb = np.linalg.lstsq(A * np.sqrt(wt)[:, None], yo * np.sqrt(wt), rcond=None)[0]
+        if np.max(np.abs(nb - beta) / (1 + np.abs(nb))) < 1e-14:
+            beta = nb
+            break
+        beta = nb
+    rows.append({"k": "huber", "n": 60, "p": 3, "x": L(X), "y": L(yo), "c": c, "beta": L(beta)})
+
+    # PCA
+    Z = rng_.normal(size=(200, 4)) @ np.array([[3, 1, 0, 0.2], [0, 2, 0.5, 0], [0, 0, 1, 0.1], [0, 0, 0, 0.05]]) + np.array([10, -5, 0, 100])
+    for std in (False, True):
+        D = Z - Z.mean(0)
+        if std:
+            D = D / Z.std(0, ddof=1)
+        ev, V = np.linalg.eigh(D.T @ D / (len(Z) - 1))
+        ev, V = ev[::-1], V[:, ::-1].copy()
+        for j in range(V.shape[1]):
+            big = np.argmax(np.abs(V[:, j]) > np.abs(V[:, j]).max() * (1 - 1e-12))
+            if V[big, j] < 0:
+                V[:, j] = -V[:, j]
+        rows.append({"k": "pca", "std": int(std), "n": 200, "p": 4, "x": L(Z), "var": L(ev), "v": L(V)})
+
+    # robust
+    xs = np.concatenate([rng_.normal(5, 2, 97), [60.0, -40.0, 90.0]])
+    rows.append({"k": "robust", "x": L(xs), "mad": float(stats.median_abs_deviation(xs)),
+                 "madn": float(stats.median_abs_deviation(xs, scale="normal")), "trim": float(stats.trim_mean(xs, 0.1)),
+                 "win": L(np.asarray(stats.mstats.winsorize(xs, limits=(0.1, 0.1)))), "wp": 0.1})
+    cc = 1.345
+    s_ = stats.median_abs_deviation(xs, scale="normal")
+    huber = lambda m: float(np.sum(np.where(np.abs(xs - m) <= cc * s_, 0.5 * (xs - m) ** 2, cc * s_ * np.abs(xs - m) - 0.5 * (cc * s_) ** 2)))
+    mu = optimize.minimize_scalar(huber, bracket=(4, 6), tol=1e-14).x
+    rows.append({"k": "huberloc", "x": L(xs), "c": cc, "mu": float(mu)})
+    tx = np.round(rng_.uniform(0, 10, 150), 1)  # ties in x on purpose
+    ty = 2.0 * tx + 1.0 + rng_.normal(0, 1.0, 150); ty[:10] += 40
+    sl = stats.theilslopes(ty, tx)
+    rows.append({"k": "theilsen", "x": L(tx), "y": L(ty), "slope": float(sl.slope), "intercept": float(sl.intercept)})
+    # t covariance: independent fixed-point iteration
+    M = rng_.normal(size=(300, 3)) @ np.array([[1, 0.5, 0], [0, 1, 0.3], [0, 0, 0.7]]); M[:6] += 25
+    nu = 4.0
+    mu_ = M.mean(0); S = np.cov(M.T, bias=True)
+    for _ in range(5000):
+        d = M - mu_
+        d2 = np.einsum("ij,jk,ik->i", d, np.linalg.inv(S), d)
+        wt = (nu + 3) / (nu + d2)
+        mn = (wt[:, None] * M).sum(0) / wt.sum()
+        d = M - mn
+        Sn = (wt[:, None, None] * np.einsum("ij,ik->ijk", d, d)).sum(0) / len(M)
+        done = np.max(np.abs(Sn - S)) < 1e-15
+        mu_, S = mn, Sn
+        if done:
+            break
+    rows.append({"k": "tcov", "n": 300, "p": 3, "nu": nu, "x": L(M), "mean": L(mu_), "cov": L(S)})
+
+    # time series
+    e = rng_.normal(size=1200)
+    ar = np.zeros(1200)
+    for t in range(2, 1200):
+        ar[t] = 3.0 + 0.6 * ar[t - 1] - 0.25 * ar[t - 2] + e[t]
+    n = len(ar); d = ar - ar.mean()
+    g = np.array([np.sum(d[k:] * d[:n - k]) / n for k in range(13)])
+    rho = g / g[0]
+    pacf = [1.0]
+    for k in range(1, 13):
+        R = np.array([[rho[abs(i - j)] for j in range(k)] for i in range(k)])
+        pacf.append(float(np.linalg.solve(R, rho[1:k + 1])[-1]))
+    R = np.array([[g[abs(i - j)] for j in range(3)] for i in range(3)])
+    phi = np.linalg.solve(R, g[1:4])
+    rows.append({"k": "series", "x": L(ar), "acf": L(rho), "pacf": pacf, "phi": L(phi), "s2": float(g[0] - phi @ g[1:4]), "mean": float(ar.mean())})
+    seas = 2.0 * np.sin(2 * np.pi * np.arange(240) / 12) + rng_.normal(0, 0.5, 240)
+    rows.append({"k": "period", "x": L(seas), "p": L(np.abs(np.fft.rfft(seas - seas.mean())) ** 2 / 240)})
+
+    # GARCH(1,1): simulate, then maximise the Gaussian likelihood with scipy (different start and parametrisation)
+    n = 2000
+    om, al, be = 2e-6, 0.08, 0.90
+    r = np.zeros(n); h = om / (1 - al - be)
+    zz = rng_.normal(size=n)
+    for t in range(n):
+        r[t] = np.sqrt(h) * zz[t]
+        h = om + al * r[t] ** 2 + be * h
+
+    ms = float(np.mean(r ** 2))
+    zs = r / np.sqrt(ms)
+
+    def nll(th):
+        o, a, b = th
+        hh = 1.0; s = 0.0
+        for v in zs:
+            s += np.log(2 * np.pi) + np.log(hh) + v * v / hh
+            hh = o + a * v * v + b * hh
+        return 0.5 * s
+    best = None
+    for start in ([0.05, 0.05, 0.9], [0.2, 0.12, 0.7], [0.01, 0.03, 0.95]):
+        res = optimize.minimize(nll, start, method="SLSQP", bounds=[(1e-9, 5.0), (1e-6, 0.5), (1e-6, 0.999)],
+                                constraints=[{"type": "ineq", "fun": lambda th: 0.9999 - th[1] - th[2]}],
+                                options={"ftol": 1e-15, "maxiter": 2000})
+        if best is None or res.fun < best.fun:
+            best = res
+    best.x[0] *= ms
+    best.fun += len(r) * 0.5 * np.log(ms)
+    rows.append({"k": "garch", "x": L(r), "omega": float(best.x[0]), "alpha": float(best.x[1]), "beta": float(best.x[2]), "ll": float(-best.fun)})
+    emit(TABLES / "s6.jsonl", rows)
+
+
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
-    {"tables": tables, "sobol": sobol, "rng": rng}.get(cmd, lambda: print(__doc__))()
+    {"tables": tables, "sobol": sobol, "rng": rng, "s6": s6}.get(cmd, lambda: print(__doc__))()
