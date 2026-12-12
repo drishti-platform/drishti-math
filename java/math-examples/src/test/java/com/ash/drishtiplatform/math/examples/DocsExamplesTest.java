@@ -99,6 +99,21 @@ class DocsExamplesTest {
     }
 
     @Test
+    void tutorialSevenProducesTheFiguresItShows() {
+        String out = VarByHand.run();
+        assertTrue(out.contains("90%: tail of 2.0 scenarios, VaR 9.0, ES 9.50"), out);
+        assertTrue(out.contains("87.5%: tail of 2.5 scenarios, VaR kth-worst 8.0, interpolated 8.5, ES worst-k 9.0000, fractional 9.2000"), out);
+        assertTrue(out.contains("509 scenarios: tail 5.09, 99% VaR 160507 (kth-worst 153487), 99% ES 183585"), out);
+        assertTrue(out.contains("component VaR 102690 62670 5601 -19920 9466, sum 160507"), out);
+        assertTrue(out.contains("component ES  97409 62750 28063 -23711 19074, sum 183585"), out);
+        assertTrue(out.contains("the hedge (position 3) changes the VaR by -16161"), out);
+        assertTrue(out.contains("age-weighted (decay 0.99) VaR 209637, ES 211510"), out);
+        assertTrue(out.contains("normal VaR 151930, ES 174198; Student t(5) VaR 170337, ES 225692"), out);
+        assertTrue(out.contains("11 exceptions in 250 days (expected 2.5): zone RED, Kupiec LR 15.891 (p 0.0001)"), out);
+        assertTrue(out.contains("aggregate 185.041, benefit 22.9%, shares 82.144 66.580 36.316"), out);
+    }
+
+    @Test
     void everyIncludedBlockAndOutputOfEveryPageMatchesTheCode() throws Exception {
         List<String> bad = new ArrayList<>();
         int checked = 0;
@@ -119,7 +134,7 @@ class DocsExamplesTest {
                 }
             }
         }
-        assertTrue(checked >= 38, "the tutorial pages hold fewer examples than expected: " + checked);
+        assertTrue(checked >= 46, "the tutorial pages hold fewer examples than expected: " + checked);
         assertTrue(bad.isEmpty(), String.join("\n", bad));
     }
 
@@ -140,6 +155,9 @@ class DocsExamplesTest {
         }
         if (cls.equals("DistributionsAndDraws")) {
             return DistributionsAndDraws.run();
+        }
+        if (cls.equals("VarByHand")) {
+            return VarByHand.run();
         }
         if (cls.equals("TallRegression")) {
             return TallRegression.run();
