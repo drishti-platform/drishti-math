@@ -8,7 +8,7 @@ covers: math-core 0.1.0 (pure Java)
 # Numerics, part 1
 
 This part describes the first layer of Drishti Math: the views every function reads, the one summation order, reductions, sort and
-select, BLAS levels 1 to 3, and the Cholesky and LU decompositions. For each family: the maths, the algorithm and why it was chosen, the
+select, BLAS levels 1 to 3, and the Cholesky and LU decompositions (part 2 continues with the other decompositions, sparse and FFT). For each family: the maths, the algorithm and why it was chosen, the
 accuracy and the reference it is tested against, the complexity, and the edge cases. The signatures, with their complexity and accuracy
 lines, are in the generated [reference](../reference/README.md); the hands-on version is [Tutorial 1](../tutorials/01-views-and-cholesky.md).
 Everything here is pure Java; native libraries come later behind the same functions.
@@ -166,6 +166,7 @@ pivoting gives in practice. `solve` is tested on a 3 x 3 system with a known sol
 `MathException`; a nearly singular matrix is not detected here (a condition estimate comes with the second part). There is no `inverse`:
 solve instead.
 
-## 9. What is not here yet
+## 9. What follows
 
-Element-wise kernels, QR, symmetric eigen, SVD, least squares, sparse, FFT (part 2); native BLAS and LAPACK; statistics and quant functions.
+QR, least squares, symmetric eigen, SVD, pivoted Cholesky, the repair of a correlation matrix, sparse matrices with conjugate gradient and
+the FFT are in [part 2](NUMERICS-2.md). Element-wise kernels, native BLAS and LAPACK, statistics and quant functions come in later releases.

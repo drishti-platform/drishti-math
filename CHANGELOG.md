@@ -22,3 +22,9 @@ Entries are written per release; the work of the next release is listed first, u
   lengths). New module `math-arrow`: `ArrowViews` (a `Vec` over a `Float8Vector` without a copy, one `Span` over several record batches, nulls refused or
   copied as NaN, `toArrow`). Apache Commons Math 3.6.1 is a test-scope cross-check only (guarded: no main-scope import, enforcer bans compile scope).
 - **Documentation**: `docs/MEMORY.md`, `docs/tutorials/02-larger-than-the-heap.md` (checked against `math-examples`), regenerated `docs/reference/`.
+- **Numerics part 2 (slice S2)**: `Decompose.qr` and `leastSquares` (Householder, `Qr`, `LeastSquares`), `symmetricEigen` (cyclic Jacobi),
+  `svd` (one-sided Jacobi: values, condition, rank, minimum-norm solve), `pivotedCholesky` (rank-revealing, `times` for correlated draws),
+  `nearestCorrelation` (Higham's alternating projections with Dykstra's correction; `RepairOptions`, `RepairedCorrelation`); `Csr` and `Sparse`
+  (products, preconditioned conjugate gradient; `CgOptions`, `CgResult`); `Fft` (radix-2 and Bluestein for any length, inverse, convolution).
+- **Documentation**: `docs/guide/NUMERICS-2.md`, `docs/tutorials/03-repair-and-factor.md` (checked against `math-examples`), regenerated
+  `docs/reference/`.
