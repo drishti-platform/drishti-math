@@ -10,5 +10,6 @@
   <name>Drishti Math core (views, BLAS, reductions, sort, decompositions)</name>
   <dependencies>
     <dependency><groupId>org.junit.jupiter</groupId><artifactId>junit-jupiter</artifactId><scope>test</scope></dependency>
+    <dependency><groupId>org.apache.commons</groupId><artifactId>commons-math3</artifactId><scope>test</scope></dependency>
   </dependencies>
 </project>

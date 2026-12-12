@@ -30,7 +30,7 @@ type with different numbers, so none of them copies. `Mat.transpose()` is theref
 transpose flags.
 
 **Edge cases.** A view that does not fit its storage is refused when it is made, with the sizes in the message. Indexing outside a view
-throws `IndexOutOfBoundsException`. Sizes are `int` in this release; the chunked `Span` for larger data comes with the memory slice.
+throws `IndexOutOfBoundsException`. Sizes are `int` for a view; the chunked `Span` for data above 2 GiB or in several pieces, mapped files, the workspace and leases are in [Memory](../MEMORY.md).
 
 **Heap.** Kernels read a heap run directly and read other views through one block of 128 values (1 KiB) per operand.
 
@@ -54,8 +54,8 @@ level, replace them by `older + newer` with the level raised by one. At the end,
 `acc = older + acc`. The class `PairwiseSum` is exactly this, for any number of independent sums at once (`gemm` carries one per matrix cell).
 
 **Why this.** A block of 128 is cache-resident and cheap (the inner loop is a plain loop the JIT can unroll); the tree above it costs
-O(log n) memory and no allocation per term; the order depends only on the sequence of terms, never on how the data was chunked, provided
-chunks are multiples of 128 terms. There is no fused multiply-add: products are rounded before they are added.
+O(log n) memory and no allocation per term; the order depends only on the sequence of terms, never on how the data was chunked: `SpanReduce` counts the blocks from the start of the span, so chunks of any length give the same bits
+(see [Memory](../MEMORY.md), section 3). There is no fused multiply-add: products are rounded before they are added.
 
 **Accuracy.** `|fl(sum) - sum| <= (127 + ceil(log2(n/128))) u * sum |x_i|` (the block contributes `gamma_127`, each tree level one more
 rounding). Tested against an exact `BigDecimal` sum for n = 1, 127, 128, 129, 1000 and 20000 (seeded values over seven orders of
@@ -98,7 +98,7 @@ Ties are broken by the lower index everywhere, so each function is deterministic
 `sorted`, `topK`) on seeded data with many ties, on all-equal and already-sorted data, and with NaN and signed zero.
 
 **Memory.** Each call copies the keys (8 bytes per element). A bounded-heap, chunked form over a mapped file (a histogram select) comes with
-the memory slice; the VaR rank rules of Drishti Risk are built on top of these functions later and keep their own tie rules.
+the statistics slices; the VaR rank rules of Drishti Risk are built on top of these functions later and keep their own tie rules.
 
 ## 6. BLAS
 
@@ -168,5 +168,4 @@ solve instead.
 
 ## 9. What is not here yet
 
-Element-wise kernels, QR, symmetric eigen, SVD, least squares, sparse, FFT (part 2); chunked spans, mapped files and the workspace
-(memory slice); native BLAS and LAPACK; statistics and quant functions.
+Element-wise kernels, QR, symmetric eigen, SVD, least squares, sparse, FFT (part 2); native BLAS and LAPACK; statistics and quant functions.

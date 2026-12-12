@@ -26,13 +26,14 @@ dependency. It is not published to any registry: consumers build it from source.
 | Sorting | sorted, argsort, select (k-th), topK under the IEEE total order, ties by lower index |
 | BLAS | axpy, scal, gemv, ger, gemm (tiled; each cell equals the dot product bit for bit) |
 | Decompositions | Cholesky, LU with partial pivoting, solve |
+| Memory | `Span` (chunks addressed by `long`), `MappedFile`, `Workspace` (cap, pooled off-heap slabs, spill), `Lease`, chunked reductions `SpanReduce`; `math-arrow` views over Arrow float64 columns |
 | Health | `DrishtiMath.health()`: UP, DEGRADED or DOWN with reasons in words |
 
 ## Layout
 
 | Folder | What |
 |---|---|
-| `java/` | Maven wrapper, parent pom, modules `math-bom`, `math-core`, `math-examples`, `math-guards` |
+| `java/` | Maven wrapper, parent pom, modules `math-bom`, `math-core`, `math-arrow`, `math-examples`, `math-guards` |
 | `docs/guide/` | the guides: the maths, the algorithm, accuracy and complexity of each family |
 | `docs/tutorials/` | hands-on tutorials whose code and output are checked against `math-examples` |
 | `docs/reference/` | generated from the sources: `python tools/math.py docs` (`--check` fails when stale) |
@@ -44,13 +45,15 @@ dependency. It is not published to any registry: consumers build it from source.
 java/mvnw -f java/pom.xml clean install
 ```
 
-Java 21 and a Maven cache holding JUnit 5.11.4 are enough; there is no network access at build time beyond what the cache already holds.
+Java 21 and a Maven cache holding JUnit 5.11.4 and Apache Arrow 19.0.0 (for `math-arrow`) are enough; there is no network access at build time beyond what the cache already holds.
 Tests use fixed seeds and small sizes.
 
 ## Documents
 
 - [Numerics, part 1](docs/guide/NUMERICS.md)
+- [Memory](docs/MEMORY.md): spans, mapped files, workspace, leases, the Arrow adapter
 - [Tutorial 1: views, one summation order, matrix products, a Cholesky solve](docs/tutorials/01-views-and-cholesky.md)
+- [Tutorial 2: larger than the heap](docs/tutorials/02-larger-than-the-heap.md)
 - [Reference](docs/reference/README.md)
 - [CHANGELOG](CHANGELOG.md), [THIRD-PARTY-NOTICES](THIRD-PARTY-NOTICES.md)
 

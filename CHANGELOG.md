@@ -16,3 +16,9 @@ Entries are written per release; the work of the next release is listed first, u
   framework), every public function annotated, signatures of numbers and views only, no pricing vocabulary in public names.
 - **Documentation**: `docs/guide/NUMERICS.md` (part 1), `docs/tutorials/01-views-and-cholesky.md` (its code and output are checked against
   `math-examples` by `DocsExamplesTest`), generated `docs/reference/` (`python tools/math.py docs`, `--check`).
+- **Memory (slice S1)**: `Span` and `MutableSpan` (chunks addressed by `long`), `Lease` (every access checks it), `MappedFile` (a file of float64
+  values as a span of chunks, either byte order, never overwriting), `Workspace` (byte cap, pooled zero-filled off-heap slabs, spill to a mapped file in the
+  folder the host names, refusal in words, health, metrics), `SpanReduce` (sum, asum, dot, min, max, `gemvRows`; the same bits as `Reduce` whatever the chunk
+  lengths). New module `math-arrow`: `ArrowViews` (a `Vec` over a `Float8Vector` without a copy, one `Span` over several record batches, nulls refused or
+  copied as NaN, `toArrow`). Apache Commons Math 3.6.1 is a test-scope cross-check only (guarded: no main-scope import, enforcer bans compile scope).
+- **Documentation**: `docs/MEMORY.md`, `docs/tutorials/02-larger-than-the-heap.md` (checked against `math-examples`), regenerated `docs/reference/`.
