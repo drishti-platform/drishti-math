@@ -37,6 +37,7 @@ dependency. It is not published to any registry: consumers build it from source.
 |---|---|
 | `java/` | Maven wrapper, parent pom, modules `math-bom`, `math-core`, `math-arrow`, `math-frame`, `math-examples`, `math-guards` |
 | `docs/FRAME-CONTRACT.md` | the Frame contract, the plan format and the parity fixture specification |
+| `docs/PYTHON-RUNTIME.md` | the Python runtime design note and the i11 contract (one SDK, function manifest, types and nulls, memory cap, security) |
 | `docs/guide/` | the guides: the maths, the algorithm, accuracy and complexity of each family |
 | `docs/tutorials/` | hands-on tutorials whose code and output are checked against `math-examples` |
 | `docs/reference/` | generated from the sources: `python tools/math.py docs` (`--check` fails when stale) |
@@ -62,6 +63,7 @@ Tests use fixed seeds and small sizes.
 - [Statistics, part 3](docs/guide/STATISTICS-3.md): regression, principal components, robust statistics, time series, GARCH
 - [Quant maths, part 1](docs/guide/QUANT.md): value-at-risk and expected shortfall (historical, weighted, filtered, components), normal / Student / Cornish-Fisher forms, backtests, correlation aggregation
 - [Quant maths, part 2](docs/guide/QUANT-2.md): interpolation and surfaces, optimisation, simulation
+- [The Python runtime](docs/PYTHON-RUNTIME.md): design note and i11 contract for pack-declared Python functions (design only)
 - [Memory](docs/MEMORY.md): spans, mapped files, workspace, leases, the Arrow adapter
 - [Tutorial 1: views, one summation order, matrix products, a Cholesky solve](docs/tutorials/01-views-and-cholesky.md)
 - [Tutorial 2: larger than the heap](docs/tutorials/02-larger-than-the-heap.md)
