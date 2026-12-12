@@ -52,10 +52,12 @@ Tests use fixed seeds and small sizes.
 
 - [Numerics, part 1](docs/guide/NUMERICS.md)
 - [Numerics, part 2](docs/guide/NUMERICS-2.md)
+- [Statistics, part 1](docs/guide/STATISTICS.md)
 - [Memory](docs/MEMORY.md): spans, mapped files, workspace, leases, the Arrow adapter
 - [Tutorial 1: views, one summation order, matrix products, a Cholesky solve](docs/tutorials/01-views-and-cholesky.md)
 - [Tutorial 2: larger than the heap](docs/tutorials/02-larger-than-the-heap.md)
 - [Tutorial 3: repair a correlation matrix, factor, fit, solve sparse, transform](docs/tutorials/03-repair-and-factor.md)
+- [Tutorial 4: quantiles, descriptive statistics, covariance and sketches](docs/tutorials/04-quantiles-and-sketches.md)
 - [Reference](docs/reference/README.md)
 - [CHANGELOG](CHANGELOG.md), [THIRD-PARTY-NOTICES](THIRD-PARTY-NOTICES.md)
 
