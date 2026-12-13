@@ -13,7 +13,6 @@ Entries are written per release; the work of the next release is listed first, u
   it never fails a start (absent platform, unnamed unpack folder, failed load or self-test are `DEGRADED` with the reason). Tests: guard behaviour on injected failures (no library needed), the
   parity suite (sizes 1 to 100, three seeds, every kernel), registry and switch; `-Pjava-only` runs the module's tests with every native off.
 - **Documentation**: `docs/NATIVE.md` (libraries, platforms, flags, guards, checks), `docs/guide/NATIVE-LINALG.md`, `docs/tutorials/13-native-or-java.md` (checked against `math-examples`).
-
 - **`Svd` converges on ordinary random matrices.** The one-sided Jacobi stopping test was a bare `u` on the cosine between columns, tighter than the rounding in
   the computed dot product, so some seeded Gaussian matrices (24 rows) threw "did not converge in 60 sweeps". It now uses the de Rijk / Demmel-Veselic
   `sqrt(m) u`. Accuracy bounds are unchanged; regression tests cover seeded sizes 1..100, graded (ill-conditioned) and rank-deficient inputs.

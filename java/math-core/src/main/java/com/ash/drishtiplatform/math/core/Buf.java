@@ -37,6 +37,16 @@ final class Buf {
         this.writable = false;
     }
 
+    /** A duplicate positioned at {@code offset} when the storage is a direct buffer of native byte order (and writable when asked), else null. */
+    DoubleBuffer direct(int offset, boolean writable) {
+        if (b == null || !b.isDirect() || b.order() != java.nio.ByteOrder.nativeOrder() || writable && !this.writable) {
+            return null;
+        }
+        DoubleBuffer d = b.duplicate();
+        d.position(offset);
+        return d;
+    }
+
     int capacity() {
         return a != null ? a.length : b.limit();
     }

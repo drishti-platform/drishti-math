@@ -117,6 +117,28 @@ public final class Mat {
         return new Vec(buf, offset, Math.min(rows, cols), rowStride + colStride);
     }
 
+    /** The storage as BLAS takes it, when this view is dense in one of the two layouts over a direct buffer (see {@link DirectView}); else empty. */
+    public java.util.Optional<DirectView> direct() {
+        return direct(false);
+    }
+
+    java.util.Optional<DirectView> direct(boolean writable) {
+        DoubleBuffer d = rows == 0 || cols == 0 ? null : buf.direct(offset, writable);
+        if (d == null) {
+            return java.util.Optional.empty();
+        }
+        long extent;
+        if (rowStride == 1 && colStride >= rows) {
+            extent = (long) colStride * (cols - 1) + rows;
+            return java.util.Optional.of(new DirectView(d, colStride, false, extent));
+        }
+        if (colStride == 1 && rowStride >= cols) {
+            extent = (long) rowStride * (rows - 1) + cols;
+            return java.util.Optional.of(new DirectView(d, rowStride, true, extent));
+        }
+        return java.util.Optional.empty();
+    }
+
     /** A copy as a new row-major heap array. */
     public double[] toRowMajorArray() {
         double[] r = new double[rows * cols];

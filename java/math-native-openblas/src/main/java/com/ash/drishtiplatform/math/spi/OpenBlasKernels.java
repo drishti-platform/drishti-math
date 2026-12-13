@@ -7,6 +7,8 @@ package com.ash.drishtiplatform.math.spi;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.Properties;
+import com.ash.drishtiplatform.math.core.DirectView;
+import org.bytedeco.javacpp.DoublePointer;
 import org.bytedeco.javacpp.Loader;
 import org.bytedeco.openblas.global.openblas;
 
@@ -49,6 +51,42 @@ final class OpenBlasKernels {
 
     static void dgemm(int m, int n, int k, double alpha, double[] a, int lda, double[] b, int ldb, double beta, double[] c, int ldc) {
         openblas.cblas_dgemm(openblas.CblasColMajor, openblas.CblasNoTrans, openblas.CblasNoTrans, m, n, k, alpha, a, lda, b, ldb, beta, c, ldc);
+    }
+
+    /** {@code C = alpha op(A) op(B) + beta C} on direct buffers, no copy: {@code op} is a transpose where the view is row-major; C is column-major. */
+    static void dgemm(int m, int n, int k, double alpha, DirectView a, DirectView b, double beta, DirectView c) {
+        openblas.cblas_dgemm(openblas.CblasColMajor, a.rowMajor() ? openblas.CblasTrans : openblas.CblasNoTrans,
+                b.rowMajor() ? openblas.CblasTrans : openblas.CblasNoTrans, m, n, k, alpha, a.buffer(), a.ld(), b.buffer(), b.ld(), beta, c.buffer(), c.ld());
+    }
+
+    /** {@code y = alpha A x + beta y} on direct buffers, no copy ({@code a} is {@code m x n}). */
+    static void dgemv(int m, int n, double alpha, DirectView a, DirectView x, double beta, DirectView y) {
+        if (a.rowMajor()) {                       // the storage is the column-major n x m matrix A^T
+            openblas.cblas_dgemv(openblas.CblasColMajor, openblas.CblasTrans, n, m, alpha, a.buffer(), a.ld(), x.buffer(), x.ld(), beta, y.buffer(), y.ld());
+        } else {
+            openblas.cblas_dgemv(openblas.CblasColMajor, openblas.CblasNoTrans, m, n, alpha, a.buffer(), a.ld(), x.buffer(), x.ld(), beta, y.buffer(), y.ld());
+        }
+    }
+
+    static double ddot(int n, DirectView x, DirectView y) {
+        return openblas.cblas_ddot(n, x.buffer(), x.ld(), y.buffer(), y.ld());
+    }
+
+    static void daxpy(int n, double alpha, DirectView x, DirectView y) {
+        openblas.cblas_daxpy(n, alpha, x.buffer(), x.ld(), y.buffer(), y.ld());
+    }
+
+    /** Whether two direct views touch the same memory (BLAS undefined; the caller then takes the copying path, which tolerates it). */
+    static boolean overlap(DirectView a, DirectView b) {
+        long x = start(a);
+        long y = start(b);
+        return x < y + b.extent() * 8 && y < x + a.extent() * 8;
+    }
+
+    /** The address of the first element of a view: the buffer's base plus its position. */
+    static long start(DirectView v) {
+        DoublePointer p = new DoublePointer(v.buffer());
+        return p.address() + p.position() * 8L;
     }
 
     static void dgemv(int m, int n, double alpha, double[] a, int lda, double[] x, double beta, double[] y) {

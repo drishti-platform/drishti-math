@@ -37,6 +37,11 @@ public final class MutableVec {
         return new MutableVec(Vec.of(buffer));
     }
 
+    /** As {@link Vec#direct()}, empty also when the buffer is read-only. */
+    public java.util.Optional<DirectView> direct() {
+        return v.direct(true);
+    }
+
     /** Number of elements. */
     public int length() {
         return v.length;

@@ -4,6 +4,7 @@
  */
 package com.ash.drishtiplatform.math.spi;
 
+import com.ash.drishtiplatform.math.core.DirectView;
 import com.ash.drishtiplatform.math.core.MathException;
 import com.ash.drishtiplatform.math.core.Mat;
 import com.ash.drishtiplatform.math.core.MutableMat;
@@ -14,7 +15,10 @@ import com.ash.drishtiplatform.math.core.Vec;
  * The native {@link LinearAlgebra}: OpenBLAS and LAPACKE through {@link OpenBlasKernels}. It does no checking of its own beyond the shapes (the same
  * messages as the Java kernels) and LAPACK's own status; callers get it only through {@link GuardedLinearAlgebra}. Operands are copied into
  * column-major heap arrays and the results copied back (JavaCPP passes arrays without strides); the cost is O(size) against O(size^1.5) or more
- * for the call, so it pays from a few dozen rows.
+ * for the call, so it pays from a few dozen rows. <b>Except</b> that the products and vector kernels ({@code gemm}, {@code gemv}, {@code dot},
+ * {@code axpy}) read operands that live in direct buffers of native byte order in place ({@link DirectView}: no copy, the layout passed as
+ * BLAS flags and leading dimensions), when every operand is such and the output overlaps no input; any other mix takes the copying path. The
+ * factorisations destroy their input, so they copy as before.
  */
 final class OpenBlasLinearAlgebra implements LinearAlgebra {
     @Override
@@ -38,6 +42,13 @@ final class OpenBlasLinearAlgebra implements LinearAlgebra {
         if (m == 0 || n == 0) {
             return;
         }
+        DirectView da = a.direct().orElse(null);
+        DirectView db = b.direct().orElse(null);
+        DirectView dc = c.direct().filter(v -> !v.rowMajor()).orElse(null);
+        if (da != null && db != null && dc != null && !OpenBlasKernels.overlap(dc, da) && !OpenBlasKernels.overlap(dc, db)) {   // zero copy: all three live in native memory
+            OpenBlasKernels.dgemm(m, n, k, alpha, da, db, beta, dc);
+            return;
+        }
         double[] cc = beta == 0.0 ? new double[m * n] : Packing.colMajor(c);
         OpenBlasKernels.dgemm(m, n, k, alpha, Packing.colMajor(a), Math.max(1, m), Packing.colMajor(b), Math.max(1, k), beta, cc, m);
         Packing.store(cc, c);
@@ -52,6 +63,13 @@ final class OpenBlasLinearAlgebra implements LinearAlgebra {
         if (m == 0) {
             return;
         }
+        DirectView da = a.direct().orElse(null);
+        DirectView dx = x.direct().orElse(null);
+        DirectView dy = y.direct().orElse(null);
+        if (da != null && dx != null && dy != null && !OpenBlasKernels.overlap(dy, da) && !OpenBlasKernels.overlap(dy, dx)) {   // zero copy
+            OpenBlasKernels.dgemv(m, a.cols(), alpha, da, dx, beta, dy);
+            return;
+        }
         double[] yy = beta == 0.0 ? new double[m] : y.asVec().toArray();
         OpenBlasKernels.dgemv(m, a.cols(), alpha, Packing.colMajor(a), m, x.toArray(), beta, yy);
         Packing.store(yy, y);
@@ -62,7 +80,15 @@ final class OpenBlasLinearAlgebra implements LinearAlgebra {
         if (x.length() != y.length()) {
             throw new IllegalArgumentException("the vectors differ in length: " + x.length() + " and " + y.length());
         }
-        return x.length() == 0 ? 0.0 : OpenBlasKernels.ddot(x.length(), x.toArray(), y.toArray());
+        if (x.length() == 0) {
+            return 0.0;
+        }
+        DirectView dx = x.direct().orElse(null);
+        DirectView dy = y.direct().orElse(null);
+        if (dx != null && dy != null) {                                                    // zero copy (a read-only pair may overlap)
+            return OpenBlasKernels.ddot(x.length(), dx, dy);
+        }
+        return OpenBlasKernels.ddot(x.length(), x.toArray(), y.toArray());
     }
 
     @Override
@@ -71,6 +97,12 @@ final class OpenBlasLinearAlgebra implements LinearAlgebra {
             throw new IllegalArgumentException("the vectors differ in length: " + x.length() + " and " + y.length());
         }
         if (x.length() == 0) {
+            return;
+        }
+        DirectView dx = x.direct().orElse(null);
+        DirectView dy = y.direct().orElse(null);
+        if (dx != null && dy != null && !OpenBlasKernels.overlap(dy, dx)) {                // zero copy
+            OpenBlasKernels.daxpy(x.length(), alpha, dx, dy);
             return;
         }
         double[] yy = y.asVec().toArray();
