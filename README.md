@@ -3,7 +3,7 @@
 product: Drishti Math
 summary: One home for the maths, statistics and quant maths of Drishti, on views over host-owned buffers, with pure-Java kernels and optional natives.
 language: Java 21
-status: not released; 0.1.0-SNAPSHOT on develop
+status: 0.1.0, released as a preview (tag v0.1.0)
 licence: proprietary (LICENSE)
 author: Ashutosh Sinha
 ---
@@ -12,11 +12,11 @@ author: Ashutosh Sinha
 # Drishti Math
 
 Drishti Math is a standalone Drishti product: the maths, statistics and quant maths of Drishti in one place, working on **views over
-buffers the host owns** (heap arrays, direct and memory-mapped buffers), with pure-Java kernels that always work and, later, native libraries
-behind the same functions. It takes numbers and returns numbers; it never takes a trade, an instrument or a payoff, and it has no Drishti
+buffers the host owns** (heap arrays, direct and memory-mapped buffers), with pure-Java kernels that always work and, as designed, native libraries
+behind the same functions (not built). It takes numbers and returns numbers; it never takes a trade, an instrument or a payoff, and it has no Drishti
 dependency. It is not published to any registry: consumers build it from source.
 
-## What works today (0.1.0, not released)
+## What works today
 
 | Part | What |
 |---|---|
@@ -37,7 +37,7 @@ dependency. It is not published to any registry: consumers build it from source.
 |---|---|
 | `java/` | Maven wrapper, parent pom, modules `math-bom`, `math-core`, `math-arrow`, `math-frame`, `math-examples`, `math-guards` |
 | `docs/FRAME-CONTRACT.md` | the Frame contract, the plan format and the parity fixture specification |
-| `docs/PYTHON-RUNTIME.md` | the Python runtime design note and the i11 contract (one SDK, function manifest, types and nulls, memory cap, security) |
+| `docs/PYTHON-RUNTIME.md` | the Python runtime design note and its contract (one SDK, function manifest, types and nulls, memory cap, security) |
 | `docs/PYTHON-FLIGHT.md` | remote Python workers over Arrow Flight: design only (slice P6) |
 | `docs/guide/` | the guides: the maths, the algorithm, accuracy and complexity of each family |
 | `docs/tutorials/` | hands-on tutorials whose code and output are checked against `math-examples` |
@@ -79,8 +79,8 @@ Tests use fixed seeds and small sizes.
 - [Statistics, part 3](docs/guide/STATISTICS-3.md): regression, principal components, robust statistics, time series, GARCH
 - [Quant maths, part 1](docs/guide/QUANT.md): value-at-risk and expected shortfall (historical, weighted, filtered, components), normal / Student / Cornish-Fisher forms, backtests, correlation aggregation
 - [Quant maths, part 2](docs/guide/QUANT-2.md): interpolation and surfaces, optimisation, simulation
-- [The Python runtime](docs/PYTHON-RUNTIME.md): design note and i11 contract for pack-declared Python functions (design only)
-- [Remote Python workers over Arrow Flight](docs/PYTHON-FLIGHT.md): design only, with the i11 file contract and sizing
+- [The Python runtime](docs/PYTHON-RUNTIME.md): design note and contract for pack-declared Python functions (design only)
+- [Remote Python workers over Arrow Flight](docs/PYTHON-FLIGHT.md): design only, with the file contract and sizing
 - [Memory](docs/MEMORY.md): spans, mapped files, workspace, leases, the Arrow adapter
 - [Tutorial 1: views, one summation order, matrix products, a Cholesky solve](docs/tutorials/01-views-and-cholesky.md)
 - [Tutorial 2: larger than the heap](docs/tutorials/02-larger-than-the-heap.md)
@@ -95,9 +95,9 @@ Tests use fixed seeds and small sizes.
 - [Tutorial 11: low rank by the SVD, cycles by the FFT, a large sparse system](docs/tutorials/11-spectra-and-low-rank.md)
 - [Tutorial 12: ranks and the hypothesis tests](docs/tutorials/12-ranks-and-tests.md)
 - [Cookbook](docs/COOKBOOK.md): twenty short recipes, checked against the code
-- [Choosing the right function](docs/guide/CHOOSING.md), with what is coming (native libraries, the Python runtime)
+- [Choosing the right function](docs/guide/CHOOSING.md), with the designs for native libraries and the Python runtime
 - [Memory on large data, accuracy and pitfalls](docs/guide/PITFALLS.md), area by area
 - [Reference](docs/reference/README.md)
 - [CHANGELOG](CHANGELOG.md), [THIRD-PARTY-NOTICES](THIRD-PARTY-NOTICES.md)
 
-Work happens on `develop`; `main` holds the latest release (none yet).
+The release is tagged `v0.1.0` (a preview); work happens on `develop`.
