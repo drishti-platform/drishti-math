@@ -51,6 +51,17 @@ final class OpenBlasKernels {
         openblas.cblas_dgemm(openblas.CblasColMajor, openblas.CblasNoTrans, openblas.CblasNoTrans, m, n, k, alpha, a, lda, b, ldb, beta, c, ldc);
     }
 
+    /** {@code dgemm} with the transpose flags (the array seam's call). */
+    static void dgemmT(boolean ta, boolean tb, int m, int n, int k, double alpha, double[] a, int lda, double[] b, int ldb, double beta, double[] c, int ldc) {
+        openblas.cblas_dgemm(openblas.CblasColMajor, ta ? openblas.CblasTrans : openblas.CblasNoTrans, tb ? openblas.CblasTrans : openblas.CblasNoTrans, m, n, k,
+                alpha, a, lda, b, ldb, beta, c, ldc);
+    }
+
+    /** {@code dgemv} with the transpose flag (the array seam's call). */
+    static void dgemvT(boolean trans, int m, int n, double alpha, double[] a, int lda, double[] x, double beta, double[] y) {
+        openblas.cblas_dgemv(openblas.CblasColMajor, trans ? openblas.CblasTrans : openblas.CblasNoTrans, m, n, alpha, a, lda, x, 1, beta, y, 1);
+    }
+
     static void dgemv(int m, int n, double alpha, double[] a, int lda, double[] x, double beta, double[] y) {
         openblas.cblas_dgemv(openblas.CblasColMajor, openblas.CblasNoTrans, m, n, alpha, a, lda, x, 1, beta, y, 1);
     }

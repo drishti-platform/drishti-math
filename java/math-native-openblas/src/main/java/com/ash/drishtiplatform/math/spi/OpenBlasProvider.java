@@ -25,6 +25,7 @@ public final class OpenBlasProvider implements LinearAlgebraProvider {
 
     private final Object lock = new Object();
     private volatile GuardedLinearAlgebra guard;
+    private volatile GuardedArrayBlas arrayGuard;
     private volatile String library;
     private volatile String version;
     private volatile String unavailable;
@@ -50,6 +51,12 @@ public final class OpenBlasProvider implements LinearAlgebraProvider {
     @Override
     public LinearAlgebra linearAlgebra() {
         return guard;
+    }
+
+    /** The guarded {@code double[]} kernels, or null when the library is not loaded. They share this provider's breaker with {@link #linearAlgebra()}. */
+    @Override
+    public ArrayBlas arrayBlas() {
+        return arrayGuard;
     }
 
     /** Told once per trip, with the reason (the host logs the banner, raises the alert, counts the metric). */
@@ -92,6 +99,13 @@ public final class OpenBlasProvider implements LinearAlgebraProvider {
                     unavailable = "the start-up self-test against Java failed: " + bad + "; the Java kernels serve";
                     return;
                 }
+                GuardedArrayBlas ga = new GuardedArrayBlas(new OpenBlasArrayBlas(), DrishtiMath.javaArrayBlas(), arrayMaxCallBytes(), g);
+                bad = ga.selfTest();
+                if (bad != null) {
+                    unavailable = "the start-up self-test of the array kernels against Java failed: " + bad + "; the Java kernels serve";
+                    return;
+                }
+                arrayGuard = ga;
                 library = lib;
                 version = OpenBlasKernels.version();
                 for (Consumer<String> l : listeners) {
@@ -116,7 +130,18 @@ public final class OpenBlasProvider implements LinearAlgebraProvider {
             t.setDaemon(true);
             return t;
         });
-        canary.scheduleWithFixedDelay(g::selfTest, hours, hours, TimeUnit.HOURS);
+        canary.scheduleWithFixedDelay(() -> {
+            g.selfTest();
+            GuardedArrayBlas ga = arrayGuard;
+            if (ga != null) {
+                ga.selfTest();
+            }
+        }, hours, hours, TimeUnit.HOURS);
+    }
+
+    /** The array kernels' own bound: {@code drishti.math.native.array-max-call-mb}, default 256 (what the risk kernel and the compute module had). */
+    private static long arrayMaxCallBytes() {
+        return longProperty("drishti.math.native.array-max-call-mb", 256) * 1024L * 1024L;
     }
 
     private static long maxCallBytes() {
@@ -155,6 +180,11 @@ public final class OpenBlasProvider implements LinearAlgebraProvider {
             load();
         } else {
             guard.retest();
+            GuardedArrayBlas ga = arrayGuard;
+            String r = ga == null ? null : ga.check();
+            if (r != null) {
+                guard.trip("array self-test failed: " + r);
+            }
         }
         return health();
     }

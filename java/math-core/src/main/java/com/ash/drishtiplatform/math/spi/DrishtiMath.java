@@ -34,6 +34,7 @@ public final class DrishtiMath {
     private static final List<String> LOAD_ERRORS = new ArrayList<>();
     private static final List<MathProvider> PROVIDERS = new ArrayList<>(List.of(JAVA));
     private static final LinearAlgebra SWITCH = new SwitchableLinearAlgebra(DrishtiMath::selected);
+    private static final ArrayBlas ARRAY_SWITCH = new SwitchableArrayBlas(DrishtiMath::selectedArray);
     private static volatile Mode mode = "java".equals(System.getProperty("drishti.math.native", "auto").trim().toLowerCase(Locale.ROOT)) ? Mode.JAVA : Mode.AUTO;
 
     static {
@@ -72,6 +73,19 @@ public final class DrishtiMath {
     /** The pure-Java kernels, always (the reference of the parity tests and the fallback of every guard). */
     public static LinearAlgebra javaLinearAlgebra() {
         return JAVA.linearAlgebra();
+    }
+
+    /**
+     * The {@code double[]} BLAS seam ({@link ArrayBlas}): column-major dgemm, dgemv, ddot, daxpy in the reference loop orders. The reference may
+     * be kept: it follows the mode and the state of the native provider on every call, as {@link #linearAlgebra()} does.
+     */
+    public static ArrayBlas arrayBlas() {
+        return ARRAY_SWITCH;
+    }
+
+    /** The pure-Java {@link ArrayBlas}, always (the reference of the parity tests, the fallback of every guard, the exact path a measure can force). */
+    public static ArrayBlas javaArrayBlas() {
+        return JavaArrayBlas.INSTANCE;
     }
 
     /** The mode in force. */
@@ -143,5 +157,17 @@ public final class DrishtiMath {
             }
         }
         return JAVA.linearAlgebra();
+    }
+
+    private static ArrayBlas selectedArray() {
+        if (mode == Mode.AUTO) {
+            for (LinearAlgebraProvider n : NATIVES) {
+                ArrayBlas k = n.arrayBlas();
+                if (k != null) {
+                    return k;
+                }
+            }
+        }
+        return JavaArrayBlas.INSTANCE;
     }
 }
