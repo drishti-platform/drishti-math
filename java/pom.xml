@@ -14,6 +14,7 @@
   <modules>
     <module>math-bom</module>
     <module>math-core</module>
+    <module>math-simd</module>
     <module>math-arrow</module>
     <module>math-frame</module>
     <module>math-examples</module>
@@ -45,6 +46,16 @@
       <dependency><groupId>org.apache.commons</groupId><artifactId>commons-math3</artifactId><version>${commons.math3.version}</version></dependency>
     </dependencies>
   </dependencyManagement>
+
+  <profiles>
+    <!-- Benchmarks are never part of the default build or the tests: mvnw -Pbench -pl math-bench -am package, then python tools/math.py bench on a quiet machine. -->
+    <profile>
+      <id>bench</id>
+      <modules>
+        <module>math-bench</module>
+      </modules>
+    </profile>
+  </profiles>
 
   <build>
     <pluginManagement>

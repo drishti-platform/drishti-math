@@ -184,6 +184,15 @@ class DocsExamplesTest {
     }
 
     @Test
+    void tutorialThirteenProducesTheFiguresItShows() {
+        String out = ParallelChunks.run();
+        for (int threads : new int[] {1, 2, 8, 24}) {
+            assertTrue(out.contains(String.format("%2d threads: same bits as the serial sum: true", threads)), out);
+        }
+        assertTrue(out.contains("stopped: the call was cancelled"), out);
+    }
+
+    @Test
     void theCookbookProducesTwentyLines() {
         String out = Cookbook.run();
         assertEquals(20, out.strip().split("\n").length, out);
@@ -236,6 +245,9 @@ class DocsExamplesTest {
         }
         if (cls.equals("RanksAndTests")) {
             return RanksAndTests.run();
+        }
+        if (cls.equals("ParallelChunks")) {
+            return ParallelChunks.run();
         }
         if (cls.equals("Cookbook")) {
             return Cookbook.run();

@@ -5,6 +5,16 @@ Entries are written per release; the work of the next release is listed first, u
 
 ## Unreleased (0.1.0)
 
+- **Parallel chunk execution (slice S9).** New package `parallel` in `math-core`: `ChunkPool` (a bounded pool the host creates and closes; the caller is one of the threads;
+  no global or hidden threads), `CancelToken` and `CancelledException`, and `ParallelReduce` (`sum`, `asum`, `dot`, `min`, `max`, `gemvRows` over a `Span`). Results are bit-identical to
+  the serial `Reduce` functions for any thread count: the terms are cut into fixed segments of 1,024 blocks of 128 and the segment sums are combined in order by the pairwise binary-counter rule.
+  Tests: 1, 2, 8 and 24 threads, segments of 1 to 16 blocks, cancellation (token and interrupt), worker failure, no thread left after `close`.
+- **`math-simd`**: `Elementwise` (add, sub, mul, div, axpy, scale, abs, sqrt, clamp, exp, log) as auto-vectorisable counted loops, bit-equal to the scalar twin; no `--enable-preview`, no
+  incubator module; `SimdHealth`. The explicit Vector API stays out until a benchmark shows 1.5x.
+- **`math-bench`** (profile `-Pbench`, outside the default build): JMH `ReduceBench` and `ElementwiseBench`, the `LargeDataSuite` (mapped 200,000 x 509 store, 2.1 GiB chunked span, `-Xmx256m`),
+  `python tools/math.py bench --quiet-machine`; layout in `docs/BENCHMARK.md`. No baseline numbers yet: they wait for a quiet machine.
+- **Documentation**: `docs/guide/PARALLEL.md`, tutorial 13 (checked by `DocsExamplesTest`), `docs/BENCHMARK.md`.
+
 - **`Svd` converges on ordinary random matrices.** The one-sided Jacobi stopping test was a bare `u` on the cosine between columns, tighter than the rounding in
   the computed dot product, so some seeded Gaussian matrices (24 rows) threw "did not converge in 60 sweeps". It now uses the de Rijk / Demmel-Veselic
   `sqrt(m) u`. Accuracy bounds are unchanged; regression tests cover seeded sizes 1..100, graded (ill-conditioned) and rank-deficient inputs.
