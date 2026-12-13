@@ -4,8 +4,8 @@
  */
 package com.ash.drishtiplatform.math.linalg;
 
-import com.ash.drishtiplatform.math.core.MathFunction;
 import com.ash.drishtiplatform.math.core.Mat;
+import com.ash.drishtiplatform.math.core.MathFunction;
 import com.ash.drishtiplatform.math.core.Vec;
 
 /**

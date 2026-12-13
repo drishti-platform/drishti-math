@@ -7,7 +7,7 @@ package com.ash.drishtiplatform.math.memory;
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.ash.drishtiplatform.math.core.MathException;
-import com.ash.drishtiplatform.math.core.MathHealth;
+import com.ash.drishtiplatform.math.spi.MathHealth;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.stream.Stream;

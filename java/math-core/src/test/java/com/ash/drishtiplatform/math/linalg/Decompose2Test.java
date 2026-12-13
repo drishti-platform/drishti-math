@@ -4,16 +4,15 @@
  */
 package com.ash.drishtiplatform.math.linalg;
 
-import static org.junit.jupiter.api.Assertions.*;
-
-import com.ash.drishtiplatform.math.core.MathException;
 import com.ash.drishtiplatform.math.core.Mat;
+import com.ash.drishtiplatform.math.core.MathException;
 import com.ash.drishtiplatform.math.core.MutableMat;
 import com.ash.drishtiplatform.math.core.Vec;
 import org.apache.commons.math3.linear.Array2DRowRealMatrix;
 import org.apache.commons.math3.linear.EigenDecomposition;
 import org.apache.commons.math3.linear.SingularValueDecomposition;
 import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
 
 class Decompose2Test {
     static final double EPS = Math.ulp(1.0) / 2;

@@ -1,7 +1,7 @@
 ---
 # Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. Drishti Math. Proprietary: see LICENSE.
 title: "Statistics, part 3: regression, principal components, robust statistics, time series"
-covers: math-core 0.1.0 (pure Java), package com.ash.drishtiplatform.math.stats
+covers: math-core 0.1.0 (pure Java), packages com.ash.drishtiplatform.math.stats (.descriptive, .sketch, .distribution, .test, .regression, .multivariate, .robust, .series) and .special
 ---
 
 <!-- Copyright (c) 2026 Ashutosh Sinha. Proprietary: see LICENSE. -->

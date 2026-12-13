@@ -7,7 +7,8 @@ package com.ash.drishtiplatform.math.frame;
 import com.ash.drishtiplatform.math.core.MathException;
 import com.ash.drishtiplatform.math.core.Reduce;
 import com.ash.drishtiplatform.math.core.Vec;
-import com.ash.drishtiplatform.math.stats.Moments;
+import com.ash.drishtiplatform.math.frame.model.DataType;
+import com.ash.drishtiplatform.math.stats.descriptive.Moments;
 
 /** Window expressions: rolling statistics over the last rows, the running sum, the shift. They work down the rows in frame order. */
 final class Windows {

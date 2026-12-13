@@ -4,7 +4,7 @@
  */
 package com.ash.drishtiplatform.math.examples;
 
-import com.ash.drishtiplatform.math.core.DrishtiMath;
+import com.ash.drishtiplatform.math.spi.DrishtiMath;
 import com.ash.drishtiplatform.math.core.Mat;
 import com.ash.drishtiplatform.math.core.MutableMat;
 import com.ash.drishtiplatform.math.core.Reduce;

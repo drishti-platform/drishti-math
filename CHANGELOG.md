@@ -5,6 +5,11 @@ Entries are written per release; the work of the next release is listed first, u
 
 ## Unreleased (0.1.0)
 
+- **Packages reorganised; no behaviour change.** `stats` split into `stats.descriptive`, `.distribution`, `.test`, `.regression`, `.multivariate`, `.robust`,
+  `.series`, `.sketch`; `quant` into `quant.risk`, `.backtest`, `.aggregate`; new `interp` (from `quant`), `random` (generators, from `sim`), `fft`, `special`,
+  `spi` (providers, health, `DrishtiMath`), `linalg.sparse`, `frame.model`. Moved with history; every package has a `package-info.java`; `ImportRulesTest`
+  now enforces the layers and forbids package cycles. `Special` exposes its kernels shared with `Distributions` (not API, exempt in `PublicSurfaceTest`).
+
 - **Repository and build**: Maven multi-module (`math-bom`, `math-core`, `math-examples`, `math-guards`) with the Maven wrapper, Java 21, version
   `0.1.0-SNAPSHOT`; the legal header on every file; 2,500-line file cap.
 - **`math-core` (pure Java)**: views (`Vec`, `Mat`, and the writable `MutableVec`, `MutableMat`) over heap arrays, `DoubleBuffer` and

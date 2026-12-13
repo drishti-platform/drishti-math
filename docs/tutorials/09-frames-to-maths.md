@@ -148,8 +148,8 @@ There is no second implementation of any of them.
 Frame stats = obs.lazy("obs").select(Expr.col("loss").mean().alias("mean"), Expr.col("loss").median().alias("median")).collect();
 Vec all = obs.column("loss").vec();
 out.printf("frame mean %.6f and the maths mean of the same column %.6f are the same bits: %b%n", stats.column("mean").getDouble(0),
-        com.ash.drishtiplatform.math.stats.Moments.mean(all),
-        Double.doubleToLongBits(stats.column("mean").getDouble(0)) == Double.doubleToLongBits(com.ash.drishtiplatform.math.stats.Moments.mean(all)));
+        com.ash.drishtiplatform.math.stats.descriptive.Moments.mean(all),
+        Double.doubleToLongBits(stats.column("mean").getDouble(0)) == Double.doubleToLongBits(com.ash.drishtiplatform.math.stats.descriptive.Moments.mean(all)));
 ```
 
 ## The whole output

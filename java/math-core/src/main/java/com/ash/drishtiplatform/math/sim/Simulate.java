@@ -4,12 +4,14 @@
  */
 package com.ash.drishtiplatform.math.sim;
 
+import com.ash.drishtiplatform.math.core.Mat;
 import com.ash.drishtiplatform.math.core.MathException;
 import com.ash.drishtiplatform.math.core.MathFunction;
-import com.ash.drishtiplatform.math.core.Mat;
 import com.ash.drishtiplatform.math.core.Vec;
 import com.ash.drishtiplatform.math.linalg.Decompose;
 import com.ash.drishtiplatform.math.linalg.SymmetricEigen;
+import com.ash.drishtiplatform.math.random.RandomStream;
+import com.ash.drishtiplatform.math.random.Sobol;
 
 /**
  * Simulation building blocks on numbers: standard normal matrices from a stream, factor (PCA) draws, bootstrap resampling, Brownian paths

@@ -45,6 +45,21 @@ dependency. It is not published to any registry: consumers build it from source.
 | `tools/math.py` | the one command (standard library only) |
 | `tools/math_tables.py` | writes the reference tables of the tests (needs mpmath and SciPy; run by hand, committed outputs) |
 
+## Packages
+
+All under `com.ash.drishtiplatform.math`. Each package has a `package-info.java`; `ImportRulesTest` keeps the layers and forbids cycles.
+
+| Package | What |
+|---|---|
+| `core` | `Vec`, `Mat`, the mutable forms, reductions, sorting, `MathException`, `MathFunction`; depends on nothing |
+| `spi` | `MathProvider`, `JavaProvider`, `MathHealth`, `DrishtiMath` (the provider seam and health); depends on `core` |
+| `memory` | spans, leases, mapped files, workspace; depends on `core`, `spi` |
+| `linalg`, `linalg.sparse`, `fft`, `special` | decompositions, BLAS, nearest correlation; sparse and conjugate gradient; FFT; special functions |
+| `stats.descriptive`, `.distribution`, `.test`, `.regression`, `.multivariate`, `.robust`, `.series`, `.sketch` | statistics by job |
+| `interp`, `optim`, `random`, `sim` | interpolation, optimisation, random streams and generators, simulation |
+| `quant.risk`, `.backtest`, `.aggregate` | value at risk and expected shortfall, backtests, aggregation |
+| `frame`, `frame.model` (`math-frame`), `arrow` (`math-arrow`) | frames and the lazy plan; Arrow views |
+
 ## Build and test
 
 ```

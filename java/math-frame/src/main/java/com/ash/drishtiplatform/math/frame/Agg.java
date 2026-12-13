@@ -7,9 +7,10 @@ package com.ash.drishtiplatform.math.frame;
 import com.ash.drishtiplatform.math.core.MathException;
 import com.ash.drishtiplatform.math.core.Reduce;
 import com.ash.drishtiplatform.math.core.Vec;
-import com.ash.drishtiplatform.math.stats.Moments;
-import com.ash.drishtiplatform.math.stats.QuantileRule;
-import com.ash.drishtiplatform.math.stats.Quantiles;
+import com.ash.drishtiplatform.math.frame.model.DataType;
+import com.ash.drishtiplatform.math.stats.descriptive.Moments;
+import com.ash.drishtiplatform.math.stats.descriptive.QuantileRule;
+import com.ash.drishtiplatform.math.stats.descriptive.Quantiles;
 import java.util.HashSet;
 import java.util.Set;
 
