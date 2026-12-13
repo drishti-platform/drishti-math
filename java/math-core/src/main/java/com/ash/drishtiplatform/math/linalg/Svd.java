@@ -16,6 +16,7 @@ import com.ash.drishtiplatform.math.core.Vec;
  * it computes small singular values to high relative accuracy.
  */
 public final class Svd {
+    private static final int MAX_SWEEPS = 60;
     private final double[] u;
     private final double[] s;
     private final double[] v;
@@ -118,15 +119,18 @@ public final class Svd {
             fro += c * c;
         }
         double negligible = eps * Math.sqrt(fro); // a column this short is rounding noise
+        // de Rijk / Demmel-Veselic stopping rule: columns count as orthogonal at a relative cosine of sqrt(m) u, because the computed dot
+        // product itself carries an error of that order; a tighter test (a bare u) can chase rounding noise and never be met
+        double tol = Math.sqrt(m) * eps;
         int sweep = 0;
-        for (; sweep < 60; sweep++) {
+        for (; sweep < MAX_SWEEPS; sweep++) {
             boolean rotated = false;
             for (int p = 0; p < n - 1; p++) {
                 for (int q = p + 1; q < n; q++) {
                     double alpha = Reduce.dot(Vec.of(w[p]), Vec.of(w[p]));
                     double beta = Reduce.dot(Vec.of(w[q]), Vec.of(w[q]));
                     double gamma = Reduce.dot(Vec.of(w[p]), Vec.of(w[q]));
-                    if (gamma == 0.0 || alpha <= negligible * negligible || beta <= negligible * negligible || Math.abs(gamma) <= eps * Math.sqrt(alpha * beta)) {
+                    if (gamma == 0.0 || alpha <= negligible * negligible || beta <= negligible * negligible || Math.abs(gamma) <= tol * Math.sqrt(alpha * beta)) {
                         continue;
                     }
                     rotated = true;
@@ -152,8 +156,8 @@ public final class Svd {
                 break;
             }
         }
-        if (sweep == 60) {
-            throw new MathException("the one-sided Jacobi iteration did not converge in 60 sweeps");
+        if (sweep == MAX_SWEEPS) {
+            throw new MathException("the one-sided Jacobi iteration did not converge in " + MAX_SWEEPS + " sweeps");
         }
         double[] norms = new double[n];
         Integer[] order = new Integer[n];

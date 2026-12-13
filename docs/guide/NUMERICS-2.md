@@ -59,8 +59,8 @@ eigenspace, not a unique one.
 `s_1 / s_k`, the rank is the number of singular values above `max(m, n) u' s_1`, and `Svd.solve(b, tol)` is the minimum-norm least squares
 solution `V diag(1/s) U^T b` over the singular values above `tol`.
 
-**Algorithm.** One-sided Jacobi (Hestenes): rotate pairs of columns of a working copy of `A` until all are pairwise orthogonal (the same skip
-rule as above, plus columns shorter than `u ||A||_F` are rounding noise and are left alone); the column norms are the singular values and the
+**Algorithm.** One-sided Jacobi (Hestenes): rotate pairs of columns of a working copy of `A` until all are pairwise orthogonal (the skip
+rule is the de Rijk / Demmel-Veselic one: a pair is orthogonal when `|a_p . a_q| <= sqrt(m) u |a_p| |a_q|`, plus columns shorter than `u ||A||_F` are rounding noise and are left alone); the column norms are the singular values and the
 normalised columns are `U`; the rotations accumulate in `V`. A wide matrix is transposed first. It computes small singular values to high
 relative accuracy, which a bidiagonalisation does not guarantee, and is short.
 
