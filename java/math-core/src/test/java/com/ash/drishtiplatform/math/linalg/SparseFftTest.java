@@ -4,16 +4,20 @@
  */
 package com.ash.drishtiplatform.math.linalg;
 
-import static org.junit.jupiter.api.Assertions.*;
-
-import com.ash.drishtiplatform.math.core.MathException;
 import com.ash.drishtiplatform.math.core.Mat;
+import com.ash.drishtiplatform.math.core.MathException;
 import com.ash.drishtiplatform.math.core.MutableMat;
 import com.ash.drishtiplatform.math.core.MutableVec;
 import com.ash.drishtiplatform.math.core.Reduce;
 import com.ash.drishtiplatform.math.core.Vec;
+import com.ash.drishtiplatform.math.fft.Fft;
+import com.ash.drishtiplatform.math.linalg.sparse.CgOptions;
+import com.ash.drishtiplatform.math.linalg.sparse.CgResult;
+import com.ash.drishtiplatform.math.linalg.sparse.Csr;
+import com.ash.drishtiplatform.math.linalg.sparse.Sparse;
 import java.util.SplittableRandom;
 import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
 
 class SparseFftTest {
     /** The 1-D Laplacian: tridiagonal 2, -1. */

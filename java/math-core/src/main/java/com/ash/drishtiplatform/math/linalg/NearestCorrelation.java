@@ -4,8 +4,8 @@
  */
 package com.ash.drishtiplatform.math.linalg;
 
-import com.ash.drishtiplatform.math.core.MathException;
 import com.ash.drishtiplatform.math.core.Mat;
+import com.ash.drishtiplatform.math.core.MathException;
 import com.ash.drishtiplatform.math.core.MutableMat;
 
 /** Higham's alternating projections with Dykstra's correction for the nearest correlation matrix in the Frobenius norm (Higham 2002). */

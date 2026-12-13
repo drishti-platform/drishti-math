@@ -5,7 +5,7 @@
 package com.ash.drishtiplatform.math.memory;
 
 import com.ash.drishtiplatform.math.core.MathException;
-import com.ash.drishtiplatform.math.core.MathHealth;
+import com.ash.drishtiplatform.math.spi.MathHealth;
 import com.ash.drishtiplatform.math.core.MutableVec;
 import java.io.IOException;
 import java.nio.ByteBuffer;

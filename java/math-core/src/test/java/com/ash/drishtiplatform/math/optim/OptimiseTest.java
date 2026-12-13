@@ -9,7 +9,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import com.ash.drishtiplatform.math.core.Mat;
 import com.ash.drishtiplatform.math.core.MathException;
 import com.ash.drishtiplatform.math.core.Vec;
-import com.ash.drishtiplatform.math.stats.Tables;
+import com.ash.drishtiplatform.math.testsupport.Tables;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;

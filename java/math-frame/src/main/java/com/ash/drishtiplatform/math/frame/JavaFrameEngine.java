@@ -5,7 +5,8 @@
 package com.ash.drishtiplatform.math.frame;
 
 import com.ash.drishtiplatform.math.core.MathException;
-import com.ash.drishtiplatform.math.core.MathHealth;
+import com.ash.drishtiplatform.math.frame.model.DataType;
+import com.ash.drishtiplatform.math.spi.MathHealth;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;

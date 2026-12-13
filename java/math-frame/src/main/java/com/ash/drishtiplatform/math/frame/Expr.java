@@ -5,7 +5,8 @@
 package com.ash.drishtiplatform.math.frame;
 
 import com.ash.drishtiplatform.math.core.MathException;
-import com.ash.drishtiplatform.math.stats.QuantileRule;
+import com.ash.drishtiplatform.math.frame.model.DataType;
+import com.ash.drishtiplatform.math.stats.descriptive.QuantileRule;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;

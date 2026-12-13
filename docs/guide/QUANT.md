@@ -1,7 +1,7 @@
 ---
 # Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. Drishti Math. Proprietary: see LICENSE.
 title: "Quant maths, part 1: value-at-risk, expected shortfall, backtests, aggregation"
-covers: math-core 0.1.0 (pure Java), package com.ash.drishtiplatform.math.quant
+covers: math-core 0.1.0 (pure Java), packages com.ash.drishtiplatform.math.quant (.risk, .backtest, .aggregate) and .interp
 ---
 
 <!-- Copyright (c) 2026 Ashutosh Sinha. Proprietary: see LICENSE. -->

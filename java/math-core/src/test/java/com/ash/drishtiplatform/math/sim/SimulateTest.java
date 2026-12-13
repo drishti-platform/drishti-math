@@ -4,13 +4,14 @@
  */
 package com.ash.drishtiplatform.math.sim;
 
-import static org.junit.jupiter.api.Assertions.*;
-
 import com.ash.drishtiplatform.math.core.Mat;
 import com.ash.drishtiplatform.math.core.MathException;
 import com.ash.drishtiplatform.math.core.Vec;
+import com.ash.drishtiplatform.math.random.Philox4x32;
+import com.ash.drishtiplatform.math.random.Sobol;
 import java.util.Arrays;
 import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
 
 /** Simulation: exact covariance of the Brownian constructions, closed-form moments of the transitions, factor and bootstrap draws. */
 class SimulateTest {
@@ -177,7 +178,7 @@ class SimulateTest {
         for (int r = 0; r < n; r++) {
             sobol.next(u);
             for (int j = 0; j < 4; j++) {
-                z[r * 4 + j] = com.ash.drishtiplatform.math.stats.Special.normalQuantile(Math.min(Math.max(u[j], 1e-12), 1 - 1e-12));
+                z[r * 4 + j] = com.ash.drishtiplatform.math.special.Special.normalQuantile(Math.min(Math.max(u[j], 1e-12), 1 - 1e-12));
             }
         }
         Mat w = Simulate.brownianPaths(Mat.rowMajor(z, n, 4), t, PathOrder.BRIDGE);

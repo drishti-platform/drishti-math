@@ -5,6 +5,7 @@
 package com.ash.drishtiplatform.math.frame;
 
 import com.ash.drishtiplatform.math.core.Vec;
+import com.ash.drishtiplatform.math.frame.model.DataType;
 
 /** Package-private builder of a column of known length and type: fill the arrays, mark nulls by leaving {@code ok[i]} false. */
 final class Out {

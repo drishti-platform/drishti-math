@@ -6,17 +6,17 @@ package com.ash.drishtiplatform.math.examples;
 
 import com.ash.drishtiplatform.math.core.Mat;
 import com.ash.drishtiplatform.math.core.Vec;
-import com.ash.drishtiplatform.math.frame.Aggregation;
 import com.ash.drishtiplatform.math.frame.Column;
 import com.ash.drishtiplatform.math.frame.Expr;
 import com.ash.drishtiplatform.math.frame.Frame;
 import com.ash.drishtiplatform.math.frame.JavaFrameEngine;
-import com.ash.drishtiplatform.math.frame.JoinKind;
 import com.ash.drishtiplatform.math.frame.LazyFrame;
 import com.ash.drishtiplatform.math.frame.Plan;
-import com.ash.drishtiplatform.math.frame.SortKey;
-import com.ash.drishtiplatform.math.stats.Regression;
-import com.ash.drishtiplatform.math.stats.RegressionFit;
+import com.ash.drishtiplatform.math.frame.model.Aggregation;
+import com.ash.drishtiplatform.math.frame.model.JoinKind;
+import com.ash.drishtiplatform.math.frame.model.SortKey;
+import com.ash.drishtiplatform.math.stats.regression.Regression;
+import com.ash.drishtiplatform.math.stats.regression.RegressionFit;
 import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.util.List;
@@ -115,8 +115,8 @@ public final class FramesToMaths {
         Frame stats = obs.lazy("obs").select(Expr.col("loss").mean().alias("mean"), Expr.col("loss").median().alias("median")).collect();
         Vec all = obs.column("loss").vec();
         out.printf("frame mean %.6f and the maths mean of the same column %.6f are the same bits: %b%n", stats.column("mean").getDouble(0),
-                com.ash.drishtiplatform.math.stats.Moments.mean(all),
-                Double.doubleToLongBits(stats.column("mean").getDouble(0)) == Double.doubleToLongBits(com.ash.drishtiplatform.math.stats.Moments.mean(all)));
+                com.ash.drishtiplatform.math.stats.descriptive.Moments.mean(all),
+                Double.doubleToLongBits(stats.column("mean").getDouble(0)) == Double.doubleToLongBits(com.ash.drishtiplatform.math.stats.descriptive.Moments.mean(all)));
         // endregion
         out.flush();
         return page.toString();

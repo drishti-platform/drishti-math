@@ -24,7 +24,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 TABLES = ROOT / "java/math-core/src/test/resources/tables"
-SOBOL_DATA = ROOT / "java/math-core/src/main/resources/com/ash/drishtiplatform/math/sim/sobol-joe-kuo.txt"
+SOBOL_DATA = ROOT / "java/math-core/src/main/resources/com/ash/drishtiplatform/math/random/sobol-joe-kuo.txt"
 
 
 def emit(path, rows):

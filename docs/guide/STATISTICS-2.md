@@ -1,7 +1,7 @@
 ---
 # Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. Drishti Math. Proprietary: see LICENSE.
 title: "Statistics, part 2: special functions, distributions, tests, random streams, Sobol points, correlated draws"
-covers: math-core 0.1.0 (pure Java), packages com.ash.drishtiplatform.math.stats and com.ash.drishtiplatform.math.sim
+covers: math-core 0.1.0 (pure Java), packages com.ash.drishtiplatform.math.stats (.distribution, .test, .regression, .multivariate, .robust, .series), .random and .sim
 ---
 
 <!-- Copyright (c) 2026 Ashutosh Sinha. Proprietary: see LICENSE. -->
@@ -129,7 +129,7 @@ Each returns a `TestResult(name, statistic, pValue, degreesOfFreedom)`; `rejects
   `LR = -2 ln[(1 - pi)^(n00 + n10) pi^(n01 + n11) / ((1 - pi01)^n00 pi01^n01 (1 - pi11)^n10 pi11^n11)]`, chi-squared with 1 degree of freedom.
   **`christoffersenConditionalCoverage(hits, p)`**: the sum of the two statistics, chi-squared with 2 degrees of freedom (p-value `exp(-LR/2)`). The tests compare with the closed forms written out in the test source.
 
-## 4. Random streams (`com.ash.drishtiplatform.math.sim`)
+## 4. Random streams (`com.ash.drishtiplatform.math.random`)
 
 `RandomStream` is the one interface: `nextLong()` and, built from it, `nextDouble()` (the top 53 bits plus one half, times `2^-53`: in the open interval (0, 1), never 0 or 1), `nextGaussian()`
 (the normal quantile of one uniform number, so a normal costs one number of the stream), `fillUniform`, `fillGaussian`. A stream is not thread safe: give each thread its own.

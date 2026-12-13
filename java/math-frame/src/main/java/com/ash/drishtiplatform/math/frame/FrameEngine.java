@@ -4,7 +4,7 @@
  */
 package com.ash.drishtiplatform.math.frame;
 
-import com.ash.drishtiplatform.math.core.MathHealth;
+import com.ash.drishtiplatform.math.spi.MathHealth;
 import java.util.List;
 import java.util.Map;
 

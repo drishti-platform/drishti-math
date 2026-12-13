@@ -1,7 +1,7 @@
 ---
 # Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. Drishti Math. Proprietary: see LICENSE.
 title: "Quant maths, part 2: interpolation and surfaces, optimisation, simulation"
-covers: math-core 0.1.0 (pure Java), packages com.ash.drishtiplatform.math.quant, .optim and .sim
+covers: math-core 0.1.0 (pure Java), packages com.ash.drishtiplatform.math.quant (.risk, .backtest, .aggregate), .interp, .optim and .sim
 ---
 
 <!-- Copyright (c) 2026 Ashutosh Sinha. Proprietary: see LICENSE. -->

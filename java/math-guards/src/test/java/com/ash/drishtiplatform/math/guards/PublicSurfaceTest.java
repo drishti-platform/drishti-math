@@ -12,30 +12,30 @@ import com.ash.drishtiplatform.math.core.Sorting;
 import com.ash.drishtiplatform.math.linalg.Blas;
 import com.ash.drishtiplatform.math.memory.SpanReduce;
 import com.ash.drishtiplatform.math.linalg.Decompose;
-import com.ash.drishtiplatform.math.linalg.Fft;
-import com.ash.drishtiplatform.math.linalg.Sparse;
-import com.ash.drishtiplatform.math.quant.Aggregate;
+import com.ash.drishtiplatform.math.fft.Fft;
+import com.ash.drishtiplatform.math.linalg.sparse.Sparse;
+import com.ash.drishtiplatform.math.quant.aggregate.Aggregate;
 import com.ash.drishtiplatform.math.optim.Optimise;
-import com.ash.drishtiplatform.math.quant.Backtest;
-import com.ash.drishtiplatform.math.quant.Interpolate;
-import com.ash.drishtiplatform.math.quant.ParametricVar;
-import com.ash.drishtiplatform.math.quant.Var;
-import com.ash.drishtiplatform.math.sim.Philox4x32;
+import com.ash.drishtiplatform.math.quant.backtest.Backtest;
+import com.ash.drishtiplatform.math.interp.Interpolate;
+import com.ash.drishtiplatform.math.quant.risk.ParametricVar;
+import com.ash.drishtiplatform.math.quant.risk.Var;
+import com.ash.drishtiplatform.math.random.Philox4x32;
 import com.ash.drishtiplatform.math.sim.Simulate;
-import com.ash.drishtiplatform.math.stats.Covariance;
-import com.ash.drishtiplatform.math.stats.Garch;
-import com.ash.drishtiplatform.math.stats.Pca;
-import com.ash.drishtiplatform.math.stats.Regression;
-import com.ash.drishtiplatform.math.stats.Robust;
-import com.ash.drishtiplatform.math.stats.Series;
-import com.ash.drishtiplatform.math.stats.Distributions;
-import com.ash.drishtiplatform.math.stats.Draws;
-import com.ash.drishtiplatform.math.stats.HypothesisTests;
-import com.ash.drishtiplatform.math.stats.Moments;
-import com.ash.drishtiplatform.math.stats.Quantiles;
-import com.ash.drishtiplatform.math.stats.Ranks;
-import com.ash.drishtiplatform.math.stats.Sketches;
-import com.ash.drishtiplatform.math.stats.Special;
+import com.ash.drishtiplatform.math.stats.descriptive.Covariance;
+import com.ash.drishtiplatform.math.stats.series.Garch;
+import com.ash.drishtiplatform.math.stats.multivariate.Pca;
+import com.ash.drishtiplatform.math.stats.regression.Regression;
+import com.ash.drishtiplatform.math.stats.robust.Robust;
+import com.ash.drishtiplatform.math.stats.series.Series;
+import com.ash.drishtiplatform.math.stats.distribution.Distributions;
+import com.ash.drishtiplatform.math.stats.distribution.Draws;
+import com.ash.drishtiplatform.math.stats.test.HypothesisTests;
+import com.ash.drishtiplatform.math.stats.descriptive.Moments;
+import com.ash.drishtiplatform.math.stats.descriptive.Quantiles;
+import com.ash.drishtiplatform.math.stats.descriptive.Ranks;
+import com.ash.drishtiplatform.math.stats.sketch.Sketches;
+import com.ash.drishtiplatform.math.special.Special;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.nio.file.Files;
@@ -53,6 +53,9 @@ class PublicSurfaceTest {
         Moments.class, Quantiles.class, Covariance.class, Ranks.class, Sketches.class, Special.class, Distributions.class, HypothesisTests.class, Draws.class,
         Philox4x32.class, Regression.class, Pca.class, Robust.class, Series.class, Garch.class, Var.class, ParametricVar.class, Aggregate.class, Backtest.class, Interpolate.class, Optimise.class, Simulate.class};
 
+    /** Kernels of {@code Special} that are public only because {@code stats.distribution} uses them across the package split; not API. */
+    private static final Set<String> SHARED_KERNELS = Set.of("stirlerr", "bd0", "dpoisRaw", "regularizedBetaUpper", "gammaPdf", "betaPdf", "solve");
+
     /** The boundary of the product (design section 1): words of the excluded list may not appear in a public name. */
     private static final String[] EXCLUDED = {"price", "pricer", "pricing", "payoff", "bachelier", "swaption", "greeks", "calendar", "daycount",
         "bootstrap", "instrument", "trade", "frtb", "simm", "pfe", "quantlib"};
@@ -63,7 +66,8 @@ class PublicSurfaceTest {
         Set<String> seen = new HashSet<>();
         for (Class<?> c : FAMILIES) {
             for (Method m : c.getDeclaredMethods()) {
-                if (!Modifier.isPublic(m.getModifiers()) || !Modifier.isStatic(m.getModifiers())) {
+                if (!Modifier.isPublic(m.getModifiers()) || !Modifier.isStatic(m.getModifiers())
+                        || (c == Special.class && SHARED_KERNELS.contains(m.getName()))) {
                     continue;
                 }
                 MathFunction f = m.getAnnotation(MathFunction.class);
@@ -87,7 +91,7 @@ class PublicSurfaceTest {
         List<String> bad = new ArrayList<>();
         for (Class<?> c : FAMILIES) {
             for (Method m : c.getDeclaredMethods()) {
-                if (!Modifier.isPublic(m.getModifiers())) {
+                if (!Modifier.isPublic(m.getModifiers()) || (c == Special.class && SHARED_KERNELS.contains(m.getName()))) {
                     continue;
                 }
                 List<Class<?>> types = new ArrayList<>(List.of(m.getParameterTypes()));

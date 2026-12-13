@@ -6,6 +6,7 @@ package com.ash.drishtiplatform.math.frame;
 
 import com.ash.drishtiplatform.math.core.MathException;
 import com.ash.drishtiplatform.math.core.Vec;
+import com.ash.drishtiplatform.math.frame.model.DataType;
 
 /**
  * One named, typed column, immutable. A float64 column is a {@link Vec} view (heap, direct or mapped), so the maths families read it without

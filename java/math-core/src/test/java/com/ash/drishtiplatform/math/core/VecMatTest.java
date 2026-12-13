@@ -4,12 +4,15 @@
  */
 package com.ash.drishtiplatform.math.core;
 
-import static org.junit.jupiter.api.Assertions.*;
+import com.ash.drishtiplatform.math.spi.DrishtiMath;
+import com.ash.drishtiplatform.math.spi.MathHealth;
 
+import com.ash.drishtiplatform.math.spi.MathHealth;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.DoubleBuffer;
 import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
 
 class VecMatTest {
     @Test

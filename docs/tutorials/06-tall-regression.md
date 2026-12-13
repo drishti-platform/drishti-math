@@ -106,7 +106,7 @@ Line ts = Robust.theilSen(Vec.of(t), Vec.of(line));
 RegressionFit olsLine = Regression.ols(Mat.rowMajor(t, 200, 1), Vec.of(line), true);
 out.printf("slope (true 1.5): Theil-Sen %.3f, OLS %.3f; scaled median absolute deviation of the data %.3f%n", ts.slope(), olsLine.coefficients()[1],
         Robust.mad(Vec.of(line), true));
-out.printf("mean %.3f, 10%% trimmed mean %.3f, Huber location %.3f of the same values%n", com.ash.drishtiplatform.math.stats.Moments.mean(Vec.of(line)),
+out.printf("mean %.3f, 10%% trimmed mean %.3f, Huber location %.3f of the same values%n", com.ash.drishtiplatform.math.stats.descriptive.Moments.mean(Vec.of(line)),
         Robust.trimmedMean(Vec.of(line), 0.1), Robust.huberLocation(Vec.of(line), 1.345));
 ```
 

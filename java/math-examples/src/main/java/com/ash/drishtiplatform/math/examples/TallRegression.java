@@ -7,18 +7,18 @@ package com.ash.drishtiplatform.math.examples;
 import com.ash.drishtiplatform.math.core.Mat;
 import com.ash.drishtiplatform.math.core.Vec;
 import com.ash.drishtiplatform.math.memory.Span;
-import com.ash.drishtiplatform.math.sim.Philox4x32;
-import com.ash.drishtiplatform.math.stats.CovarianceAccumulator;
-import com.ash.drishtiplatform.math.stats.Garch;
-import com.ash.drishtiplatform.math.stats.GarchFit;
-import com.ash.drishtiplatform.math.stats.Line;
-import com.ash.drishtiplatform.math.stats.Pca;
-import com.ash.drishtiplatform.math.stats.PcaResult;
-import com.ash.drishtiplatform.math.stats.Regression;
-import com.ash.drishtiplatform.math.stats.RegressionAccumulator;
-import com.ash.drishtiplatform.math.stats.RegressionFit;
-import com.ash.drishtiplatform.math.stats.Robust;
-import com.ash.drishtiplatform.math.stats.Series;
+import com.ash.drishtiplatform.math.random.Philox4x32;
+import com.ash.drishtiplatform.math.stats.descriptive.CovarianceAccumulator;
+import com.ash.drishtiplatform.math.stats.series.Garch;
+import com.ash.drishtiplatform.math.stats.series.GarchFit;
+import com.ash.drishtiplatform.math.stats.regression.Line;
+import com.ash.drishtiplatform.math.stats.multivariate.Pca;
+import com.ash.drishtiplatform.math.stats.multivariate.PcaResult;
+import com.ash.drishtiplatform.math.stats.regression.Regression;
+import com.ash.drishtiplatform.math.stats.regression.RegressionAccumulator;
+import com.ash.drishtiplatform.math.stats.regression.RegressionFit;
+import com.ash.drishtiplatform.math.stats.robust.Robust;
+import com.ash.drishtiplatform.math.stats.series.Series;
 import java.io.PrintWriter;
 import java.io.StringWriter;
 
@@ -100,7 +100,7 @@ public final class TallRegression {
         RegressionFit olsLine = Regression.ols(Mat.rowMajor(t, 200, 1), Vec.of(line), true);
         out.printf("slope (true 1.5): Theil-Sen %.3f, OLS %.3f; scaled median absolute deviation of the data %.3f%n", ts.slope(), olsLine.coefficients()[1],
                 Robust.mad(Vec.of(line), true));
-        out.printf("mean %.3f, 10%% trimmed mean %.3f, Huber location %.3f of the same values%n", com.ash.drishtiplatform.math.stats.Moments.mean(Vec.of(line)),
+        out.printf("mean %.3f, 10%% trimmed mean %.3f, Huber location %.3f of the same values%n", com.ash.drishtiplatform.math.stats.descriptive.Moments.mean(Vec.of(line)),
                 Robust.trimmedMean(Vec.of(line), 0.1), Robust.huberLocation(Vec.of(line), 1.345));
         // endregion
 

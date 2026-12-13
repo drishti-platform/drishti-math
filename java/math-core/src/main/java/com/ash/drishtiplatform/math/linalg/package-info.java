@@ -1,0 +1,9 @@
+/*
+ * Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved.
+ * Drishti Math. Proprietary: see the LICENSE file at the root of this repository.
+ */
+/**
+ * Dense linear algebra: the BLAS-level kernels, the LU, QR, Cholesky, pivoted Cholesky, SVD and symmetric eigen decompositions, least squares,
+ * and the nearest-correlation repair of an indefinite matrix. It depends only on {@code core}.
+ */
+package com.ash.drishtiplatform.math.linalg;

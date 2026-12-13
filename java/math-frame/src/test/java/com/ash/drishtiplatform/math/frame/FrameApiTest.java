@@ -4,16 +4,19 @@
  */
 package com.ash.drishtiplatform.math.frame;
 
-import static org.junit.jupiter.api.Assertions.*;
-
 import com.ash.drishtiplatform.math.core.MathException;
 import com.ash.drishtiplatform.math.core.Vec;
-import com.ash.drishtiplatform.math.stats.Moments;
-import com.ash.drishtiplatform.math.stats.QuantileRule;
-import com.ash.drishtiplatform.math.stats.Quantiles;
+import com.ash.drishtiplatform.math.frame.model.Aggregation;
+import com.ash.drishtiplatform.math.frame.model.DataType;
+import com.ash.drishtiplatform.math.frame.model.JoinKind;
+import com.ash.drishtiplatform.math.frame.model.SortKey;
+import com.ash.drishtiplatform.math.stats.descriptive.Moments;
+import com.ash.drishtiplatform.math.stats.descriptive.QuantileRule;
+import com.ash.drishtiplatform.math.stats.descriptive.Quantiles;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
 
 /** The programmatic API: columns, frames, the lazy builder, plans as text, the optimiser, the schema, and the link to the maths families. */
 class FrameApiTest {
@@ -179,8 +182,8 @@ class FrameApiTest {
                 return List.of("pivot needs the native frame engine");
             }
 
-            public com.ash.drishtiplatform.math.core.MathHealth health() {
-                return com.ash.drishtiplatform.math.core.MathHealth.degraded("x");
+            public com.ash.drishtiplatform.math.spi.MathHealth health() {
+                return com.ash.drishtiplatform.math.spi.MathHealth.degraded("x");
             }
         };
         MathException e = assertThrows(MathException.class, () -> sample().lazy("t").collect(none));

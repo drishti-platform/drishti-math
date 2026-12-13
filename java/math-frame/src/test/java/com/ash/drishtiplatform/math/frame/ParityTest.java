@@ -67,7 +67,7 @@ class ParityTest {
     @Test
     void theJavaEngineAcceptsEveryPlanItReads() {
         assertEquals("java", JavaFrameEngine.INSTANCE.name());
-        assertEquals(com.ash.drishtiplatform.math.core.MathHealth.State.UP, JavaFrameEngine.INSTANCE.health().state());
+        assertEquals(com.ash.drishtiplatform.math.spi.MathHealth.State.UP, JavaFrameEngine.INSTANCE.health().state());
     }
 
     @Test
@@ -86,8 +86,8 @@ class ParityTest {
                 return java.util.List.of();
             }
 
-            public com.ash.drishtiplatform.math.core.MathHealth health() {
-                return com.ash.drishtiplatform.math.core.MathHealth.up();
+            public com.ash.drishtiplatform.math.spi.MathHealth health() {
+                return com.ash.drishtiplatform.math.spi.MathHealth.up();
             }
         };
         try (Reader r = fixture()) {
@@ -112,8 +112,8 @@ class ParityTest {
                 return java.util.List.of("needs the native frame engine");
             }
 
-            public com.ash.drishtiplatform.math.core.MathHealth health() {
-                return com.ash.drishtiplatform.math.core.MathHealth.down("absent");
+            public com.ash.drishtiplatform.math.spi.MathHealth health() {
+                return com.ash.drishtiplatform.math.spi.MathHealth.down("absent");
             }
         };
         try (Reader r = fixture()) {
