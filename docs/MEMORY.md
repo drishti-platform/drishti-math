@@ -139,3 +139,5 @@ Data Interface for hand-off between libraries comes with the access slice.
 
 Chunked statistics (quantiles by histogram select, covariance by blocks, normal equations: the statistics slices), a row-blocked `gemm` over spans,
 the native zero-copy path, `plan()` for algorithms that need the whole matrix (decompositions, part 2), and the Arrow C Data Interface.
+
+See also: [Tutorial 10](tutorials/10-arrow-in-and-out.md) (Arrow columns in and out), [pitfalls and memory](guide/PITFALLS.md).

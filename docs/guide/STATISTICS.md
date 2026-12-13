@@ -148,3 +148,5 @@ counters; each reported count is an upper bound and exceeds the truth by at most
 min-heap and an open-addressing table, so no object is allocated per update. Merging adds counts (an item missing from a full sketch gets
 that sketch's smallest count as count and error) and keeps the largest `capacity` (Agarwal et al., 2012). *Complexity:* `O(log capacity)` per
 value, `O(capacity)` memory.
+
+See also: [Tutorial 12](../tutorials/12-ranks-and-tests.md) (ranks), [Tutorial 10](../tutorials/10-arrow-in-and-out.md) (summaries of Arrow batches), the [cookbook](../COOKBOOK.md) (recipes 3, 14, 15, 20) and [pitfalls and memory](PITFALLS.md).

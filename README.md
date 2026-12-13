@@ -90,6 +90,13 @@ Tests use fixed seeds and small sizes.
 - [Tutorial 6: regression on tall data, robust fits, principal components and time series](docs/tutorials/06-tall-regression.md)
 - [Tutorial 7: value-at-risk by hand and by the library](docs/tutorials/07-var-by-hand.md)
 - [Tutorial 8: curves, surfaces, fits, programs and draws](docs/tutorials/08-curves-and-draws.md)
+- [Tutorial 9: a frame prepares the data, the maths reads it](docs/tutorials/09-frames-to-maths.md)
+- [Tutorial 10: Arrow columns in, Arrow columns out](docs/tutorials/10-arrow-in-and-out.md)
+- [Tutorial 11: low rank by the SVD, cycles by the FFT, a large sparse system](docs/tutorials/11-spectra-and-low-rank.md)
+- [Tutorial 12: ranks and the hypothesis tests](docs/tutorials/12-ranks-and-tests.md)
+- [Cookbook](docs/COOKBOOK.md): twenty short recipes, checked against the code
+- [Choosing the right function](docs/guide/CHOOSING.md), with what is coming (native libraries, the Python runtime)
+- [Memory on large data, accuracy and pitfalls](docs/guide/PITFALLS.md), area by area
 - [Reference](docs/reference/README.md)
 - [CHANGELOG](CHANGELOG.md), [THIRD-PARTY-NOTICES](THIRD-PARTY-NOTICES.md)
 

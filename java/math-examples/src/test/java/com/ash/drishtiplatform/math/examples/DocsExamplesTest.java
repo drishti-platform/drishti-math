@@ -144,6 +144,57 @@ class DocsExamplesTest {
     }
 
     @Test
+    void tutorialTenProducesTheFiguresItShows() {
+        String out = ArrowInAndOut.run();
+        assertTrue(out.contains("length 1000, element 5 958.275203, sum 946.145640"), out);
+        assertTrue(out.contains("the view reads 12345.0 (it is the same memory)"), out);
+        assertTrue(out.contains("refused: the column gappy has 2 nulls"), out);
+        assertTrue(out.contains("mean of the 4 values that are present: 6.0000"), out);
+        assertTrue(out.contains("1000 values in 4 chunks: mean 0.946146, sd 703.950581"), out);
+        assertTrue(out.contains("same bits as the one-column summary: true"), out);
+        assertTrue(out.contains("after the lease closed: the storage of the four batches of pnl was released"), out);
+        assertTrue(out.contains("1000 values, 8192 bytes allocated for it"), out);
+    }
+
+    @Test
+    void tutorialElevenProducesTheFiguresItShows() {
+        String out = SpectraAndLowRank.run();
+        assertTrue(out.contains("singular values 43.3937 26.0771 0.3865 0.3345 0.2950 0.1949"), out);
+        assertTrue(out.contains("energy in the first two: 0.99985; numerical rank 6, rank above 0.5: 2"), out);
+        assertTrue(out.contains("rank-2 rebuild error 0.621452, square root of the dropped energy 0.621452"), out);
+        assertTrue(out.contains("the minimum-norm solution of the duplicated-column fit is 1.0000 1.0000"), out);
+        assertTrue(out.contains("dominant period 30.0 days"), out);
+        assertTrue(out.contains("strongest bin 17, period 30.1"), out);
+        assertTrue(out.contains("4000 + 251 - 1 = 4250 values"), out);
+        assertTrue(out.contains("3600 unknowns, 17760 stored entries"), out);
+        assertTrue(out.contains("454 iterations plain, 195 with the Jacobi scaling"), out);
+    }
+
+    @Test
+    void tutorialTwelveProducesTheFiguresItShows() {
+        String out = RanksAndTests.run();
+        assertTrue(out.contains("AVERAGE: [5.0, 1.0, 3.0, 3.0, 6.0, 3.0]"), out);
+        assertTrue(out.contains("ORDINAL: [5.0, 1.0, 2.0, 3.0, 6.0, 4.0]"), out);
+        assertTrue(out.contains("Pearson 0.2325, Spearman 1.0000"), out);
+        assertTrue(out.contains("desk A: mean 0.530, t 1.837 on 59 degrees, p 0.0712, rejects zero at 5%: false"), out);
+        assertTrue(out.contains("A against B (A larger): t 0.305, 91.8 degrees, p 0.3805"), out);
+        assertTrue(out.contains("Jarque-Bera, normal sample: 5.65 (p 0.059)"), out);
+        assertTrue(out.contains("exceptions by weekday: chi-squared 10.115 on 4 degrees, p 0.0385"), out);
+        assertTrue(out.contains("independence LR 59.91"), out);
+    }
+
+    @Test
+    void theCookbookProducesTwentyLines() {
+        String out = Cookbook.run();
+        assertEquals(20, out.strip().split("\n").length, out);
+        assertTrue(out.contains("01 plain loop 1000199999.9477, Reduce.sum 1000199999.9000, exact 1000199999.9000"), out);
+        assertTrue(out.contains("02 three worst scenarios: 400 (-57046), 206 (-53810), 33 (-53656)"), out);
+        assertTrue(out.contains("04 99% VaR 47172, 99% ES 50501"), out);
+        assertTrue(out.contains("12 the value falls to 600 after 10.216512 years (closed form 10.216512), converged true"), out);
+        assertTrue(out.contains("14 distinct ids (HyperLogLog, precision 14): 49976 of 50000"), out);
+    }
+
+    @Test
     void everyIncludedBlockAndOutputOfEveryPageMatchesTheCode() throws Exception {
         List<String> bad = new ArrayList<>();
         int checked = 0;
@@ -164,7 +215,7 @@ class DocsExamplesTest {
                 }
             }
         }
-        assertTrue(checked >= 65, "the tutorial pages hold fewer examples than expected: " + checked);
+        assertTrue(checked >= 100, "the tutorial pages hold fewer examples than expected: " + checked);
         assertTrue(bad.isEmpty(), String.join("\n", bad));
     }
 
@@ -177,6 +228,18 @@ class DocsExamplesTest {
     }
 
     private static String run(String cls) throws Exception {
+        if (cls.equals("ArrowInAndOut")) {
+            return ArrowInAndOut.run();
+        }
+        if (cls.equals("SpectraAndLowRank")) {
+            return SpectraAndLowRank.run();
+        }
+        if (cls.equals("RanksAndTests")) {
+            return RanksAndTests.run();
+        }
+        if (cls.equals("Cookbook")) {
+            return Cookbook.run();
+        }
         if (cls.equals("ViewsAndCholesky")) {
             return ViewsAndCholesky.run();
         }

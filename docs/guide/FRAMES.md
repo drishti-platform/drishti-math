@@ -76,3 +76,5 @@ A `FrameEngine` has `execute(plan, sources)`, `unsupported(plan)` (what it canno
 is UP. A later engine (Polars through the Python runtime) will be preferred when installed and will report DEGRADED with the reason when the Java engine serves instead; it is held to
 the same results by `FrameParity.run(engine, fixture)`, which returns the cases that differ, with the reason, and counts an unsupported case as skipped, never as passed. A frame result and
 the maths on its columns can be mixed freely because they are the same functions on the same views.
+
+See also: [choosing the right function](CHOOSING.md) and [pitfalls and memory](PITFALLS.md).

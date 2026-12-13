@@ -170,3 +170,5 @@ solve instead.
 
 QR, least squares, symmetric eigen, SVD, pivoted Cholesky, the repair of a correlation matrix, sparse matrices with conjugate gradient and
 the FFT are in [part 2](NUMERICS-2.md). Element-wise kernels, native BLAS and LAPACK, statistics and quant functions come in later releases.
+
+See also: [choosing the right function](CHOOSING.md), [pitfalls and memory](PITFALLS.md) and the [cookbook](../COOKBOOK.md) (recipes 1, 2, 7 and 9).
