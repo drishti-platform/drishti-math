@@ -14,6 +14,7 @@
   <modules>
     <module>math-bom</module>
     <module>math-core</module>
+    <module>math-native-openblas</module>
     <module>math-arrow</module>
     <module>math-frame</module>
     <module>math-examples</module>
@@ -28,6 +29,9 @@
     <arrow.version>19.0.0</arrow.version>
     <!-- test scope only, as a cross-check reference; never in main scope (guarded) -->
     <commons.math3.version>3.6.1</commons.math3.version>
+    <!-- the pinned native binding (same as Drishti Risk and Drishti): exact versions, two classifiers only -->
+    <javacpp.version>1.5.10</javacpp.version>
+    <openblas.version>0.3.26-${javacpp.version}</openblas.version>
     <!-- The repository root is one above this folder; the guards and the doc checks read it. -->
     <math.repo.root>${maven.multiModuleProjectDirectory}/..</math.repo.root>
     <math.tmp>${maven.multiModuleProjectDirectory}/target/tmp</math.tmp>
@@ -43,6 +47,12 @@
       <dependency><groupId>org.apache.arrow</groupId><artifactId>arrow-memory-core</artifactId><version>${arrow.version}</version></dependency>
       <dependency><groupId>org.apache.arrow</groupId><artifactId>arrow-memory-unsafe</artifactId><version>${arrow.version}</version></dependency>
       <dependency><groupId>org.apache.commons</groupId><artifactId>commons-math3</artifactId><version>${commons.math3.version}</version></dependency>
+      <dependency><groupId>org.bytedeco</groupId><artifactId>javacpp</artifactId><version>${javacpp.version}</version></dependency>
+      <dependency><groupId>org.bytedeco</groupId><artifactId>javacpp</artifactId><version>${javacpp.version}</version><classifier>linux-x86_64</classifier></dependency>
+      <dependency><groupId>org.bytedeco</groupId><artifactId>javacpp</artifactId><version>${javacpp.version}</version><classifier>windows-x86_64</classifier></dependency>
+      <dependency><groupId>org.bytedeco</groupId><artifactId>openblas</artifactId><version>${openblas.version}</version></dependency>
+      <dependency><groupId>org.bytedeco</groupId><artifactId>openblas</artifactId><version>${openblas.version}</version><classifier>linux-x86_64</classifier></dependency>
+      <dependency><groupId>org.bytedeco</groupId><artifactId>openblas</artifactId><version>${openblas.version}</version><classifier>windows-x86_64</classifier></dependency>
     </dependencies>
   </dependencyManagement>
 

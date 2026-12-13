@@ -3,7 +3,7 @@
  * Drishti Math. Proprietary: see the LICENSE file at the root of this repository.
  */
 /**
- * The provider seam: the {@code MathProvider} contract that a native implementation can fulfil, the pure-Java {@code JavaProvider} that is
+ * The provider seam: the {@code MathProvider} and {@code LinearAlgebraProvider} contracts that a native implementation can fulfil, the {@code LinearAlgebra} kernels and their factor records, the native registry entry ({@code NativeInfo}), the pure-Java {@code JavaProvider} that is
  * always present, the health report, and the {@code DrishtiMath} entry point that selects and describes the providers. It depends only on
  * {@code core}.
  */

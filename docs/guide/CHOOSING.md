@@ -101,14 +101,10 @@ chunk and so works on data larger than the heap and larger than 2 GiB. The signa
 
 ## Coming
 
-These exist as designs, not code, in 0.1.0; nothing on this page depends on them.
+The Python runtime exists as a design, not code, in 0.1.0; nothing on this page depends on it.
 
-- **Native libraries.** A module that runs BLAS and LAPACK through OpenBLAS behind the same functions and the same signatures, with the Java code kept as the
-  reference the parity tests compare against, a guard that falls back to Java on any failure, and a switch per function. The result of a function is
-  allowed to differ in the last bits between providers; that tolerance is stated per function in the reference once the parity suite exists. The design
-  is section 3 of the maths design plan (`plans/drishti-math-design.md` in the benchmark scratch area of the owner, to be copied into the repository as
-  `docs/NATIVE.md` when the native slice is built); the shape of the call from Java is the one the [memory model](../MEMORY.md) already describes (buffers the host
-  owns, passed without a copy).
+- **Native libraries** are built: `math-native-openblas` runs BLAS and LAPACK through OpenBLAS behind the same functions, with the Java code as the reference and the fallback; see
+  [Native linear algebra](NATIVE-LINALG.md), [NATIVE.md](../NATIVE.md) and [Tutorial 13](../tutorials/13-native-or-java.md).
 - **The Python runtime.** Pack-declared Python functions called from Java and from the engine, with one SDK, a function manifest, a defined mapping of types
   and nulls, a memory cap and a security model; and Arrow Flight for workers on another machine. The designs (section 6 of the maths design plan, in full) are [PYTHON-RUNTIME.md](../PYTHON-RUNTIME.md) and
   [PYTHON-FLIGHT.md](../PYTHON-FLIGHT.md). The recorded rule for risk numbers is that official figures are computed in Java on the server and Python is for

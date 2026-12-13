@@ -6,6 +6,7 @@ package com.ash.drishtiplatform.math.examples;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import com.ash.drishtiplatform.math.spi.DrishtiMath;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -184,6 +185,19 @@ class DocsExamplesTest {
     }
 
     @Test
+    void tutorialThirteenProducesTheFiguresItShows() {
+        DrishtiMath.Mode before = DrishtiMath.mode();
+        String out = NativeOrJava.run();
+        assertTrue(out.contains("provider: java, native: false"), out);
+        assertTrue(out.contains("Cholesky L: 2.0000 | 1.0000 2.0000 | 0.0000 0.5000 1.6583"), out);
+        assertTrue(out.contains("eigenvalues 2.0000 3.2679 6.7321"), out);
+        assertTrue(out.contains("refused in words: the matrix is not positive definite:"), out);
+        assertTrue(out.contains("within 1e-12: true"), out);
+        assertTrue(out.contains("mode auto: health UP, native libraries registered: 0"), out);
+        assertEquals(before, DrishtiMath.mode(), "the example restores the mode it found");
+    }
+
+    @Test
     void theCookbookProducesTwentyLines() {
         String out = Cookbook.run();
         assertEquals(20, out.strip().split("\n").length, out);
@@ -228,6 +242,9 @@ class DocsExamplesTest {
     }
 
     private static String run(String cls) throws Exception {
+        if (cls.equals("NativeOrJava")) {
+            return NativeOrJava.run();
+        }
         if (cls.equals("ArrowInAndOut")) {
             return ArrowInAndOut.run();
         }

@@ -5,6 +5,15 @@ Entries are written per release; the work of the next release is listed first, u
 
 ## Unreleased (0.1.0)
 
+- **Native BLAS and LAPACK (slice S3)**: new module `math-native-openblas` (the only module that imports `org.bytedeco`, in one class). `spi` gains the `LinearAlgebra` seam
+  (gemm, gemv, dot, axpy, Cholesky, LU, QR, symmetric eigen, SVD; factor records `LuFactors`, `QrFactors`, `EigenFactors`, `SvdFactors`), `LinearAlgebraProvider`, `NativeInfo` and the
+  registry (`DrishtiMath.natives()`), the live mode switch (`DrishtiMath.setMode(AUTO | JAVA)`, start-up property `drishti.math.native`) and service-loader discovery; `linalg.JavaLinearAlgebra`
+  is the always-present Java provider and the reference. The native provider runs OpenBLAS 0.3.26 and LAPACKE (verified present in the pinned `org.bytedeco:openblas` 0.3.26-1.5.10 jar) behind
+  `GuardedLinearAlgebra`: shape guards, non-finite input to Java, divergence check, per-call fallback, circuit breaker, start-up self-test and six-hourly canary against Java, size bound, live retest;
+  it never fails a start (absent platform, unnamed unpack folder, failed load or self-test are `DEGRADED` with the reason). Tests: guard behaviour on injected failures (no library needed), the
+  parity suite (sizes 1 to 100, three seeds, every kernel), registry and switch; `-Pjava-only` runs the module's tests with every native off.
+- **Documentation**: `docs/NATIVE.md` (libraries, platforms, flags, guards, checks), `docs/guide/NATIVE-LINALG.md`, `docs/tutorials/13-native-or-java.md` (checked against `math-examples`).
+
 - **Packages reorganised; no behaviour change.** `stats` split into `stats.descriptive`, `.distribution`, `.test`, `.regression`, `.multivariate`, `.robust`,
   `.series`, `.sketch`; `quant` into `quant.risk`, `.backtest`, `.aggregate`; new `interp` (from `quant`), `random` (generators, from `sim`), `fft`, `special`,
   `spi` (providers, health, `DrishtiMath`), `linalg.sparse`, `frame.model`. Moved with history; every package has a `package-info.java`; `ImportRulesTest`

@@ -39,8 +39,8 @@ throws `IndexOutOfBoundsException`. Sizes are `int` for a view; the chunked `Spa
 `DrishtiMath.health()` returns a `MathHealth`: state `UP`, `DEGRADED` or `DOWN`, reasons in words, and the time of the check, the same
 shape as the Drishti engine API's `Health` (this library has no Drishti dependency; the consumer adapts the type). Each provider reports
 its own health and the library reports the worst. The pure-Java provider runs a known-answer self-test (a sum, a dot product and a sort
-order) and is `DOWN` with the failing check named if one is wrong; it never throws. A native provider that falls back to Java will be
-`DEGRADED` with the reason, never `DOWN`. `DrishtiMath.providers()` lists the providers (only `java` in this release).
+order) and is `DOWN` with the failing check named if one is wrong; it never throws. A native provider that is absent or fell back to Java is
+`DEGRADED` with the reason, never `DOWN`. `DrishtiMath.providers()` lists the providers (`java`, and `openblas` when `math-native-openblas` is on the class path: see [Native linear algebra](NATIVE-LINALG.md)).
 
 ## 3. The summation order
 

@@ -34,7 +34,7 @@ class ImportRulesTest {
         List<String> bad = new ArrayList<>();
         for (Path f : Sources.files(".java")) {
             String rel = Sources.root().relativize(f).toString().replace('\\', '/');
-            boolean nativeModule = rel.contains("/math-native-");
+            boolean nativeModule = rel.contains("/math-native-") && rel.endsWith("/OpenBlasKernels.java"); // one class per native library names the binding
             boolean arrowModule = rel.contains("/math-arrow/") || rel.contains("/math-examples/");
             boolean testSource = rel.contains("/src/test/");
             if (rel.contains("/math-guards/")) {
