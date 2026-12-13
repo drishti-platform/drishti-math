@@ -10,6 +10,9 @@ Entries are written per release; the work of the next release is listed first, u
   `spi` (providers, health, `DrishtiMath`), `linalg.sparse`, `frame.model`. Moved with history; every package has a `package-info.java`; `ImportRulesTest`
   now enforces the layers and forbids package cycles. `Special` exposes its kernels shared with `Distributions` (not API, exempt in `PublicSurfaceTest`).
 
+- **Documentation depth**: tutorials 10 (Arrow in and out), 11 (SVD, spectra, a large sparse system) and 12 (ranks and the tests), `docs/COOKBOOK.md` (twenty
+  recipes), `docs/guide/CHOOSING.md` (the right function for a job; native libraries and the Python runtime as "coming") and `docs/guide/PITFALLS.md` (memory on large data,
+  accuracy and pitfalls per area); all code and output are checked against `math-examples` by `DocsExamplesTest`.
 - **Repository and build**: Maven multi-module (`math-bom`, `math-core`, `math-examples`, `math-guards`) with the Maven wrapper, Java 21, version
   `0.1.0-SNAPSHOT`; the legal header on every file; 2,500-line file cap.
 - **`math-core` (pure Java)**: views (`Vec`, `Mat`, and the writable `MutableVec`, `MutableMat`) over heap arrays, `DoubleBuffer` and

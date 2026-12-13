@@ -103,3 +103,5 @@ For `a = 0` it is Brownian motion whose drift is the level. The step variance an
 ## Not in this release
 
 Sparse and interior-point solvers, constrained nonlinear optimisation, global optimisers, stochastic volatility paths and any pricing from the draws are out (the last by design: this library takes numbers and returns numbers). Native or SIMD versions of the dense kernels used here arrive with the native slices, with the same results.
+
+See also: the [cookbook](../COOKBOOK.md) (recipes 11, 12, 13, 17), [choosing the right function](CHOOSING.md) and [pitfalls and memory](PITFALLS.md).

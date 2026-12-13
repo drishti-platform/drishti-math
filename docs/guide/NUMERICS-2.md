@@ -161,3 +161,5 @@ Commons Math's transformer to 1e-12; `convolve` agrees with the direct sum to 1e
 
 Element-wise kernels (exp, log, erf), condition estimates for LU without a full SVD, native BLAS and LAPACK behind these same functions,
 statistics and quant functions. Functions that have a native provider later keep the Java code as the reference the parity tests compare to.
+
+See also: [Tutorial 11](../tutorials/11-spectra-and-low-rank.md) (SVD, spectra, a large sparse system), [choosing the right function](CHOOSING.md) and [pitfalls and memory](PITFALLS.md).

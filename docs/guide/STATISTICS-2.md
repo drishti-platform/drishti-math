@@ -170,3 +170,5 @@ integrands with jumps. *Complexity:* `O(s)` per point, `O(s)` memory (the 32 dir
 ## 7. What is not here
 
 Resampling (bootstrap), Brownian bridges and path generators are with the simulation layer of the quant part; regression, robust statistics and time series are in [Statistics, part 3](STATISTICS-3.md).
+
+See also: [Tutorial 12](../tutorials/12-ranks-and-tests.md) (reading the tests), [choosing the right function](CHOOSING.md) and [pitfalls and memory](PITFALLS.md).

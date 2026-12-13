@@ -152,3 +152,5 @@ absolute (they differ by `2e-12`), with `alpha` and `beta` within 0.02 and 0.03;
 ## 6. What is not here
 
 Multivariate and exponentially weighted covariance forecasts, GARCH with other lags or with asymmetric terms, ARMA and ARIMA fitting by likelihood, unit-root tests and the minimum covariance determinant are not in this release; the value-at-risk family that uses these tools is the quant part.
+
+See also: [Tutorial 11](../tutorials/11-spectra-and-low-rank.md) (periodogram and SVD), the [cookbook](../COOKBOOK.md) (recipes 5, 6, 10, 16, 19) and [pitfalls and memory](PITFALLS.md).
