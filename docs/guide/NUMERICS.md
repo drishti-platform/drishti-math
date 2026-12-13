@@ -123,8 +123,8 @@ independent of the tiling, and the same order is what a later native `dgemm` wil
 *Accuracy.* Per cell, relative error `<= (127 + ceil(log2(k/128)) + 1) u * sum |a_ip b_pj|`. Known answers and the dot-product identity above
 are tested; `A^T A` through a transpose view is tested.
 
-*Complexity.* 2mnk flops, O(1) heap beyond the result. Not yet tuned: no threads, no vector API (those are later slices and the order is
-already defined so they cannot change the bits).
+*Complexity.* 2mnk flops, O(1) heap beyond the result. Not yet tuned: no threads, no vector API (the order is
+already defined so that threads or the vector API cannot change the bits).
 
 *Edge cases.* `k = 0` gives `C := beta C` (or zeros when `beta = 0`); shapes that do not match are an `IllegalArgumentException`
 naming the shapes; output views must not overlap the inputs.

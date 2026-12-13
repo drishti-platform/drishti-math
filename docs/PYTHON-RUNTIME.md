@@ -4,7 +4,7 @@
 Status: design and contract only. Nothing in this page is built in this repository, and nothing is built in any Drishti platform
 repository for the i10b release: those repositories are frozen and take every change below in i11, after this page is accepted. The page
 fixes what i11 builds, in which files, and what the finished system promises to a pack author, an operator and a security reviewer. It
-follows `plans/drishti-math-design.md` section 6 (Fable, 2026-12-12) and the owner decisions of 2026-12-12: out-of-process CPython
+records these decisions: out-of-process CPython
 worker pools, Arrow through shared memory, packs declare their functions, package manifests are checked and never auto-installed; no JNI,
 no GraalPy, no Jep. The remote-worker transport is in `docs/PYTHON-FLIGHT.md` (slice P6).
 

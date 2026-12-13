@@ -108,6 +108,6 @@ aggregates; without it, or with a `G` that is not a correlation matrix, the fina
 
 ## What is not here
 
-The design's other quant functions (curves and interpolation, optimisation, simulation drivers) are slice S8. Euler allocation of the two-level aggregate to its inputs, components of weighted scenarios and an expected-shortfall backtest are not yet provided.
+The design's other quant functions (curves and interpolation, optimisation, simulation drivers) are not provided. Euler allocation of the two-level aggregate to its inputs, components of weighted scenarios and an expected-shortfall backtest are not provided.
 
 See also: [Tutorial 12](../tutorials/12-ranks-and-tests.md) (Kupiec and Christoffersen in detail), the [cookbook](../COOKBOOK.md) (recipe 4) and [pitfalls and memory](PITFALLS.md).
