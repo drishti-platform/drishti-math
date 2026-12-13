@@ -68,6 +68,22 @@ public final class OpenBlasProvider implements LinearAlgebraProvider {
         }
     }
 
+    /** The bundled OpenBLAS's version ({@code 0.3.26}) without loading the library, or null. A host builds the key of a recorded verdict from it. */
+    public static String bundledVersion() {
+        return OpenBlasKernels.version();
+    }
+
+    /** What identifies the bundled library file, without loading it (the SHA-256 of the file in the jar, else a stamp of the jar). */
+    public static String bundledLibraryHash() {
+        return OpenBlasKernels.libraryHash();
+    }
+
+    /** True where a native build is bundled and tried: 64-bit Linux and Windows on x86-64. Elsewhere nothing is loaded, so nothing is probed. */
+    public static boolean platformBundled() {
+        String p = platform();
+        return (p.equals("linux-x86_64") || p.equals("windows-x86_64")) && !"32".equals(System.getProperty("sun.arch.data.model"));
+    }
+
     static String platform() {
         String os = System.getProperty("os.name", "").toLowerCase(Locale.ROOT);
         String arch = System.getProperty("os.arch", "").toLowerCase(Locale.ROOT);

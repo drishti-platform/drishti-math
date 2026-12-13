@@ -51,6 +51,38 @@ final class OpenBlasKernels {
         openblas.cblas_dgemm(openblas.CblasColMajor, openblas.CblasNoTrans, openblas.CblasNoTrans, m, n, k, alpha, a, lda, b, ldb, beta, c, ldc);
     }
 
+    /**
+     * What identifies the bundled library without loading it: the SHA-256 of the library file inside the jar, else the jar's name, size and time, else
+     * {@code ?}. A host records a verdict about the library under it (a change of the file is a new key).
+     */
+    static String libraryHash() {
+        String platform = Loader.getPlatform();
+        for (String name : new String[] {"libopenblas.so.0", "libopenblas.dll", "openblas.dll", "libopenblas.dylib"}) {
+            try (InputStream in = openblas.class.getClassLoader().getResourceAsStream("org/bytedeco/openblas/" + platform + "/" + name)) {
+                if (in != null) {
+                    java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
+                    byte[] buf = new byte[1 << 16];
+                    for (int n = in.read(buf); n >= 0; n = in.read(buf)) {
+                        md.update(buf, 0, n);
+                    }
+                    return java.util.HexFormat.of().formatHex(md.digest());
+                }
+            } catch (IOException | java.security.NoSuchAlgorithmException | RuntimeException e) {
+                break;
+            }
+        }
+        try {
+            var src = openblas.class.getProtectionDomain().getCodeSource();
+            if (src != null && "file".equals(src.getLocation().getProtocol())) {
+                java.nio.file.Path p = java.nio.file.Path.of(src.getLocation().toURI());
+                return p.getFileName() + ":" + java.nio.file.Files.size(p) + ":" + java.nio.file.Files.getLastModifiedTime(p).toMillis();
+            }
+            return String.valueOf(src == null ? "" : src.getLocation());
+        } catch (IOException | java.net.URISyntaxException | RuntimeException e) {
+            return "?";
+        }
+    }
+
     /** {@code dgemm} with the transpose flags (the array seam's call). */
     static void dgemmT(boolean ta, boolean tb, int m, int n, int k, double alpha, double[] a, int lda, double[] b, int ldb, double beta, double[] c, int ldc) {
         openblas.cblas_dgemm(openblas.CblasColMajor, ta ? openblas.CblasTrans : openblas.CblasNoTrans, tb ? openblas.CblasTrans : openblas.CblasNoTrans, m, n, k,
