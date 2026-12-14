@@ -18,6 +18,7 @@
     <module>math-simd</module>
     <module>math-arrow</module>
     <module>math-frame</module>
+    <module>math-frame-polars</module>
     <module>math-examples</module>
     <module>math-guards</module>
   </modules>

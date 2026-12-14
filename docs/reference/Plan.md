@@ -8,6 +8,10 @@ A plan: a tree of operations over named sources, immutable, written as the canon
 
 The names of the sources the plan reads, in order of first use.
 
+## `Map<String, com.ash.drishtiplatform.math.frame.model.DataType> check(Map<String, Frame> sources)`
+
+Checks the plan against the given source frames without running it, as every frame engine must before any data moves: a source the plan reads but was not given, an unknown column, a wrong type and every other build-time rule of the contract are refused in words.
+
 ## `String toJson()`
 
 The canonical JSON text of the plan: equal plans give equal text.

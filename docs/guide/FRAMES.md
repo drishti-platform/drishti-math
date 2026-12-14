@@ -77,4 +77,19 @@ is UP. A later engine (Polars through the Python runtime) will be preferred when
 the same results by `FrameParity.run(engine, fixture)`, which returns the cases that differ, with the reason, and counts an unsupported case as skipped, never as passed. A frame result and
 the maths on its columns can be mixed freely because they are the same functions on the same views.
 
+## 6. The Polars engine (module `math-frame-polars`)
+
+`PolarsFrameEngine` runs a plan in Polars, in a worker the host provides (route R1). The module knows no host: the host implements the small interface `FrameWorker` (`run(planJson, sources, streaming, timeout)`
+and `health()`), and the engine does the rest.
+
+- **Data in.** Each source is written once as an Arrow IPC file by `FrameArrow.write` (record batches of at most 65,536 rows; float64, int64, bool and utf8, every column nullable). A source that
+  itself came from a file (a previous Polars result, or `FrameArrow.open(file)`) is handed over by that file and not written again. The files the call wrote are deleted when it returns.
+- **Data out.** The worker answers one Arrow IPC file with one record batch (a file with more is refused: "a frame result is one record batch; this file has N"). The file is mapped, not read into the heap:
+  a float64 column is a `Vec` view over the map (**zero copy**; a column with nulls adds a copy of its validity), while int64, bool and text columns are decoded into the column's arrays (**a copy**).
+  The file is deleted when the result `Frame` is unreachable.
+- **What it cannot run.** Polars has one quantile rule that the contract shares exactly, R7 (and `median`). A plan with another rule is listed by `unsupported(plan)` with the words "quantile rule R1 needs the Java
+  frame engine", and `LazyFrame.collect(engine)` refuses it; the host then runs that plan on the Java engine. Integer overflow of int64 arithmetic is an error in the contract, and the worker checks it; an
+  operation the worker cannot check on a machine is added to the unsupported list by `unsupportedOperations`.
+- **Checks.** `Plan.check(sources)` runs the schema checks of the contract (unknown column, wrong type, a missing source) before any file is written, with the same words as the Java engine.
+
 See also: [choosing the right function](CHOOSING.md) and [pitfalls and memory](PITFALLS.md).

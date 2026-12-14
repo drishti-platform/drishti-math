@@ -128,6 +128,24 @@ public final class Plan {
         }
     }
 
+    /**
+     * Checks the plan against the given source frames without running it, as every frame engine must before any data moves: a source the plan
+     * reads but was not given, an unknown column, a wrong type and every other build-time rule of the contract are refused in words.
+     *
+     * @return the names and types of the result's columns, or null when they depend on the data (after a pivot)
+     */
+    public Map<String, com.ash.drishtiplatform.math.frame.model.DataType> check(Map<String, Frame> sources) {
+        Map<String, Map<String, com.ash.drishtiplatform.math.frame.model.DataType>> schemas = new java.util.LinkedHashMap<>();
+        for (String s : sources()) {
+            Frame f = sources.get(s);
+            if (f == null) {
+                throw new MathException("the plan reads the source '" + s + "', which was not given");
+            }
+            schemas.put(s, Schemas.ofFrame(f));
+        }
+        return Schemas.infer(this, schemas);
+    }
+
     // ---- JSON
 
     /** The canonical JSON text of the plan: equal plans give equal text. */
