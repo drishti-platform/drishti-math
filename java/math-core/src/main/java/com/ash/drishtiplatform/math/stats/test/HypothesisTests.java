@@ -8,6 +8,7 @@ import com.ash.drishtiplatform.math.core.MathException;
 import com.ash.drishtiplatform.math.core.MathFunction;
 import com.ash.drishtiplatform.math.core.Sorting;
 import com.ash.drishtiplatform.math.core.Vec;
+import com.ash.drishtiplatform.math.special.Special;
 import com.ash.drishtiplatform.math.stats.descriptive.Moments;
 import com.ash.drishtiplatform.math.stats.descriptive.Summary;
 import com.ash.drishtiplatform.math.stats.distribution.Distribution;
@@ -69,6 +70,100 @@ public final class HypothesisTests {
         double t = (a.mean() - b.mean()) / Math.sqrt(va + vb);
         double df = (va + vb) * (va + vb) / (va * va / (x.length() - 1) + vb * vb / (y.length() - 1));
         return new TestResult("Welch two-sample t test", t, pOfT(t, df, alternative), df);
+    }
+
+    /** Paired t test of {@code x - y}: t = mean(d) / (sd(d) / sqrt(n)), d = x - y, n - 1 degrees of freedom. */
+    @MathFunction(family = "HypothesisTests", since = "0.1.0", complexity = "O(n) time, O(n) memory",
+            accuracy = "against scipy.stats.ttest_rel to 1e-12 absolute")
+    public static TestResult pairedTTest(Vec x, Vec y, Alternative alternative) {
+        noNaN(x, "the first sample");
+        noNaN(y, "the second sample");
+        if (x.length() != y.length()) {
+            throw new MathException("a paired t test needs two samples of one length, got " + x.length() + " and " + y.length());
+        }
+        int n = x.length();
+        if (n < 2) {
+            throw new MathException("a paired t test needs at least two pairs");
+        }
+        double[] d = new double[n];
+        for (int i = 0; i < n; i++) {
+            d[i] = x.get(i) - y.get(i);
+        }
+        Summary s = Moments.summary(Vec.of(d));
+        double t = s.mean() / (s.sampleStdDev() / Math.sqrt(n));
+        return new TestResult("paired t", t, pOfT(t, n - 1, alternative), n - 1);
+    }
+
+    /** Two-sample t test assuming equal variances: pooled variance, n_x + n_y - 2 degrees of freedom. */
+    @MathFunction(family = "HypothesisTests", since = "0.1.0", complexity = "O(n + m) time, O(1) memory",
+            accuracy = "against scipy.stats.ttest_ind (equal_var) to 1e-12 absolute")
+    public static TestResult pooledTTest(Vec x, Vec y, Alternative alternative) {
+        noNaN(x, "the first sample");
+        noNaN(y, "the second sample");
+        int nx = x.length();
+        int ny = y.length();
+        if (nx < 2 || ny < 2) {
+            throw new MathException("a pooled t test needs at least two values in each sample");
+        }
+        Summary a = Moments.summary(x);
+        Summary b = Moments.summary(y);
+        double df = nx + ny - 2.0;
+        double pooled = ((nx - 1) * a.sampleVariance() + (ny - 1) * b.sampleVariance()) / df;
+        double t = (a.mean() - b.mean()) / Math.sqrt(pooled * (1.0 / nx + 1.0 / ny));
+        return new TestResult("pooled t", t, pOfT(t, df, alternative), df);
+    }
+
+    /** F test of equal variances: F = s_x^2 / s_y^2 with (n_x - 1, n_y - 1) degrees of freedom; two sided is twice the smaller tail, capped at 1. */
+    @MathFunction(family = "HypothesisTests", since = "0.1.0", complexity = "O(n + m) time, O(1) memory",
+            accuracy = "against scipy.stats.f to 1e-12 absolute")
+    public static TestResult fTest(Vec x, Vec y, Alternative alternative) {
+        noNaN(x, "the first sample");
+        noNaN(y, "the second sample");
+        if (x.length() < 2 || y.length() < 2) {
+            throw new MathException("an F test needs at least two values in each sample");
+        }
+        double vx = Moments.summary(x).sampleVariance();
+        double vy = Moments.summary(y).sampleVariance();
+        if (vy == 0) {
+            throw new MathException("an F test needs a second sample with some spread (its variance is zero)");
+        }
+        double f = vx / vy;
+        double d1 = x.length() - 1.0;
+        double d2 = y.length() - 1.0;
+        Distribution d = Distributions.fDist(d1, d2);
+        double lower = d.cdf(f);
+        double p = switch (alternative) {
+            case LESS -> lower;
+            case GREATER -> 1 - lower;
+            case TWO_SIDED -> Math.min(1, 2 * Math.min(lower, 1 - lower));
+        };
+        return new TestResult("F", f, p, d1);
+    }
+
+    /**
+     * z test of the mean against {@code mu0}: z = (mean - mu0) / (sigma / sqrt(n)); {@code sigma} NaN takes the sample standard deviation (n - 1),
+     * otherwise it is the known standard deviation (greater than zero). The degrees of freedom are NaN.
+     */
+    @MathFunction(family = "HypothesisTests", since = "0.1.0", complexity = "O(n) time, O(1) memory",
+            accuracy = "against scipy.stats.norm to 1e-12 absolute")
+    public static TestResult zTest(Vec x, double mu0, double sigma, Alternative alternative) {
+        noNaN(x, "the sample");
+        int n = x.length();
+        if (n < 2) {
+            throw new MathException("a z test needs at least two values");
+        }
+        Summary s = Moments.summary(x);
+        double sd = Double.isNaN(sigma) ? s.sampleStdDev() : sigma;
+        if (!(sd > 0)) {
+            throw new MathException("a z test needs a standard deviation greater than zero, got " + sd);
+        }
+        double z = (s.mean() - mu0) / (sd / Math.sqrt(n));
+        double p = switch (alternative) {
+            case TWO_SIDED -> Math.min(1, 2 * (1 - Special.normalCdf(Math.abs(z))));
+            case LESS -> Special.normalCdf(z);
+            case GREATER -> 1 - Special.normalCdf(z);
+        };
+        return new TestResult("z", z, p, Double.NaN);
     }
 
     /**

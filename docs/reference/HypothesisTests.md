@@ -18,6 +18,38 @@ Welch's t test of equal means for two samples with unequal variances (Welch-Satt
 - complexity: O(n + m) time, O(1) memory
 - accuracy: statistic and degrees of freedom to 1e-12; p-value relative 1e-12 against Commons Math 3.6.1 TTest
 
+## `TestResult pairedTTest(Vec x, Vec y, Alternative alternative)`
+
+Paired t test of `x - y`: t = mean(d) / (sd(d) / sqrt(n)), d = x - y, n - 1 degrees of freedom.
+
+- since: 0.1.0
+- complexity: O(n) time, O(n) memory
+- accuracy: against scipy.stats.ttest_rel to 1e-12 absolute
+
+## `TestResult pooledTTest(Vec x, Vec y, Alternative alternative)`
+
+Two-sample t test assuming equal variances: pooled variance, n_x + n_y - 2 degrees of freedom.
+
+- since: 0.1.0
+- complexity: O(n + m) time, O(1) memory
+- accuracy: against scipy.stats.ttest_ind (equal_var) to 1e-12 absolute
+
+## `TestResult fTest(Vec x, Vec y, Alternative alternative)`
+
+F test of equal variances: F = s_x^2 / s_y^2 with (n_x - 1, n_y - 1) degrees of freedom; two sided is twice the smaller tail, capped at 1.
+
+- since: 0.1.0
+- complexity: O(n + m) time, O(1) memory
+- accuracy: against scipy.stats.f to 1e-12 absolute
+
+## `TestResult zTest(Vec x, double mu0, double sigma, Alternative alternative)`
+
+z test of the mean against `mu0`: z = (mean - mu0) / (sigma / sqrt(n)); `sigma` NaN takes the sample standard deviation (n - 1), otherwise it is the known standard deviation (greater than zero). The degrees of freedom are NaN.
+
+- since: 0.1.0
+- complexity: O(n) time, O(1) memory
+- accuracy: against scipy.stats.norm to 1e-12 absolute
+
 ## `TestResult chiSquaredGoodnessOfFit(Vec observed, Vec expected, int estimated)`
 
 Pearson's chi-squared test of observed counts against expected counts: sum (O - E)^2 / E with `k - 1 - estimated` degrees of freedom (`estimated` is the number of parameters fitted from the data to get the expected counts).

@@ -5,6 +5,8 @@ Entries are written per release; the work of the next release is listed first, u
 
 ## Unreleased (0.1.0)
 
+- **Access (slice S10)**: `memory.Lease.watching(what, stillOpen)`, a lease that follows its owner's lease through a supplier polled at every check (the engine API's lease is polled, it does not call back; no
+  engine type is named); `HypothesisTests.pairedTTest`, `pooledTTest`, `fTest` and `zTest`, each against scipy 1.18.1 to `1e-12` absolute. Tests: `LeaseWatchingTest`, `TwoSampleTestsTest`. Nothing in `math.quant`.
 - **Native BLAS and LAPACK (slice S3)**: new module `math-native-openblas` (the only module that imports `org.bytedeco`, in one class). `spi` gains the `LinearAlgebra` seam
   (gemm, gemv, dot, axpy, Cholesky, LU, QR, symmetric eigen, SVD; factor records `LuFactors`, `QrFactors`, `EigenFactors`, `SvdFactors`), `LinearAlgebraProvider`, `NativeInfo` and the
   registry (`DrishtiMath.natives()`), the live mode switch (`DrishtiMath.setMode(AUTO | JAVA)`, start-up property `drishti.math.native`) and service-loader discovery; `linalg.JavaLinearAlgebra`

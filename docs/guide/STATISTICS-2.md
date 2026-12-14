@@ -115,6 +115,11 @@ Each returns a `TestResult(name, statistic, pValue, degreesOfFreedom)`; `rejects
 
 - **`tTest(x, mu0, alternative)`**: `t = (mean - mu0) / (s / sqrt n)`, `n - 1` degrees of freedom. **`welchTTest`**: `t = (mean_x - mean_y) / sqrt(s_x^2/n + s_y^2/m)` with the Welch-Satterthwaite
   `nu = (a + b)^2 / (a^2/(n - 1) + b^2/(m - 1))`, `a = s_x^2 / n`, `b = s_y^2 / m`. Both match Commons Math 3.6.1 `TTest` to `1e-12`. `O(n)`.
+- **`pairedTTest(x, y, alternative)`**: `t = mean(d) / (sd(d) / sqrt n)` with `d = x - y`, `n - 1` degrees of freedom; equal lengths, `n >= 2`. **`pooledTTest(x, y, alternative)`**: pooled variance
+  `((n_x - 1) s_x^2 + (n_y - 1) s_y^2) / (n_x + n_y - 2)`, `n_x + n_y - 2` degrees of freedom. Both agree with scipy 1.18.1 (`ttest_rel`, `ttest_ind` with equal variances) to `1e-12` absolute. `O(n)`.
+- **`fTest(x, y, alternative)`**: `F = s_x^2 / s_y^2` with `(n_x - 1, n_y - 1)` degrees of freedom; `LESS` is `cdf(F)`, `GREATER` is `1 - cdf(F)`, `TWO_SIDED` is twice the smaller tail, capped at 1; a second sample
+  without spread is refused in words. **`zTest(x, mu0, sigma, alternative)`**: `z = (mean - mu0) / (sigma / sqrt n)`, p from the normal distribution; `sigma` NaN takes the sample standard deviation,
+  otherwise it must be greater than zero; the degrees of freedom are NaN. Both agree with scipy 1.18.1 (`stats.f`, `stats.norm`) to `1e-12` absolute.
 - **`chiSquaredGoodnessOfFit(observed, expected, estimated)`**: `sum (O - E)^2 / E` against the chi-squared distribution with `k - 1 - estimated` degrees of freedom; matches `ChiSquareTest` to `1e-12`.
 - **`kolmogorovSmirnov(sample, distribution)`**: `D = max_i max(i/n - F(x_i), F(x_i) - (i - 1)/n)`. The p-value is `1 - P(D_n < d)`, with `P` the exact distribution by the matrix-power
   method of Marsaglia, Tsang and Wang (2003): a `(2k - 1)` square matrix with `k = floor(n d) + 1`, raised to the power `n` by repeated squaring with the exponent kept apart so nothing overflows.

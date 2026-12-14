@@ -47,3 +47,9 @@ The provider reads its settings once, when `DrishtiMath` first loads. A host the
 serves, saying so), `org.bytedeco.javacpp.maxPhysicalBytes`, and where it wants them `drishti.math.native.canary-hours` (whole hours, 0 = off) and `drishti.math.native.array-max-call-mb`. To keep the library
 unloaded until a check elsewhere has passed (a child process that proves it first), the host does not touch `DrishtiMath` until then; `OpenBlasProvider.bundledVersion()` and `bundledLibraryHash()` identify the
 library for a recorded verdict without loading it.
+
+## 6. Engines and Sutra
+
+An engine reads host vectors as Drishti Math views through the engine API's `MathViews` adapter (zero copy; the engine's lease is followed through `Lease.watching`, which polls the owner's lease at every
+access). The engine developer guide ("Drishti Math in an engine", "Declared functions") has the code. Sutra and expression users reach Drishti Math through the Rachana functions of the analytics engine,
+listed in the generated `docs/guides/FUNCTIONS.md` of the framework; this repository holds no copy of those tables.

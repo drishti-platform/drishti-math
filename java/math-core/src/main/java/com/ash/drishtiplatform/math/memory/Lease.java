@@ -20,15 +20,28 @@ import java.util.List;
 public final class Lease implements AutoCloseable {
     private final String what;
     private final List<Runnable> actions = new ArrayList<>();
+    private final java.util.function.BooleanSupplier watch;
     private volatile boolean open = true;
 
-    private Lease(String what) {
+    private Lease(String what, java.util.function.BooleanSupplier watch) {
         this.what = what;
+        this.watch = watch;
     }
 
     /** A new open lease; {@code what} names the storage for error messages. */
     public static Lease open(String what) {
-        return new Lease(what);
+        return new Lease(what, null);
+    }
+
+    /**
+     * A lease that also follows its owner: it is open while it is not closed and {@code stillOpen} answers true. The owner's own lease (the
+     * engine API's lease is polled at every access, it does not call back) is read through the supplier at every check; no engine type is named here.
+     */
+    public static Lease watching(String what, java.util.function.BooleanSupplier stillOpen) {
+        if (stillOpen == null) {
+            throw new IllegalArgumentException("a watching lease needs the supplier that tells whether its owner's lease is still open");
+        }
+        return new Lease(what, stillOpen);
     }
 
     /** What the lease covers, for messages. */
@@ -38,13 +51,16 @@ public final class Lease implements AutoCloseable {
 
     /** True until {@link #close()}. */
     public boolean isOpen() {
-        return open;
+        return open && (watch == null || watch.getAsBoolean());
     }
 
     /** Throws a {@link MathException} when the lease is closed. */
     public void requireOpen() {
         if (!open) {
             throw new MathException("the storage of " + what + " was released (its lease is closed); a view must not be used after the call that received it");
+        }
+        if (watch != null && !watch.getAsBoolean()) {
+            throw new MathException("the storage of " + what + " was released by its owner (the host closed its lease); ask again");
         }
     }
 
