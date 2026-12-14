@@ -12,6 +12,7 @@
     <dependency><groupId>${project.groupId}</groupId><artifactId>math-core</artifactId><version>${project.version}</version></dependency>
     <dependency><groupId>org.apache.arrow</groupId><artifactId>arrow-vector</artifactId></dependency>
     <dependency><groupId>org.apache.arrow</groupId><artifactId>arrow-memory-core</artifactId></dependency>
+    <dependency><groupId>org.apache.arrow</groupId><artifactId>arrow-format</artifactId></dependency>
     <!-- the allocator implementation is the host's choice; the tests use the unsafe one -->
     <dependency><groupId>org.apache.arrow</groupId><artifactId>arrow-memory-unsafe</artifactId><scope>test</scope></dependency>
     <dependency><groupId>org.junit.jupiter</groupId><artifactId>junit-jupiter</artifactId><scope>test</scope></dependency>
