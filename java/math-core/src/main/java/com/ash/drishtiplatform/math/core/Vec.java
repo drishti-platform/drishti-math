@@ -56,6 +56,17 @@ public final class Vec {
         return of(bytes.duplicate().order(bytes.order()).asDoubleBuffer());
     }
 
+    /** The storage as BLAS takes it ({@code ld} is the increment), when this view has a positive stride over a direct buffer (see {@link DirectView}); else empty. */
+    public java.util.Optional<DirectView> direct() {
+        return direct(false);
+    }
+
+    java.util.Optional<DirectView> direct(boolean writable) {
+        DoubleBuffer d = length == 0 || stride < 1 ? null : buf.direct(offset, writable);
+        return d == null ? java.util.Optional.empty()
+                : java.util.Optional.of(new DirectView(d, stride, false, (long) stride * (length - 1) + 1));
+    }
+
     /** Number of elements. */
     public int length() {
         return length;

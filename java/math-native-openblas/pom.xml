@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved.
+  Drishti Math. Proprietary: see the LICENSE file at the root of this repository.
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <parent><groupId>com.ash.drishtiplatform.math</groupId><artifactId>math-parent</artifactId><version>0.1.0-SNAPSHOT</version></parent>
+  <artifactId>math-native-openblas</artifactId>
+  <name>Drishti Math native BLAS and LAPACK (OpenBLAS through JavaCPP, guarded)</name>
+  <description>The only module that imports org.bytedeco. Drop it on the class path and DrishtiMath serves BLAS and LAPACK from the bundled OpenBLAS behind guards; without it, or with the library absent, the pure-Java kernels serve.</description>
+  <dependencies>
+    <dependency><groupId>${project.groupId}</groupId><artifactId>math-core</artifactId><version>${project.version}</version></dependency>
+    <!-- exact pins; only the two classifiers, never openblas-platform -->
+    <dependency><groupId>org.bytedeco</groupId><artifactId>javacpp</artifactId></dependency>
+    <dependency><groupId>org.bytedeco</groupId><artifactId>javacpp</artifactId><classifier>linux-x86_64</classifier></dependency>
+    <dependency><groupId>org.bytedeco</groupId><artifactId>javacpp</artifactId><classifier>windows-x86_64</classifier></dependency>
+    <dependency><groupId>org.bytedeco</groupId><artifactId>openblas</artifactId></dependency>
+    <dependency><groupId>org.bytedeco</groupId><artifactId>openblas</artifactId><classifier>linux-x86_64</classifier></dependency>
+    <dependency><groupId>org.bytedeco</groupId><artifactId>openblas</artifactId><classifier>windows-x86_64</classifier></dependency>
+    <dependency><groupId>org.junit.jupiter</groupId><artifactId>junit-jupiter</artifactId><scope>test</scope></dependency>
+  </dependencies>
+  <build>
+    <plugins>
+      <plugin><artifactId>maven-surefire-plugin</artifactId>
+        <configuration>
+          <argLine>-Xmx256m --enable-native-access=ALL-UNNAMED</argLine>
+          <systemPropertyVariables>
+            <!-- the host's JavaCPP settings, as a host sets them: the unpack folder under the build, no resident-memory check -->
+            <org.bytedeco.javacpp.cachedir>${project.build.directory}/native-cache</org.bytedeco.javacpp.cachedir>
+            <org.bytedeco.javacpp.maxPhysicalBytes>0</org.bytedeco.javacpp.maxPhysicalBytes>
+          </systemPropertyVariables>
+        </configuration></plugin>
+      <plugin><artifactId>maven-jar-plugin</artifactId>
+        <configuration><archive><manifestEntries><Enable-Native-Access>ALL-UNNAMED</Enable-Native-Access></manifestEntries></archive></configuration></plugin>
+    </plugins>
+  </build>
+  <profiles>
+    <!-- the test lane with every native switched off: mvnw -Pjava-only -pl math-native-openblas test -->
+    <profile>
+      <id>java-only</id>
+      <build>
+        <plugins>
+          <plugin><artifactId>maven-surefire-plugin</artifactId>
+            <configuration><argLine>-Xmx256m --enable-native-access=ALL-UNNAMED -Ddrishti.math.native=java</argLine></configuration></plugin>
+        </plugins>
+      </build>
+    </profile>
+  </profiles>
+</project>

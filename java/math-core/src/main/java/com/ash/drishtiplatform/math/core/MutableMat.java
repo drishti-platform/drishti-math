@@ -60,6 +60,11 @@ public final class MutableMat {
         m.buf.set(m.offset + i * m.rowStride + j * m.colStride, value);
     }
 
+    /** As {@link Mat#direct()}, empty also when the buffer is read-only. */
+    public java.util.Optional<DirectView> direct() {
+        return m.direct(true);
+    }
+
     /** A read-only view of the same storage. */
     public Mat asMat() {
         return new Mat(m.buf.readOnly(), m.offset, m.rows, m.cols, m.rowStride, m.colStride);

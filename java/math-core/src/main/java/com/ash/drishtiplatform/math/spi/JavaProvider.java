@@ -12,10 +12,31 @@ import com.ash.drishtiplatform.math.core.Vec;
  * The pure-Java provider, always present. Its health runs a small known-answer self-test of the kernels (a sum, a dot product, a sort):
  * DOWN with the failing check named if one is wrong.
  */
-final class JavaProvider implements MathProvider {
+final class JavaProvider implements LinearAlgebraProvider {
+    private volatile LinearAlgebra kernels;
+
     @Override
     public String name() {
         return "java";
+    }
+
+    /** The Java kernels, found as a service of the {@code linalg} package (so that this package does not depend on it). */
+    @Override
+    public LinearAlgebra linearAlgebra() {
+        LinearAlgebra k = kernels;
+        if (k == null) {
+            for (LinearAlgebra c : java.util.ServiceLoader.load(LinearAlgebra.class, JavaProvider.class.getClassLoader())) {
+                if (c.name().equals("java")) {
+                    k = c;
+                    break;
+                }
+            }
+            if (k == null) {
+                throw new IllegalStateException("the pure-Java linear algebra is not registered as a service");
+            }
+            kernels = k;
+        }
+        return k;
     }
 
     @Override

@@ -29,13 +29,14 @@ dependency. It is not published to any registry: consumers build it from source.
 | Memory | `Span` (chunks addressed by `long`), `MappedFile`, `Workspace` (cap, pooled off-heap slabs, spill), `Lease`, chunked reductions `SpanReduce`; `math-arrow` views over Arrow float64 columns |
 | Quant maths | historical, weighted and filtered value-at-risk and expected shortfall, components, normal / Student / Cornish-Fisher forms, backtests with the traffic light, correlation aggregation; interpolation of curves and surfaces on supplied nodes (linear, log-linear, natural and not-a-knot splines, monotone PCHIP, bilinear, bicubic); optimisation (Brent, Nelder-Mead, L-BFGS, Levenberg-Marquardt, linear and quadratic programs); simulation (factor draws, resampling, Brownian bridge, exact GBM and mean-reverting paths) |
 | Frames | `math-frame`: `Frame`, `Column` (float64 as a `Vec` view), `Expr`, a lazy plan (`LazyFrame`) that checks every step and writes as canonical JSON, and the Java frame engine (select, filter, with-columns, group-by, inner and left joins, as-of join, sort, concat, pivot, unpivot, rolling and cumulative windows); the parity fixture every frame engine must meet |
+| Native | `math-native-openblas`: BLAS and LAPACK through the bundled OpenBLAS behind guards, a canary and a live switch to Java; the Java kernels always serve when it cannot ([NATIVE.md](docs/NATIVE.md)) |
 | Health | `DrishtiMath.health()`: UP, DEGRADED or DOWN with reasons in words |
 
 ## Layout
 
 | Folder | What |
 |---|---|
-| `java/` | Maven wrapper, parent pom, modules `math-bom`, `math-core`, `math-arrow`, `math-frame`, `math-examples`, `math-guards` |
+| `java/` | Maven wrapper, parent pom, modules `math-bom`, `math-core`, `math-native-openblas`, `math-arrow`, `math-frame`, `math-examples`, `math-guards` |
 | `docs/FRAME-CONTRACT.md` | the Frame contract, the plan format and the parity fixture specification |
 | `docs/PYTHON-RUNTIME.md` | the Python runtime design note and its contract (one SDK, function manifest, types and nulls, memory cap, security) |
 | `docs/PYTHON-FLIGHT.md` | remote Python workers over Arrow Flight: design only (slice P6) |
@@ -52,7 +53,7 @@ All under `com.ash.drishtiplatform.math`. Each package has a `package-info.java`
 | Package | What |
 |---|---|
 | `core` | `Vec`, `Mat`, the mutable forms, reductions, sorting, `MathException`, `MathFunction`; depends on nothing |
-| `spi` | `MathProvider`, `JavaProvider`, `MathHealth`, `DrishtiMath` (the provider seam and health); depends on `core` |
+| `spi` | `MathProvider`, `LinearAlgebraProvider`, `LinearAlgebra` and its factor records, `NativeInfo`, `JavaProvider`, `MathHealth`, `DrishtiMath` (the provider seam, the native registry, the mode switch and health); depends on `core`; the OpenBLAS provider of `math-native-openblas` lives here too |
 | `memory` | spans, leases, mapped files, workspace; depends on `core`, `spi` |
 | `linalg`, `linalg.sparse`, `fft`, `special` | decompositions, BLAS, nearest correlation; sparse and conjugate gradient; FFT; special functions |
 | `stats.descriptive`, `.distribution`, `.test`, `.regression`, `.multivariate`, `.robust`, `.series`, `.sketch` | statistics by job |
@@ -94,6 +95,7 @@ Tests use fixed seeds and small sizes.
 - [Tutorial 10: Arrow columns in, Arrow columns out](docs/tutorials/10-arrow-in-and-out.md)
 - [Tutorial 11: low rank by the SVD, cycles by the FFT, a large sparse system](docs/tutorials/11-spectra-and-low-rank.md)
 - [Tutorial 12: ranks and the hypothesis tests](docs/tutorials/12-ranks-and-tests.md)
+- [Tutorial 13: the same calls, native or Java](docs/tutorials/13-native-or-java.md)
 - [Cookbook](docs/COOKBOOK.md): twenty short recipes, checked against the code
 - [Choosing the right function](docs/guide/CHOOSING.md), with the designs for native libraries and the Python runtime
 - [Memory on large data, accuracy and pitfalls](docs/guide/PITFALLS.md), area by area
