@@ -7,7 +7,7 @@ package com.ash.drishtiplatform.math.examples;
 import com.ash.drishtiplatform.math.core.Mat;
 import com.ash.drishtiplatform.math.core.Reduce;
 import com.ash.drishtiplatform.math.core.Vec;
-import com.ash.drishtiplatform.math.quant.aggregate.Aggregate;
+import com.ash.drishtiplatform.math.linalg.QuadraticForms;
 import com.ash.drishtiplatform.math.quant.backtest.Backtest;
 import com.ash.drishtiplatform.math.quant.backtest.BacktestResult;
 import com.ash.drishtiplatform.math.quant.risk.ParametricVar;
@@ -128,9 +128,9 @@ public final class VarByHand {
         // region aggregate
         Vec standalone = Vec.of(100, 80, 60);
         Mat rho = Mat.ofRows(new double[] {1, 0.5, 0.2}, new double[] {0.5, 1, 0.4}, new double[] {0.2, 0.4, 1});
-        double total3 = Aggregate.aggregate(standalone, rho);
-        double[] share = Aggregate.contributions(standalone, rho);
-        out.printf("aggregate %.3f, benefit %.1f%%, shares %.3f %.3f %.3f%n", total3, 100 * Aggregate.diversificationBenefit(standalone, total3),
+        double total3 = QuadraticForms.root(standalone, rho);
+        double[] share = QuadraticForms.eulerShares(standalone, rho);
+        out.printf("aggregate %.3f, benefit %.1f%%, shares %.3f %.3f %.3f%n", total3, 100 * QuadraticForms.rootReduction(standalone, total3),
                 share[0], share[1], share[2]);
         // endregion
         out.flush();

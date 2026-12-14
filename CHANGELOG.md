@@ -5,6 +5,7 @@ Entries are written per release; the work of the next release is listed first, u
 
 ## Unreleased (0.1.0)
 
+- **Quadratic forms (M5, Drishti Quant split)**: `quant.aggregate.Aggregate` is now `linalg.QuadraticForms` (`aggregate` is `root`, `contributions` is `eulerShares`, `bucketed` is `bucketedRoot`, `diversificationBenefit` is `rootReduction`) and `BucketedAggregate` is `linalg.BucketedRoot`; the bodies are unchanged bit for bit, the words are free of finance terms. `QuadraticFormsTest` replaces `AggregateTest`. `math.quant.risk` and `math.quant.backtest` are frozen (no additions); they leave in the next step, VaR, ES and backtests being Drishti Quant's (drishti-risk, `risk-quant`).
 - **Access (slice S10)**: `memory.Lease.watching(what, stillOpen)`, a lease that follows its owner's lease through a supplier polled at every check (the engine API's lease is polled, it does not call back; no
   engine type is named); `HypothesisTests.pairedTTest`, `pooledTTest`, `fTest` and `zTest`, each against scipy 1.18.1 to `1e-12` absolute. Tests: `LeaseWatchingTest`, `TwoSampleTestsTest`. Nothing in `math.quant`.
 - **Native BLAS and LAPACK (slice S3)**: new module `math-native-openblas` (the only module that imports `org.bytedeco`, in one class). `spi` gains the `LinearAlgebra` seam

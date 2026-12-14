@@ -2,7 +2,7 @@
  * Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved.
  * Drishti Math. Proprietary: see the LICENSE file at the root of this repository.
  */
-package com.ash.drishtiplatform.math.quant.aggregate;
+package com.ash.drishtiplatform.math.linalg;
 
 import com.ash.drishtiplatform.math.core.Mat;
 import com.ash.drishtiplatform.math.core.MathException;
@@ -11,14 +11,14 @@ import com.ash.drishtiplatform.math.core.Reduce;
 import com.ash.drishtiplatform.math.core.Vec;
 
 /**
- * Aggregation of risk numbers by correlation: the square root of the quadratic form {@code w' R w}, its two-level (bucketed) form with
- * clamped bucket sums, the Euler allocation of the result back to the inputs, and the diversification benefit. The matrix {@code R} may be
- * a correlation matrix (inputs are already weighted measures) or a covariance matrix (inputs are exposures); it must be square, symmetric
- * to 1e-12 (relative to its largest entry) and give a non-negative quadratic form. Regulatory recipes (which weights and which matrices)
- * belong to the caller; this class only does the arithmetic.
+ * Quadratic forms of a weight vector: the square root of {@code w' R w}, its two-level (bucketed) form with clamped part sums, the Euler
+ * shares of the root, and the reduction of the root against the sum of its parts. The matrix {@code R} may be a correlation matrix (the
+ * weights are already scaled values) or a covariance matrix (the weights are exposures); it must be square, symmetric to 1e-12 (relative to
+ * its largest entry) and give a non-negative quadratic form. Which weights and which matrices to use is the caller's recipe; this class only
+ * does the arithmetic.
  */
-public final class Aggregate {
-    private Aggregate() {
+public final class QuadraticForms {
+    private QuadraticForms() {
     }
 
     private static void square(Vec w, Mat r) {
@@ -71,21 +71,21 @@ public final class Aggregate {
         return Math.max(q, 0);
     }
 
-    /** The aggregate {@code sqrt(w' R w)}. A tiny negative form (within rounding) is read as zero; a clearly negative one is refused. */
-    @MathFunction(family = "Aggregate", since = "0.1.0", complexity = "O(m^2) time, O(m) memory for m inputs",
+    /** The root {@code sqrt(w' R w)}. A tiny negative form (within rounding) is read as zero; a clearly negative one is refused. */
+    @MathFunction(family = "QuadraticForms", since = "0.1.0", complexity = "O(m^2) time, O(m) memory for m inputs",
             accuracy = "relative 1e-13 against numpy on seeded inputs; exact for one input (the absolute value times the square root of its variance)")
-    public static double aggregate(Vec w, Mat r) {
+    public static double root(Vec w, Mat r) {
         square(w, r);
         return Math.sqrt(form(w, times(w, r), 0));
     }
 
     /**
-     * The Euler allocation of the aggregate to its inputs: {@code w_i (R w)_i / sqrt(w' R w)}. The parts add up to {@link #aggregate} and
-     * each is the derivative of it with respect to scaling input {@code i}. All zeros when the aggregate is zero.
+     * The Euler shares of the root: {@code w_i (R w)_i / sqrt(w' R w)}. The shares add up to {@link #root} and each is the derivative of it
+     * with respect to scaling weight {@code i}. All zeros when the root is zero.
      */
-    @MathFunction(family = "Aggregate", since = "0.1.0", complexity = "O(m^2) time, O(m) memory",
-            accuracy = "the parts sum to the aggregate to 1e-13 relative (tested); checked against numpy")
-    public static double[] contributions(Vec w, Mat r) {
+    @MathFunction(family = "QuadraticForms", since = "0.1.0", complexity = "O(m^2) time, O(m) memory",
+            accuracy = "the shares sum to the root to 1e-13 relative (tested); checked against numpy")
+    public static double[] eulerShares(Vec w, Mat r) {
         square(w, r);
         double[] rw = times(w, r);
         double k = Math.sqrt(form(w, rw, 0));
@@ -99,30 +99,30 @@ public final class Aggregate {
     }
 
     /**
-     * Two-level aggregation. {@code inputs[b]} are the weighted inputs of bucket {@code b}, {@code within[b]} their correlation matrix. Each
-     * bucket gives {@code K_b = sqrt(s' R_b s)}; the buckets then combine through {@code across} (the correlation between buckets, zero or
-     * ignored on the diagonal): {@code total = sqrt(sum_b K_b^2 + sum_{b != c} across[b][c] S_b S_c)}, where {@code S_b} is the sum of the
-     * bucket's inputs, clamped to the interval {@code [-K_b, K_b]} when {@code clamp} is true. A negative argument of the final root (beyond rounding) is refused.
+     * Two-level root. {@code parts[b]} are the weights of group {@code b}, {@code within[b]} their matrix. Each group gives
+     * {@code K_b = sqrt(s' R_b s)}; the groups then combine through {@code across} (the matrix between groups, zero or ignored on the
+     * diagonal): {@code total = sqrt(sum_b K_b^2 + sum_{b != c} across[b][c] S_b S_c)}, where {@code S_b} is the sum of the group's weights,
+     * clamped to the interval {@code [-K_b, K_b]} when {@code clamp} is true. A negative argument of the final root (beyond rounding) is refused.
      */
-    @MathFunction(family = "Aggregate", since = "0.1.0", complexity = "O(sum m_b^2 + B^2) time, O(max m_b + B) memory",
-            accuracy = "relative 1e-13 against numpy on seeded buckets; with one bucket the total equals its own aggregate exactly")
-    public static BucketedAggregate bucketed(Vec[] inputs, Mat[] within, Mat across, boolean clamp) {
-        int b = inputs.length;
+    @MathFunction(family = "QuadraticForms", since = "0.1.0", complexity = "O(sum m_b^2 + B^2) time, O(max m_b + B) memory",
+            accuracy = "relative 1e-13 against numpy on seeded groups; with one group the total equals its own root exactly")
+    public static BucketedRoot bucketedRoot(Vec[] parts, Mat[] within, Mat across, boolean clamp) {
+        int b = parts.length;
         if (b < 1 || within.length != b || across.rows() != b || across.cols() != b) {
-            throw new MathException("need one correlation matrix per bucket and a square matrix across buckets: " + b + " buckets, " + within.length
+            throw new MathException("need one matrix per group and a square matrix across groups: " + b + " groups, " + within.length
                     + " matrices, across " + across.rows() + " x " + across.cols());
         }
         double[] k = new double[b];
         double[] s = new double[b];
         for (int i = 0; i < b; i++) {
-            k[i] = aggregate(inputs[i], within[i]);
-            double sum = Reduce.sum(inputs[i]);
+            k[i] = root(parts[i], within[i]);
+            double sum = Reduce.sum(parts[i]);
             s[i] = clamp ? Math.max(-k[i], Math.min(k[i], sum)) : sum;
         }
         for (int i = 0; i < b; i++) {
             for (int j = 0; j < i; j++) {
                 if (Math.abs(across.get(i, j) - across.get(j, i)) > 1e-12) {
-                    throw new MathException("the matrix across buckets is not symmetric at (" + i + ", " + j + ")");
+                    throw new MathException("the matrix across groups is not symmetric at (" + i + ", " + j + ")");
                 }
             }
         }
@@ -136,26 +136,26 @@ public final class Aggregate {
         }
         double q = Reduce.sum(Vec.of(terms));
         if (q < -1e-12 * mag) {
-            throw new MathException("the aggregate over buckets is the square root of a negative number (" + q + "): repair the matrix across buckets or clamp the bucket sums");
+            throw new MathException("the root over groups is the square root of a negative number (" + q + "): repair the matrix across groups or clamp the group sums");
         }
-        return new BucketedAggregate(Math.sqrt(Math.max(q, 0)), k, s);
+        return new BucketedRoot(Math.sqrt(Math.max(q, 0)), k, s);
     }
 
     /**
-     * The diversification benefit of an aggregate: {@code 1 - aggregate / sum(standalone)}, the fraction of the undiversified total that
-     * the correlations remove. The standalone measures must not be negative and must have a positive sum.
+     * The reduction of a root against its parts: {@code 1 - root / sum(parts)}, the fraction of the plain sum that the matrix removes. The
+     * parts must not be negative and must have a positive sum.
      */
-    @MathFunction(family = "Aggregate", since = "0.1.0", complexity = "O(m) time, O(1) memory", accuracy = "one subtraction and one division, exact to rounding")
-    public static double diversificationBenefit(Vec standalone, double aggregate) {
-        for (int i = 0; i < standalone.length(); i++) {
-            if (!(standalone.get(i) >= 0)) {
-                throw new MathException("a standalone measure must not be negative: " + standalone.get(i) + " at " + i);
+    @MathFunction(family = "QuadraticForms", since = "0.1.0", complexity = "O(m) time, O(1) memory", accuracy = "one subtraction and one division, exact to rounding")
+    public static double rootReduction(Vec parts, double root) {
+        for (int i = 0; i < parts.length(); i++) {
+            if (!(parts.get(i) >= 0)) {
+                throw new MathException("a part must not be negative: " + parts.get(i) + " at " + i);
             }
         }
-        double total = Reduce.sum(standalone);
-        if (!(total > 0) || Double.isNaN(aggregate)) {
-            throw new MathException("the standalone measures must have a positive sum and the aggregate must be a number");
+        double total = Reduce.sum(parts);
+        if (!(total > 0) || Double.isNaN(root)) {
+            throw new MathException("the parts must have a positive sum and the root must be a number");
         }
-        return 1 - aggregate / total;
+        return 1 - root / total;
     }
 }

@@ -4,6 +4,6 @@
  */
 /**
  * Dense linear algebra: the BLAS-level kernels, the LU, QR, Cholesky, pivoted Cholesky, SVD and symmetric eigen decompositions, least squares,
- * and the nearest-correlation repair of an indefinite matrix. It depends only on {@code core}.
+ * the nearest-correlation repair of an indefinite matrix, and the quadratic forms {@code sqrt(w' R w)} with their Euler shares. It depends only on {@code core}.
  */
 package com.ash.drishtiplatform.math.linalg;

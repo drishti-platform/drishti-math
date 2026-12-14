@@ -8,7 +8,7 @@ import com.ash.drishtiplatform.math.core.Mat;
 import com.ash.drishtiplatform.math.core.MathException;
 import com.ash.drishtiplatform.math.core.MathFunction;
 import com.ash.drishtiplatform.math.core.Vec;
-import com.ash.drishtiplatform.math.quant.aggregate.Aggregate;
+import com.ash.drishtiplatform.math.linalg.QuadraticForms;
 import com.ash.drishtiplatform.math.stats.distribution.Distribution;
 import com.ash.drishtiplatform.math.stats.distribution.Distributions;
 
@@ -102,7 +102,7 @@ public final class ParametricVar {
     }
 
     private static double portfolioSigma(Vec exposures, Mat cov) {
-        return Aggregate.aggregate(exposures, cov);
+        return QuadraticForms.root(exposures, cov);
     }
 
     /** The normal value-at-risk of a portfolio of exposures {@code w} with covariance {@code cov} of the risk factors, mean zero: {@code z(c) sqrt(w' cov w)}. */
@@ -122,7 +122,7 @@ public final class ParametricVar {
     public static double[] componentNormalVar(Vec exposures, Mat cov, double c) {
         check(0, 0, c);
         double z = STANDARD_NORMAL.quantile(c);
-        double[] share = Aggregate.contributions(exposures, cov);
+        double[] share = QuadraticForms.eulerShares(exposures, cov);
         for (int i = 0; i < share.length; i++) {
             share[i] *= z;
         }
