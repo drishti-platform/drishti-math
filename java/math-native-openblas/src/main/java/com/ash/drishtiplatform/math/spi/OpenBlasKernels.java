@@ -6,6 +6,7 @@ package com.ash.drishtiplatform.math.spi;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.DoubleBuffer;
 import java.util.Properties;
 import com.ash.drishtiplatform.math.core.DirectView;
 import org.bytedeco.javacpp.DoublePointer;
@@ -85,8 +86,9 @@ final class OpenBlasKernels {
 
     /** The address of the first element of a view: the buffer's base plus its position. */
     static long start(DirectView v) {
-        DoublePointer p = new DoublePointer(v.buffer());
-        return p.address() + p.position() * 8L;
+        DoubleBuffer whole = v.buffer().duplicate();
+        whole.position(0);
+        return new DoublePointer(whole).address() + v.buffer().position() * 8L;
     }
 
     /**

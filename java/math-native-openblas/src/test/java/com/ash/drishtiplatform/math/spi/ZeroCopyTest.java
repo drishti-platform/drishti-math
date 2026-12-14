@@ -41,6 +41,7 @@ class ZeroCopyTest {
         b.position(offset);
         b.put(values);
         b.position(offset);
+        b.limit(offset + values.length);
         return b;
     }
 
@@ -118,7 +119,7 @@ class ZeroCopyTest {
             assertNull(Parity.close("gemv " + rows, y.asVec().toArray(), want.asVec().toArray()));
         }
         Vec p = Vec.of(direct(xd, 0)).strided(2);
-        Vec q = Vec.of(direct(random(34, 20), 3)).strided(2);
+        Vec q = Vec.of(direct(random(34, 12), 3)).strided(2);
         assertEquals(JAVA.dot(p, q), nativeKernels.dot(p, q), 1e-12);
         MutableVec y = MutableVec.of(direct(random(35, 6), 0));
         MutableVec want = MutableVec.of(random(35, 6));

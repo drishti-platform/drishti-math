@@ -37,6 +37,14 @@ public final class MutableMat {
         return new MutableMat(Mat.rowMajor(buffer, rows, cols));
     }
 
+    /** A writable column-major view of a buffer, which must not be read-only. */
+    public static MutableMat colMajor(DoubleBuffer buffer, int rows, int cols) {
+        if (buffer.isReadOnly()) {
+            throw new IllegalArgumentException("the buffer is read-only; use Mat.colMajor for a read-only view");
+        }
+        return new MutableMat(Mat.colMajor(buffer, rows, cols));
+    }
+
     /** Number of rows. */
     public int rows() {
         return m.rows;
