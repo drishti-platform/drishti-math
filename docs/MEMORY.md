@@ -125,6 +125,10 @@ allocator)` copies a view into a new column the caller closes. `math-arrow` is t
 (`arrow-memory-netty` or `arrow-memory-unsafe`) and, on Java 17 and later, passes `--add-opens=java.base/java.nio=ALL-UNNAMED`, as for any Arrow use. The Arrow C
 Data Interface for hand-off between libraries comes with the access slice.
 
+## 7b. Mapped Arrow files
+
+`MappedArrowFile.open(path)` maps an Arrow IPC *file* read-only and reads it in place through the flatbuffer footer: the values, validity, offsets and list buffers of each record batch are read-only little-endian slices of the map, with no allocator and no copy. `ArrowViews.span(file, column, lease)` is one chunk per batch over a float64 column without nulls; `ArrowViews.mat(file, column, batch)` is a row-major `Mat` over a fixed-size list of float64; `ArrowViews.nullsAsNaN(file, column, batch)` is the one copy (NaN for every null). The map is in pieces of at most 2 GB cut between batches, so a file of any size is read, a single batch over 2 GB is refused. Refused in words: compressed bodies, big-endian files, delta dictionaries (or more than one dictionary batch for a field), types outside int64, float64, bool, utf8, date32, timestamp[us, UTC], decimal128, dictionary<int32, utf8> and fixed-size list of float64, and a torn file. `close()` drops the references; Java 21 has no explicit unmap, so the system releases the memory when the last slice is collected.
+
 ## 8. Limits and sizes
 
 | Thing | Limit | Why |
