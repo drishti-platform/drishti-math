@@ -40,15 +40,7 @@ public final class JavaFrameEngine implements FrameEngine {
 
     @Override
     public Frame execute(Plan plan, Map<String, Frame> sources) {
-        Map<String, Map<String, DataType>> schemas = new LinkedHashMap<>();
-        for (String s : plan.sources()) {
-            Frame f = sources.get(s);
-            if (f == null) {
-                throw new MathException("the plan reads the source '" + s + "', which was not given");
-            }
-            schemas.put(s, Schemas.ofFrame(f));
-        }
-        Schemas.infer(plan, schemas); // refuses a plan that cannot work before any data moves
+        plan.check(sources); // refuses a plan that cannot work before any data moves
         return run(plan, sources);
     }
 
