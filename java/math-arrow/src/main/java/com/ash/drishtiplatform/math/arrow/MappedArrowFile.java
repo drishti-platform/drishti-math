@@ -111,6 +111,7 @@ public final class MappedArrowFile implements AutoCloseable {
         }
         ByteBuffer fb = ByteBuffer.allocate(footerLength).order(ByteOrder.LITTLE_ENDIAN);
         ch.read(fb, footerAt);
+        fb.rewind();
         Footer footer = Footer.getRootAsFooter(fb);
         Schema schema = footer.schema();
         if (schema == null) {
@@ -135,7 +136,7 @@ public final class MappedArrowFile implements AutoCloseable {
             readBlock(blocks.get(i), pieceOf(blocks.get(i)), isDict.get(i));
         }
         for (Col c : cols) {
-            if (c.kind == Kind.DICT_UTF8 && !dictionaries.containsKey(c.dictId)) {
+            if (c.kind == Kind.DICT_UTF8 && !batches.isEmpty() && !dictionaries.containsKey(c.dictId)) {
                 throw torn("column " + c.field.name() + " is dictionary-encoded and its dictionary is missing");
             }
         }
@@ -208,15 +209,24 @@ public final class MappedArrowFile implements AutoCloseable {
             Col col;
             int nodes = 1;
             int buffers = 2;
+            if (dict != null) {
+                org.apache.arrow.flatbuf.Int ix = dict.indexType();
+                if (f.typeType() != Type.Utf8) {
+                    throw unsupported(name, "a dictionary of something other than utf8");
+                }
+                if (ix == null || ix.bitWidth() != 32 || !ix.isSigned()) {
+                    throw unsupported(name, "a dictionary with indices other than int32");
+                }
+                cols.add(new Col(new Field(name, "dict_utf8", 0, 0, 0, nullable), Kind.DICT_UTF8, node, buffer, (int) dict.id()));
+                byName.put(name, cols.get(cols.size() - 1));
+                node += 1;
+                buffer += 2;
+                continue;
+            }
             switch (f.typeType()) {
                 case Type.Int -> {
                     org.apache.arrow.flatbuf.Int t = (org.apache.arrow.flatbuf.Int) f.type(new org.apache.arrow.flatbuf.Int());
-                    if (dict != null) {
-                        if (t.bitWidth() != 32 || !t.isSigned()) {
-                            throw unsupported(name, "a dictionary with indices other than int32");
-                        }
-                        col = new Col(new Field(name, "dict_utf8", 0, 0, 0, nullable), Kind.DICT_UTF8, node, buffer, (int) dict.id());
-                    } else if (t.bitWidth() == 64 && t.isSigned()) {
+                    if (t.bitWidth() == 64 && t.isSigned()) {
                         col = new Col(new Field(name, "int64", 0, 0, 0, nullable), Kind.INT64, node, buffer, -1);
                     } else {
                         throw unsupported(name, "an integer of " + t.bitWidth() + " bits" + (t.isSigned() ? "" : " (unsigned)") + ": only int64");
