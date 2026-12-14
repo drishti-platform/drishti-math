@@ -18,9 +18,6 @@ import com.ash.drishtiplatform.math.optim.MinResult;
 import com.ash.drishtiplatform.math.optim.NelderMeadOptions;
 import com.ash.drishtiplatform.math.optim.Optimise;
 import com.ash.drishtiplatform.math.optim.RootResult;
-import com.ash.drishtiplatform.math.quant.risk.TailRule;
-import com.ash.drishtiplatform.math.quant.risk.Var;
-import com.ash.drishtiplatform.math.quant.risk.VarRule;
 import com.ash.drishtiplatform.math.random.Philox4x32;
 import com.ash.drishtiplatform.math.sim.Simulate;
 import com.ash.drishtiplatform.math.special.Special;
@@ -82,7 +79,12 @@ public final class Cookbook {
         // endregion
 
         // region r04
-        out.printf("04 99%% VaR %.0f, 99%% ES %.0f%n", Var.valueAtRisk(pnl, 0.99, VarRule.INTERPOLATED), Var.expectedShortfall(pnl, 0.99, TailRule.FRACTIONAL));
+        int k = (int) Math.ceil(0.01 * pnl.length());
+        double smallest = 0;
+        for (int i : Sorting.topK(pnl, k, false)) {
+            smallest += pnl.get(i);
+        }
+        out.printf("04 1%% quantile %.0f (R7), mean of the %d smallest %.0f%n", Quantiles.quantile(pnl, 0.01, QuantileRule.R7), k, smallest / k);
         // endregion
 
         // region r05

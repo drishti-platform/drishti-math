@@ -15,7 +15,7 @@ prints; the module's tests compare the page with the code. `out` is the page's o
 java/mvnw -f java/pom.xml -pl math-examples -am test
 ```
 
-The maths, algorithms, accuracy and cost of every function used here are in [the quant guide, part 2](../guide/QUANT-2.md); the signatures are in the
+The maths, algorithms, accuracy and cost of every function used here are in [the applied maths guide](../guide/APPLIED.md); the signatures are in the
 [reference](../reference/README.md). Everything takes numbers: the nodes of a curve are values you supply, and nothing here builds a curve from instruments.
 
 ## 1. A curve through seven nodes
@@ -204,10 +204,10 @@ Mat rate = Simulate.meanRevertingPaths(Simulate.standardNormals(new Philox4x32(6
 out.printf("mean-reverting level after 1 year: %.4f (closed form %.4f)%n", mean(rate, 3), 0.03 + (0.02 - 0.03) * Math.exp(-1.5));
 ```
 
-## 9. Resampling: how sure is the value-at-risk?
+## 9. Resampling: how sure is a tail quantile?
 
-Resample a 500-day history 200 times, take the 99 percent value-at-risk of each resample, and look at the spread. The standard error (about 10 percent of the
-estimate) is the honest width of a value-at-risk taken from 500 days; the resample mean (2422) differs from the history's own figure (2316) by less than half of it.
+Resample a 500-day history 200 times, take the 1 percent quantile of each resample (as a loss), and look at the spread. The standard error (about 10 percent of the
+estimate) is the honest width of a tail quantile taken from 500 days; the resample mean (2335) differs from the history's own figure (2259) by less than half of it.
 
 <!-- include: CurvesAndDraws#resample -->
 ```java
@@ -218,17 +218,17 @@ for (int i = 0; i < pnl.length; i++) {
 }
 Vec history = Vec.of(pnl);
 Philox4x32 resampler = new Philox4x32(21, 2);
-double[] vars = new double[200];
-for (int b = 0; b < vars.length; b++) {
-    vars[b] = Var.valueAtRisk(Vec.of(Simulate.resample(history, resampler, pnl.length, 1)), 0.99, VarRule.INTERPOLATED);
+double[] quantiles = new double[200];
+for (int b = 0; b < quantiles.length; b++) {
+    quantiles[b] = -Quantiles.quantile(Vec.of(Simulate.resample(history, resampler, pnl.length, 1)), 0.01, QuantileRule.R7);
 }
-double m = mean(Mat.rowMajor(vars, vars.length, 1), 0);
+double m = mean(Mat.rowMajor(quantiles, quantiles.length, 1), 0);
 double s = 0;
-for (double v : vars) {
+for (double v : quantiles) {
     s += (v - m) * (v - m);
 }
-out.printf("99%% VaR of the history %.0f; over 200 resamples mean %.0f, standard error %.0f%n", Var.valueAtRisk(history, 0.99, VarRule.INTERPOLATED), m,
-        Math.sqrt(s / (vars.length - 1)));
+out.printf("1%% quantile of the history %.0f; over 200 resamples mean %.0f, standard error %.0f%n", -Quantiles.quantile(history, 0.01, QuantileRule.R7), m,
+        Math.sqrt(s / (quantiles.length - 1)));
 ```
 
 ## The whole output
@@ -250,5 +250,5 @@ linear program: OPTIMAL at (3.0, 1.0), objective -11.0 after 2 pivots
 two factors: sample variance of x0 3.984 (matrix 4, factors keep 3.954), covariance of x0 and x1 2.375 (matrix 2.4)
 E[S(1)] = 105.1271: Sobol with the bridge 105.1053 (error 0.0218), pseudo-random 105.0205 (error 0.1066)
 mean-reverting level after 1 year: 0.0278 (closed form 0.0278)
-99% VaR of the history 2316; over 200 resamples mean 2422, standard error 253
+1% quantile of the history 2259; over 200 resamples mean 2335, standard error 214
 ```

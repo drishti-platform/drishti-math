@@ -15,7 +15,7 @@ deviation about 20,000). To pick a function for a job that is not here, see [cho
 [pitfalls and memory](guide/PITFALLS.md). `out` is the page's output writer.
 
 Imports follow the package layout of the code: `core`, `memory`, `linalg`, `stats.descriptive`, `stats.regression`,
-`stats.series`, `stats.sketch`, `stats.robust`, `stats.multivariate`, `stats.distribution`, `special`, `interp`, `optim`, `random`, `sim`, `quant.risk`.
+`stats.series`, `stats.sketch`, `stats.robust`, `stats.multivariate`, `stats.distribution`, `special`, `interp`, `optim`, `random`, `sim`.
 
 ## 1. Add a very long column accurately
 
@@ -54,13 +54,18 @@ out.printf("03 median %.0f, 5%% quantile %.0f (R7), %.0f (R1)%n", Quantiles.medi
         Quantiles.quantile(pnl, 0.05, QuantileRule.R1));
 ```
 
-## 4. Value-at-risk and expected shortfall of a scenario vector
+## 4. A tail quantile and the mean of the smallest values
 
-`VarRule` fixes how the loss quantile is picked and `TailRule` how the tail average treats a fractional tail count; the numbers in the output are for 1000 scenarios, so the 99% tail holds exactly 10. [Tutorial 7](tutorials/07-var-by-hand.md) works through the rules. Line 04.
+`Quantiles.quantile` with a rule gives the 1% point of a sample; the mean of the `k = ceil(0.01 n)` smallest values (`Sorting.topK`) is the tail average. The numbers in the output are for 1000 values, so `k` is exactly 10. Finance measures built on these are Drishti Quant's (drishti-risk `docs/quant/README.md`). Line 04.
 
 <!-- include: Cookbook#r04 -->
 ```java
-out.printf("04 99%% VaR %.0f, 99%% ES %.0f%n", Var.valueAtRisk(pnl, 0.99, VarRule.INTERPOLATED), Var.expectedShortfall(pnl, 0.99, TailRule.FRACTIONAL));
+int k = (int) Math.ceil(0.01 * pnl.length());
+double smallest = 0;
+for (int i : Sorting.topK(pnl, k, false)) {
+    smallest += pnl.get(i);
+}
+out.printf("04 1%% quantile %.0f (R7), mean of the %d smallest %.0f%n", Quantiles.quantile(pnl, 0.01, QuantileRule.R7), k, smallest / k);
 ```
 
 ## 5. Rolling volatility
@@ -272,7 +277,7 @@ out.printf("20 skewness %.3f (population %.3f), excess kurtosis %.3f%n", Moments
 01 plain loop 1000199999.9477, Reduce.sum 1000199999.9000, exact 1000199999.9000
 02 three worst scenarios: 400 (-57046), 206 (-53810), 33 (-53656)
 03 median 2161, 5% quantile -29711 (R7), -29736 (R1)
-04 99% VaR 47172, 99% ES 50501
+04 1% quantile -45351 (R7), mean of the 10 smallest -50501
 05 981 windows of 20 from 1000 values; standard deviation of the first 18340, of the last 18354
 06 EWMA(0.94) volatility after 1000 values: 19858 (plain standard deviation 19781)
 07 correlations 0.550 -0.402 -0.073; Cholesky first column 1.000 0.550 -0.402

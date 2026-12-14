@@ -17,13 +17,13 @@ import com.ash.drishtiplatform.math.interp.Extrapolation;
 import com.ash.drishtiplatform.math.interp.Interpolate;
 import com.ash.drishtiplatform.math.interp.InterpolationKind;
 import com.ash.drishtiplatform.math.interp.Surface;
-import com.ash.drishtiplatform.math.quant.risk.Var;
-import com.ash.drishtiplatform.math.quant.risk.VarRule;
 import com.ash.drishtiplatform.math.sim.PathOrder;
 import com.ash.drishtiplatform.math.random.Philox4x32;
 import com.ash.drishtiplatform.math.sim.Simulate;
 import com.ash.drishtiplatform.math.random.Sobol;
 import com.ash.drishtiplatform.math.special.Special;
+import com.ash.drishtiplatform.math.stats.descriptive.QuantileRule;
+import com.ash.drishtiplatform.math.stats.descriptive.Quantiles;
 import java.io.PrintWriter;
 import java.io.StringWriter;
 
@@ -180,17 +180,17 @@ public final class CurvesAndDraws {
         }
         Vec history = Vec.of(pnl);
         Philox4x32 resampler = new Philox4x32(21, 2);
-        double[] vars = new double[200];
-        for (int b = 0; b < vars.length; b++) {
-            vars[b] = Var.valueAtRisk(Vec.of(Simulate.resample(history, resampler, pnl.length, 1)), 0.99, VarRule.INTERPOLATED);
+        double[] quantiles = new double[200];
+        for (int b = 0; b < quantiles.length; b++) {
+            quantiles[b] = -Quantiles.quantile(Vec.of(Simulate.resample(history, resampler, pnl.length, 1)), 0.01, QuantileRule.R7);
         }
-        double m = mean(Mat.rowMajor(vars, vars.length, 1), 0);
+        double m = mean(Mat.rowMajor(quantiles, quantiles.length, 1), 0);
         double s = 0;
-        for (double v : vars) {
+        for (double v : quantiles) {
             s += (v - m) * (v - m);
         }
-        out.printf("99%% VaR of the history %.0f; over 200 resamples mean %.0f, standard error %.0f%n", Var.valueAtRisk(history, 0.99, VarRule.INTERPOLATED), m,
-                Math.sqrt(s / (vars.length - 1)));
+        out.printf("1%% quantile of the history %.0f; over 200 resamples mean %.0f, standard error %.0f%n", -Quantiles.quantile(history, 0.01, QuantileRule.R7), m,
+                Math.sqrt(s / (quantiles.length - 1)));
         // endregion
         out.flush();
         return page.toString();

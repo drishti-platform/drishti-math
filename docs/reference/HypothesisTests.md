@@ -84,7 +84,7 @@ Jarque-Bera test of normality: n / 6 (S^2 + K^2 / 4) with the moment skewness S 
 
 ## `TestResult kupiecProportionOfFailures(int trials, int exceptions, double p)`
 
-Kupiec's proportion-of-failures test: the likelihood ratio of `exceptions` in `trials` against the expected rate `p` (for a VaR at 99 percent, 0.01); chi-squared with one degree of freedom.
+Kupiec's proportion-of-failures test: the likelihood ratio of `exceptions` in `trials` against the expected rate `p` (for an exceedance rate of 1 percent, 0.01); chi-squared with one degree of freedom.
 
 - since: 0.1.0
 - complexity: O(1) time and memory

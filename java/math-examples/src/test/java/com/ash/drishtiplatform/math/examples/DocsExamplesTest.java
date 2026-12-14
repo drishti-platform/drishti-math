@@ -101,17 +101,10 @@ class DocsExamplesTest {
 
     @Test
     void tutorialSevenProducesTheFiguresItShows() {
-        String out = VarByHand.run();
-        assertTrue(out.contains("90%: tail of 2.0 scenarios, VaR 9.0, ES 9.50"), out);
-        assertTrue(out.contains("87.5%: tail of 2.5 scenarios, VaR kth-worst 8.0, interpolated 8.5, ES worst-k 9.0000, fractional 9.2000"), out);
-        assertTrue(out.contains("509 scenarios: tail 5.09, 99% VaR 160507 (kth-worst 153487), 99% ES 183585"), out);
-        assertTrue(out.contains("component VaR 102690 62670 5601 -19920 9466, sum 160507"), out);
-        assertTrue(out.contains("component ES  97409 62750 28063 -23711 19074, sum 183585"), out);
-        assertTrue(out.contains("the hedge (position 3) changes the VaR by -16161"), out);
-        assertTrue(out.contains("age-weighted (decay 0.99) VaR 209637, ES 211510"), out);
-        assertTrue(out.contains("normal VaR 151930, ES 174198; Student t(5) VaR 170337, ES 225692"), out);
-        assertTrue(out.contains("11 exceptions in 250 days (expected 2.5): zone RED, Kupiec LR 15.891 (p 0.0001)"), out);
-        assertTrue(out.contains("aggregate 185.041, benefit 22.9%, shares 82.144 66.580 36.316"), out);
+        String out = QuadraticFormsByHand.run();
+        assertTrue(out.contains("root 185.041 (by hand 185.041), the parts add to 240, the reduction is 22.9%"), out);
+        assertTrue(out.contains("shares 82.144 66.580 36.316, their sum 185.041"), out);
+        assertTrue(out.contains("two levels: total 183.367 from group roots 156.205 and 60.000"), out);
     }
 
     @Test
@@ -126,7 +119,7 @@ class DocsExamplesTest {
         assertTrue(out.contains("weights 0.2222 0.2222 0.5556, return 0.0500, variance 0.008370"), out);
         assertTrue(out.contains("linear program: OPTIMAL at (3.0, 1.0), objective -11.0"), out);
         assertTrue(out.contains("mean-reverting level after 1 year: 0.0278 (closed form 0.0278)"), out);
-        assertTrue(out.contains("99% VaR of the history 2316; over 200 resamples mean 2422, standard error 253"), out);
+        assertTrue(out.contains("1% quantile of the history 2259; over 200 resamples mean 2335, standard error 214"), out);
     }
 
     @Test
@@ -212,7 +205,7 @@ class DocsExamplesTest {
         assertEquals(20, out.strip().split("\n").length, out);
         assertTrue(out.contains("01 plain loop 1000199999.9477, Reduce.sum 1000199999.9000, exact 1000199999.9000"), out);
         assertTrue(out.contains("02 three worst scenarios: 400 (-57046), 206 (-53810), 33 (-53656)"), out);
-        assertTrue(out.contains("04 99% VaR 47172, 99% ES 50501"), out);
+        assertTrue(out.contains("04 1% quantile -45351 (R7), mean of the 10 smallest -50501"), out);
         assertTrue(out.contains("12 the value falls to 600 after 10.216512 years (closed form 10.216512), converged true"), out);
         assertTrue(out.contains("14 distinct ids (HyperLogLog, precision 14): 49976 of 50000"), out);
     }
@@ -284,8 +277,8 @@ class DocsExamplesTest {
         if (cls.equals("FramesToMaths")) {
             return FramesToMaths.run();
         }
-        if (cls.equals("VarByHand")) {
-            return VarByHand.run();
+        if (cls.equals("QuadraticFormsByHand")) {
+            return QuadraticFormsByHand.run();
         }
         if (cls.equals("TallRegression")) {
             return TallRegression.run();

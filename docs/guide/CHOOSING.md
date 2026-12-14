@@ -60,7 +60,7 @@ chunk and so works on data larger than the heap and larger than 2 GiB. The signa
 | Compare a mean with a value, or two means | `HypothesisTests.tTest`, `welchTTest` | `Ranks`-based tests are not in 0.1.0 |
 | Is the sample normal, or from a given distribution | `jarqueBera`, `kolmogorovSmirnov` | `kolmogorovSmirnovTwoSample` to compare two samples |
 | Counts against expected counts | `chiSquaredGoodnessOfFit` | expected counts below 5 need an exact test (not in 0.1.0) |
-| Is a VaR model backtesting well | `Backtest.run` (count, zone, Kupiec, Christoffersen) | the pieces separately when you need only one |
+| Is a rate of exceedances the expected one, and are they independent | `HypothesisTests.kupiecProportionOfFailures`, `christoffersenIndependence` | the regulatory traffic light is Drishti Quant's (drishti-risk `docs/quant/README.md`) |
 
 ## 5. Regression, time series and robustness
 
@@ -76,15 +76,11 @@ chunk and so works on data larger than the heap and larger than 2 GiB. The signa
 | Persistence, an autoregression | `Series.autocorrelation`, `partialAutocorrelation`, `autoregression` | |
 | Time-varying volatility | `Series.ewmaVariance` (one parameter, fixed) | `Garch.fit` (estimates the parameters; needs at least 50 returns, and the parameters are only as accurate as the estimator allows, about 0.01 for 2000 returns) |
 
-## 6. Quant maths
+## 6. Applied maths
 
 | I want | Use | Instead use / note |
 |---|---|---|
-| VaR and ES from scenario P&L | `Var.valueAtRisk`, `expectedShortfall` | `weighted...` for age or probability weights; `volatilityScaled` before either for filtered history |
-| Where the VaR comes from | `Var.componentVar`, `componentExpectedShortfall`, `incrementalVar` | components add up to the total only for the historical scenarios of that exact set |
-| A VaR from a mean and a standard deviation | `ParametricVar.normalVar`, `studentTVar`, `cornishFisherVar` | historical when the portfolio is not close to linear |
-| A portfolio VaR from exposures and a covariance | `ParametricVar.normalPortfolioVar` | `Aggregate.aggregate` when the inputs are already VaR numbers by bucket and you have a correlation matrix |
-| Combine VaR numbers across buckets | `Aggregate.aggregate`, `bucketed` | simple sum for a conservative figure; the benefit is `diversificationBenefit` |
+| The root of a quadratic form, its shares, a two-level root | `QuadraticForms.root`, `eulerShares`, `bucketedRoot` | `rootReduction` for the fraction the correlations remove; finance measures are Drishti Quant's (drishti-risk `docs/quant/README.md`) |
 | Values between nodes | `Interpolate.curve` | `MONOTONE_CUBIC` to avoid overshoot, `NOT_A_KNOT_CUBIC` for smoothness, `LINEAR` for what the market convention says |
 | A surface | `Interpolate.surface` | bilinear for robustness, bicubic for smoothness |
 | Solve for a level, minimise | `Optimise.findRoot`, `minimiseScalar` | `nelderMead` (no gradient), `lbfgs` (gradient), `levenbergMarquardt` (residuals), `linearProgram`, `quadraticProgram` |

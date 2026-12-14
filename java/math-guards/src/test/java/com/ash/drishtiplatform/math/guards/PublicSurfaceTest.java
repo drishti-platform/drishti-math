@@ -18,10 +18,7 @@ import com.ash.drishtiplatform.math.fft.Fft;
 import com.ash.drishtiplatform.math.linalg.sparse.Sparse;
 import com.ash.drishtiplatform.math.linalg.QuadraticForms;
 import com.ash.drishtiplatform.math.optim.Optimise;
-import com.ash.drishtiplatform.math.quant.backtest.Backtest;
 import com.ash.drishtiplatform.math.interp.Interpolate;
-import com.ash.drishtiplatform.math.quant.risk.ParametricVar;
-import com.ash.drishtiplatform.math.quant.risk.Var;
 import com.ash.drishtiplatform.math.random.Philox4x32;
 import com.ash.drishtiplatform.math.sim.Simulate;
 import com.ash.drishtiplatform.math.stats.descriptive.Covariance;
@@ -53,7 +50,7 @@ import org.junit.jupiter.api.Test;
 class PublicSurfaceTest {
     private static final Class<?>[] FAMILIES = {Reduce.class, Sorting.class, Blas.class, Decompose.class, SpanReduce.class, ParallelReduce.class, Elementwise.class, Fft.class, Sparse.class,
         Moments.class, Quantiles.class, Covariance.class, Ranks.class, Sketches.class, Special.class, Distributions.class, HypothesisTests.class, Draws.class,
-        Philox4x32.class, Regression.class, Pca.class, Robust.class, Series.class, Garch.class, Var.class, ParametricVar.class, QuadraticForms.class, Backtest.class, Interpolate.class, Optimise.class, Simulate.class};
+        Philox4x32.class, Regression.class, Pca.class, Robust.class, Series.class, Garch.class, QuadraticForms.class, Interpolate.class, Optimise.class, Simulate.class};
 
     /** Kernels of {@code Special} that are public only because {@code stats.distribution} uses them across the package split; not API. */
     private static final Set<String> SHARED_KERNELS = Set.of("stirlerr", "bd0", "dpoisRaw", "regularizedBetaUpper", "gammaPdf", "betaPdf", "solve");
@@ -133,5 +130,52 @@ class PublicSurfaceTest {
             }
         }
         assertTrue(bad.isEmpty(), "excluded words in public names: " + bad);
+    }
+
+    /** Finance meaning is Drishti Quant's (drishti-risk, risk-quant): none of these words may be a token of a public name or of a package line. */
+    private static final Set<String> FINANCE_TOKENS_EXACT = Set.of("Var", "VAR", "VaR", "ES", "Es");
+
+    private static final Set<String> FINANCE_TOKENS_ANY_CASE = Set.of("shortfall", "backtest", "backtests", "quant", "risk", "exposure", "basel",
+        "trafficlight", "pfe", "frtb", "simm", "saccr", "diversification");
+
+    /**
+     * Every public declaration head (the text before the parenthesis) and every package line of the main sources is split into tokens at
+     * non-alphanumerics and at camelCase and ACRONYM boundaries ({@code componentEs} gives {@code component}, {@code Es}); a token of the
+     * banned lists is a failure, and so is the substring {@code VaR} (as in {@code VaRRule}). Lower-case {@code var} stays allowed:
+     * {@code frame.Expr.var} is the variance, as in Polars. This is a rule, not an exemption; Kupiec and Christoffersen stay (they are tests).
+     */
+    @Test
+    void noFinanceTokenInAPublicNameOrPackage() throws Exception {
+        List<String> bad = new ArrayList<>();
+        for (Path f : Sources.files(".java")) {
+            String rel = Sources.root().relativize(f).toString().replace('\\', '/');
+            if (!rel.contains("/src/main/")) {
+                continue;
+            }
+            for (String line : Files.readAllLines(f)) {
+                String t = line.trim();
+                String head;
+                if (t.startsWith("package ")) {
+                    head = t;
+                } else if (t.startsWith("public ")) {
+                    int paren = t.indexOf('(');
+                    head = paren > 0 ? t.substring(0, paren) : t;
+                } else {
+                    continue;
+                }
+                if (head.contains("VaR")) {
+                    bad.add(rel + ": " + t);
+                    continue;
+                }
+                for (String raw : head.split("[^A-Za-z0-9]+")) {
+                    for (String tok : raw.split("(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])")) {
+                        if (FINANCE_TOKENS_EXACT.contains(tok) || FINANCE_TOKENS_ANY_CASE.contains(tok.toLowerCase(Locale.ROOT))) {
+                            bad.add(rel + ": " + t);
+                        }
+                    }
+                }
+            }
+        }
+        assertTrue(bad.isEmpty(), "finance tokens in public names: " + bad);
     }
 }

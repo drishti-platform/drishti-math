@@ -72,21 +72,13 @@ values or rows, **p** the number of columns, **k** the number of parameters. "He
 | **Accuracy** | least squares through QR, not the normal equations, so the condition number enters once, not squared; checked against numpy and scipy; GARCH parameters are only as good as the estimator (the likelihood is flat along a ridge) |
 | **Pitfalls** | collinear regressors give huge standard errors, not an error: look at the condition number or use ridge; R squared of a fit without an intercept is not comparable with one that has it; the rolling and autoregression functions require finite values; a rolling window is not aligned to a date, it starts at its first value |
 
-## Quant maths: risk ([QUANT](QUANT.md), [Tutorial 7](../tutorials/07-var-by-hand.md))
-
-| | |
-|---|---|
-| **Memory** | one sort of the scenario vector (8n bytes); component measures need the `n x m` position matrix and a sort of the total; `Aggregate` is O(m^2) in the number of inputs |
-| **Accuracy** | historical measures are order statistics, exact for the scenarios given, so the *uncertainty* is statistical, not numerical: with 500 scenarios the 99% VaR rests on the five worst; the components add up to the total only up to the interpolation rule of the tail |
-| **Pitfalls** | sign convention: P&L in, a loss reported as a positive number; `VarRule` and `TailRule` change the result when the tail count is not an integer; a backtest must compare each day's P&L with the VaR that was forecast *before* that day; `Aggregate` refuses a correlation matrix that is not positive semi-definite instead of returning a negative variance (repair it first); the library takes scenario numbers, it never prices |
-
-## Quant maths: interpolation, optimisation, simulation ([QUANT-2](QUANT-2.md), [Tutorial 8](../tutorials/08-curves-and-draws.md))
+## Applied maths: interpolation, optimisation, simulation, quadratic forms ([APPLIED](APPLIED.md), [Tutorial 7](../tutorials/07-quadratic-forms.md), [Tutorial 8](../tutorials/08-curves-and-draws.md))
 
 | | |
 |---|---|
 | **Memory** | curves and surfaces: O(n) and O(nx ny) to build and O(log n) per evaluation; Levenberg-Marquardt keeps `count x n`; paths are `paths x steps` doubles, so 1,000,000 paths of 252 steps is 2 GB: generate and reduce in blocks |
 | **Accuracy** | splines reproduce their nodes exactly and a cubic to rounding; monotone cubic never overshoots; the optimisers stop on tolerances you give and return `converged`: **read it**; GBM and mean-reverting paths use the exact transition, not an Euler step, so the step size does not bias the result |
-| **Pitfalls** | extrapolation is a decision (`FLAT`, `LINEAR` or an error); a not-a-knot spline rings near a jump: use monotone cubic; Nelder-Mead on more than 10 or so parameters is slow and local; a root needs a sign change; a quadratic program whose matrix is not positive definite on the null space of the active constraints fails in words |
+| **Pitfalls** | `QuadraticForms.root` refuses a matrix that is not positive semi-definite instead of returning a negative variance (repair it with `nearestCorrelation` first); extrapolation is a decision (`FLAT`, `LINEAR` or an error); a not-a-knot spline rings near a jump: use monotone cubic; Nelder-Mead on more than 10 or so parameters is slow and local; a root needs a sign change; a quadratic program whose matrix is not positive definite on the null space of the active constraints fails in words |
 
 ## Frames ([FRAMES](FRAMES.md), [FRAME-CONTRACT](../FRAME-CONTRACT.md), [Tutorial 9](../tutorials/09-frames-to-maths.md))
 

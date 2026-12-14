@@ -1,7 +1,7 @@
 ---
 # Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. Drishti Math. Proprietary: see LICENSE.
 product: Drishti Math
-summary: One home for the maths, statistics and quant maths of Drishti, on views over host-owned buffers, with pure-Java kernels and optional natives.
+summary: One home for the maths and statistics of Drishti, on views over host-owned buffers, with pure-Java kernels and optional natives.
 language: Java 21
 status: 0.1.0, released as a preview (tag v0.1.0)
 licence: proprietary (LICENSE)
@@ -11,7 +11,7 @@ author: Ashutosh Sinha
 <!-- Copyright (c) 2026 Ashutosh Sinha. Proprietary: see LICENSE. -->
 # Drishti Math
 
-Drishti Math is a standalone Drishti product: the maths, statistics and quant maths of Drishti in one place, working on **views over
+Drishti Math is a standalone Drishti product: the maths and statistics of Drishti in one place, working on **views over
 buffers the host owns** (heap arrays, direct and memory-mapped buffers), with pure-Java kernels that always work and, as designed, native libraries
 behind the same functions (not built). It takes numbers and returns numbers; it never takes a trade, an instrument or a payoff, and it has no Drishti
 dependency. It is not published to any registry: consumers build it from source.
@@ -27,7 +27,7 @@ dependency. It is not published to any registry: consumers build it from source.
 | BLAS | axpy, scal, gemv, ger, gemm (tiled; each cell equals the dot product bit for bit) |
 | Decompositions | Cholesky, LU with partial pivoting, solve |
 | Memory | `Span` (chunks addressed by `long`), `MappedFile`, `Workspace` (cap, pooled off-heap slabs, spill), `Lease`, chunked reductions `SpanReduce`; `math-arrow` views over Arrow float64 columns |
-| Quant maths | historical, weighted and filtered value-at-risk and expected shortfall, components, normal / Student / Cornish-Fisher forms, backtests with the traffic light, correlation aggregation; interpolation of curves and surfaces on supplied nodes (linear, log-linear, natural and not-a-knot splines, monotone PCHIP, bilinear, bicubic); optimisation (Brent, Nelder-Mead, L-BFGS, Levenberg-Marquardt, linear and quadratic programs); simulation (factor draws, resampling, Brownian bridge, exact GBM and mean-reverting paths) |
+| Applied maths | interpolation of curves and surfaces on supplied nodes (linear, log-linear, natural and not-a-knot splines, monotone PCHIP, bilinear, bicubic); optimisation (Brent, Nelder-Mead, L-BFGS, Levenberg-Marquardt, linear and quadratic programs); simulation (factor draws, resampling, Brownian bridge, exact GBM and mean-reverting paths); quadratic forms (`QuadraticForms`: the root `sqrt(w' R w)`, Euler shares, the two-level form) |
 | Frames | `math-frame`: `Frame`, `Column` (float64 as a `Vec` view), `Expr`, a lazy plan (`LazyFrame`) that checks every step and writes as canonical JSON, and the Java frame engine (select, filter, with-columns, group-by, inner and left joins, as-of join, sort, concat, pivot, unpivot, rolling and cumulative windows); the parity fixture every frame engine must meet |
 | Native | `math-native-openblas`: BLAS and LAPACK through the bundled OpenBLAS behind guards, a canary and a live switch to Java; the Java kernels always serve when it cannot ([NATIVE.md](docs/NATIVE.md)) |
 | Health | `DrishtiMath.health()`: UP, DEGRADED or DOWN with reasons in words |
@@ -46,6 +46,8 @@ dependency. It is not published to any registry: consumers build it from source.
 | `tools/math.py` | the one command (standard library only) |
 | `tools/math_tables.py` | writes the reference tables of the tests (needs mpmath and SciPy; run by hand, committed outputs) |
 
+Finance measures (value-at-risk, expected shortfall, backtests, SIMM, FRTB, exposure) are Drishti Quant's, in drishti-risk `risk-quant` (`docs/quant/README.md`).
+
 ## Packages
 
 All under `com.ash.drishtiplatform.math`. Each package has a `package-info.java`; `ImportRulesTest` keeps the layers and forbids cycles.
@@ -55,10 +57,9 @@ All under `com.ash.drishtiplatform.math`. Each package has a `package-info.java`
 | `core` | `Vec`, `Mat`, the mutable forms, reductions, sorting, `MathException`, `MathFunction`; depends on nothing |
 | `spi` | `MathProvider`, `LinearAlgebraProvider`, `LinearAlgebra` and its factor records, `NativeInfo`, `JavaProvider`, `MathHealth`, `DrishtiMath` (the provider seam, the native registry, the mode switch and health); depends on `core`; the OpenBLAS provider of `math-native-openblas` lives here too |
 | `memory` | spans, leases, mapped files, workspace; depends on `core`, `spi` |
-| `linalg`, `linalg.sparse`, `fft`, `special` | decompositions, BLAS, nearest correlation; sparse and conjugate gradient; FFT; special functions |
+| `linalg`, `linalg.sparse`, `fft`, `special` | decompositions, BLAS, nearest correlation, `QuadraticForms`; sparse and conjugate gradient; FFT; special functions |
 | `stats.descriptive`, `.distribution`, `.test`, `.regression`, `.multivariate`, `.robust`, `.series`, `.sketch` | statistics by job |
 | `interp`, `optim`, `random`, `sim` | interpolation, optimisation, random streams and generators, simulation |
-| `quant.risk`, `.backtest`, `.aggregate` | value at risk and expected shortfall, backtests, aggregation |
 | `frame`, `frame.model` (`math-frame`), `arrow` (`math-arrow`) | frames and the lazy plan; Arrow views |
 
 ## Build and test
@@ -79,8 +80,7 @@ Tests use fixed seeds and small sizes.
 - [The Frame contract](docs/FRAME-CONTRACT.md) and [Frames guide](docs/guide/FRAMES.md)
 - [Parallel chunk execution, the SIMD module and benchmarks](docs/guide/PARALLEL.md); [benchmark layout](docs/BENCHMARK.md)
 - [Statistics, part 3](docs/guide/STATISTICS-3.md): regression, principal components, robust statistics, time series, GARCH
-- [Quant maths, part 1](docs/guide/QUANT.md): value-at-risk and expected shortfall (historical, weighted, filtered, components), normal / Student / Cornish-Fisher forms, backtests, correlation aggregation
-- [Quant maths, part 2](docs/guide/QUANT-2.md): interpolation and surfaces, optimisation, simulation
+- [Applied maths](docs/guide/APPLIED.md): interpolation and surfaces, optimisation, simulation, quadratic forms
 - [The Python runtime](docs/PYTHON-RUNTIME.md): design note and contract for pack-declared Python functions (design only)
 - [Remote Python workers over Arrow Flight](docs/PYTHON-FLIGHT.md): design only, with the file contract and sizing
 - [Memory](docs/MEMORY.md): spans, mapped files, workspace, leases, the Arrow adapter
@@ -90,7 +90,7 @@ Tests use fixed seeds and small sizes.
 - [Tutorial 4: quantiles, descriptive statistics, covariance and sketches](docs/tutorials/04-quantiles-and-sketches.md)
 - [Tutorial 5: special functions, distributions, random streams, Sobol points, correlated draws and tests](docs/tutorials/05-distributions-and-draws.md)
 - [Tutorial 6: regression on tall data, robust fits, principal components and time series](docs/tutorials/06-tall-regression.md)
-- [Tutorial 7: value-at-risk by hand and by the library](docs/tutorials/07-var-by-hand.md)
+- [Tutorial 7: quadratic forms by hand and by the library](docs/tutorials/07-quadratic-forms.md)
 - [Tutorial 8: curves, surfaces, fits, programs and draws](docs/tutorials/08-curves-and-draws.md)
 - [Tutorial 9: a frame prepares the data, the maths reads it](docs/tutorials/09-frames-to-maths.md)
 - [Tutorial 10: Arrow columns in, Arrow columns out](docs/tutorials/10-arrow-in-and-out.md)

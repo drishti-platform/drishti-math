@@ -378,7 +378,7 @@ public final class HypothesisTests {
 
     /**
      * Kupiec's proportion-of-failures test: the likelihood ratio of {@code exceptions} in {@code trials} against the expected rate {@code p}
-     * (for a VaR at 99 percent, 0.01); chi-squared with one degree of freedom.
+     * (for an exceedance rate of 1 percent, 0.01); chi-squared with one degree of freedom.
      */
     @MathFunction(family = "HypothesisTests", since = "0.1.0", complexity = "O(1) time and memory",
             accuracy = "statistic to 1e-13 against the closed form; p-value relative 1e-12")

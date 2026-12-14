@@ -126,7 +126,7 @@ out.printf("exceptions by weekday: chi-squared %.3f on %.0f degrees, p %.4f%n", 
 Kupiec's test counts exceptions only: 15 in 500 days at a 5% level (25 expected) rejects at p = 0.027, being *too few*. The Christoffersen independence test asks
 a different question: given that today was an exception, is tomorrow more likely to be one? Our series has five bursts of three consecutive days, and the
 likelihood ratio is 59.9, p = 1e-14: a clear rejection of independence. The conditional coverage test combines both (LR 64.8). A backtest that
-passes the count and fails independence is the typical sign of a model that reacts too slowly to a change in volatility (see the [backtest section of Quant maths part 1](../guide/QUANT.md)).
+passes the count and fails independence is the typical sign of a model that reacts too slowly to a change in volatility (the traffic-light backtest is Drishti Quant's: drishti-risk `docs/quant/README.md`).
 The input is a vector of 0 and 1; the first exception has no predecessor, so it contributes to no transition.
 
 <!-- include: RanksAndTests#clusters -->
@@ -144,8 +144,7 @@ out.printf("; independence LR %.2f (p %.1e); conditional coverage LR %.2f (p %.1
 ## Choosing a test, in one paragraph
 
 Means: `tTest` for one sample, `welchTTest` for two. Shape: `jarqueBera` for normality of residuals, Kolmogorov-Smirnov against a fixed reference or between two
-samples. Counts: `chiSquaredGoodnessOfFit`. Backtests: Kupiec for the count, Christoffersen for the clustering, the traffic light of `Backtest` for the
-regulatory zone. Always report the statistic, the sample size and the p value together.
+samples. Counts: `chiSquaredGoodnessOfFit`. Backtests: Kupiec for the count, Christoffersen for the clustering; the regulatory traffic light is Drishti Quant's (drishti-risk `risk-quant`). Always report the statistic, the sample size and the p value together.
 
 ## The whole output
 

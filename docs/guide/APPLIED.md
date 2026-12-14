@@ -1,17 +1,17 @@
 ---
 # Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. Drishti Math. Proprietary: see LICENSE.
-title: "Quant maths, part 2: interpolation and surfaces, optimisation, simulation"
-covers: math-core 0.1.0 (pure Java), packages com.ash.drishtiplatform.math.quant (.risk, .backtest, .aggregate), .interp, .optim and .sim
+title: "Applied maths: interpolation, surfaces, optimisation, simulation, quadratic forms"
+covers: math-core 0.1.0 (pure Java), packages com.ash.drishtiplatform.math.linalg (QuadraticForms), .interp, .optim and .sim
 ---
 
 <!-- Copyright (c) 2026 Ashutosh Sinha. Proprietary: see LICENSE. -->
-# Quant maths, part 2
+# Applied maths
 
-The functions of `Interpolate` (with `Curve` and `Surface`), `Optimise` and `Simulate`. Like part 1 they take numbers and views and return numbers: the nodes of a
+The functions of `Interpolate` (with `Curve` and `Surface`), `Optimise`, `Simulate` and `QuadraticForms`. They take numbers and views and return numbers: the nodes of a
 curve are values the caller supplies, nothing here builds a curve from instruments, prices a payoff or reads a calendar. They stand on the
 [numerics guides](NUMERICS.md) (tridiagonal and dense solves, eigen decomposition), the [statistics guides](STATISTICS-2.md) (the normal quantile, the random streams, Sobol points)
-and [part 1](QUANT.md). The signatures are in the generated [reference](../reference/README.md) (`Interpolate`, `Optimise`, `Simulate`); the hands-on version is
-[Tutorial 8](../tutorials/08-curves-and-draws.md), whose code and output are checked against `math-examples`.
+The signatures are in the generated [reference](../reference/README.md) (`Interpolate`, `Optimise`, `Simulate`, `QuadraticForms`); the hands-on versions are
+[Tutorial 7](../tutorials/07-quadratic-forms.md) and [Tutorial 8](../tutorials/08-curves-and-draws.md), whose code and output are checked against `math-examples`. Finance measures (value-at-risk, expected shortfall, backtests, SIMM, FRTB, exposure) are Drishti Quant's, in drishti-risk `risk-quant` (`docs/quant/README.md`).
 
 **How the numbers are checked.** `python tools/math_tables.py s8` (numpy and scipy, run by hand, nothing is installed by it) writes
 `java/math-core/src/test/resources/tables/s8.jsonl`: node sets of 2, 3, 4 and 9 points with the values, slopes and integrals of `scipy.interpolate.interp1d`,
@@ -99,6 +99,19 @@ already placed is `W_k = ((t_r - t_k) W_l + (t_k - t_l) W_r) / (t_r - t_l) + sqr
 
 **Mean-reverting Gaussian process (`meanRevertingPaths`).** `dX = a (m(t) - X) dt + sigma dW` (Ornstein-Uhlenbeck; with a level that changes by step it is the Vasicek and Hull-White short-rate form) with the level constant on each step: `X(t_{i+1}) = m_i + (X(t_i) - m_i) e^{-a dt} + sigma sqrt((1 - e^{-2 a dt}) / (2 a)) z`, the exact transition, with `1 - e^{-2 a dt}` taken as `-expm1(-2 a dt)` for accuracy at small `a dt`.
 For `a = 0` it is Brownian motion whose drift is the level. The step variance and mean equal their closed forms (tested). *Complexity of all path functions:* `O(paths m)` time and memory.
+
+## 5. Quadratic forms (`QuadraticForms`)
+
+**Root (`root`).** `K = sqrt(w' R w)` for weights `w` and a symmetric matrix `R` (a correlation or covariance matrix). `R` must be square with `w`'s length and symmetric to `1e-12` relative to its largest entry; the form is computed in the library's pairwise order; a form that is negative by more than
+rounding (`1e-12` of the sum of the absolute terms) means `R` is not positive semi-definite and the call is refused in words (repair it with `nearestCorrelation` of [Numerics, part 2](NUMERICS-2.md)); a smaller negative is zero. Correlation 0 gives the root of the sum of squares, 1 the plain sum, -1 the difference. *Accuracy:* relative `1e-13` against numpy on seeded matrices of 1, 2, 5 and 12 parts. `O(m^2)` time, `O(m)` memory.
+
+**Euler shares (`eulerShares`).** The parts `w_i (R w)_i / K`: they add up to `K` (tested to `1e-13`) and each is the derivative of `K` with respect to scaling part `i`. All zeros when `K = 0`.
+
+**Two levels (`bucketedRoot`).** Parts in groups `b` with within-group matrices `R_b` and a matrix `G` between groups: `K_b = sqrt(s_b' R_b s_b)`, `S_b` = the sum of group `b`'s parts, clamped to `[-K_b, K_b]` when asked, and
+`total = sqrt(sum_b K_b^2 + sum_{b != c} G_bc S_b S_c)` (the diagonal of `G` is ignored). The result (`BucketedRoot`) holds the total, each `K_b` and each (clamped) `S_b`. Clamping keeps the total real when the sums of the groups are large compared with their
+roots; without it, or with a `G` that is not a correlation matrix, the final argument can be negative and is refused in words. With one group the total equals `root` exactly. `O(sum m_b^2 + B^2)`.
+
+**Reduction (`rootReduction`).** `1 - K / sum(parts)`: the fraction of the plain sum that the correlations remove; 0 for perfect correlation. The parts must be non-negative with a positive sum.
 
 ## Not in this release
 

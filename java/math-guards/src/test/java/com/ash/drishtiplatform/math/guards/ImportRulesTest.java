@@ -9,6 +9,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -22,7 +23,7 @@ import org.junit.jupiter.api.Test;
 /**
  * drishti-math imports no native binding outside the native modules, no Drishti product and no framework; and its packages keep their
  * layers: no cycle between packages, {@code core} depends on nothing, {@code spi} only on {@code core}, {@code memory} only on those two, and
- * {@code quant} does not reach into {@code frame}, {@code arrow} or {@code examples}. Every package has a {@code package-info.java}.
+ * no package segment is {@code quant}, {@code risk} or {@code finance} (finance is Drishti Quant's, in drishti-risk). Every package has a {@code package-info.java}.
  */
 class ImportRulesTest {
     private static final String[] BANNED = {"org.bytedeco", "com.ash.engine", "com.ash.drishti.", "com.ash.drishtiplatform.rachana",
@@ -109,6 +110,13 @@ class ImportRulesTest {
         Map<String, Set<String>> g = graph(withoutInfo);
         assertTrue(withoutInfo.isEmpty(), "packages without package-info.java: " + withoutInfo);
         List<String> bad = new ArrayList<>();
+        for (String pkg : g.keySet()) {
+            for (String seg : List.of("quant", "risk", "finance")) {
+                if (Arrays.asList(sub(pkg).split("\\.")).contains(seg)) {
+                    bad.add("no package segment " + seg + " under the maths library (finance is Drishti Quant's): " + sub(pkg));
+                }
+            }
+        }
         for (Map.Entry<String, Set<String>> e : g.entrySet()) {
             String from = sub(e.getKey());
             for (String d : e.getValue()) {
@@ -121,9 +129,6 @@ class ImportRulesTest {
                 }
                 if (from.equals("memory") && !(to.equals("core") || to.equals("spi"))) {
                     bad.add("memory may depend only on core and spi: imports " + to);
-                }
-                if (under(e.getKey(), "quant") && (under(d, "frame") || under(d, "arrow") || under(d, "examples"))) {
-                    bad.add(from + " (quant) must not use " + to);
                 }
                 if (!(under(e.getKey(), "frame") || under(e.getKey(), "arrow") || under(e.getKey(), "examples"))
                         && (under(d, "frame") || under(d, "arrow") || under(d, "examples"))) {
