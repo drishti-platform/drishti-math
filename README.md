@@ -36,7 +36,7 @@ dependency. It is not published to any registry: consumers build it from source.
 
 | Folder | What |
 |---|---|
-| `java/` | Maven wrapper, parent pom, modules `math-bom`, `math-core`, `math-native-openblas`, `math-arrow`, `math-frame`, `math-examples`, `math-guards` |
+| `java/` | Maven wrapper, parent pom, modules `math-bom`, `math-core`, `math-native-openblas`, `math-simd`, `math-arrow`, `math-frame`, `math-examples`, `math-guards` (and `math-bench`, only with `-Pbench`) |
 | `docs/FRAME-CONTRACT.md` | the Frame contract, the plan format and the parity fixture specification |
 | `docs/PYTHON-RUNTIME.md` | the Python runtime design note and its contract (one SDK, function manifest, types and nulls, memory cap, security) |
 | `docs/PYTHON-FLIGHT.md` | remote Python workers over Arrow Flight: design only (slice P6) |
@@ -77,6 +77,7 @@ Tests use fixed seeds and small sizes.
 - [Statistics, part 1](docs/guide/STATISTICS.md)
 - [Statistics, part 2](docs/guide/STATISTICS-2.md): special functions, distributions, tests, random streams, Sobol points, correlated draws
 - [The Frame contract](docs/FRAME-CONTRACT.md) and [Frames guide](docs/guide/FRAMES.md)
+- [Parallel chunk execution, the SIMD module and benchmarks](docs/guide/PARALLEL.md); [benchmark layout](docs/BENCHMARK.md)
 - [Statistics, part 3](docs/guide/STATISTICS-3.md): regression, principal components, robust statistics, time series, GARCH
 - [Quant maths, part 1](docs/guide/QUANT.md): value-at-risk and expected shortfall (historical, weighted, filtered, components), normal / Student / Cornish-Fisher forms, backtests, correlation aggregation
 - [Quant maths, part 2](docs/guide/QUANT-2.md): interpolation and surfaces, optimisation, simulation
@@ -96,6 +97,7 @@ Tests use fixed seeds and small sizes.
 - [Tutorial 11: low rank by the SVD, cycles by the FFT, a large sparse system](docs/tutorials/11-spectra-and-low-rank.md)
 - [Tutorial 12: ranks and the hypothesis tests](docs/tutorials/12-ranks-and-tests.md)
 - [Tutorial 13: the same calls, native or Java](docs/tutorials/13-native-or-java.md)
+- [Tutorial 14: parallel chunks with the same bits, cancellation, element-wise kernels](docs/tutorials/14-parallel-chunks.md)
 - [Cookbook](docs/COOKBOOK.md): twenty short recipes, checked against the code
 - [Choosing the right function](docs/guide/CHOOSING.md), with the designs for native libraries and the Python runtime
 - [Memory on large data, accuracy and pitfalls](docs/guide/PITFALLS.md), area by area

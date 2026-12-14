@@ -11,6 +11,8 @@ import com.ash.drishtiplatform.math.core.Reduce;
 import com.ash.drishtiplatform.math.core.Sorting;
 import com.ash.drishtiplatform.math.linalg.Blas;
 import com.ash.drishtiplatform.math.memory.SpanReduce;
+import com.ash.drishtiplatform.math.parallel.ParallelReduce;
+import com.ash.drishtiplatform.math.simd.Elementwise;
 import com.ash.drishtiplatform.math.linalg.Decompose;
 import com.ash.drishtiplatform.math.fft.Fft;
 import com.ash.drishtiplatform.math.linalg.sparse.Sparse;
@@ -49,7 +51,7 @@ import org.junit.jupiter.api.Test;
 
 /** The public functions are documented and generic: one way per job, numbers and views in and out, no pricing vocabulary. */
 class PublicSurfaceTest {
-    private static final Class<?>[] FAMILIES = {Reduce.class, Sorting.class, Blas.class, Decompose.class, SpanReduce.class, Fft.class, Sparse.class,
+    private static final Class<?>[] FAMILIES = {Reduce.class, Sorting.class, Blas.class, Decompose.class, SpanReduce.class, ParallelReduce.class, Elementwise.class, Fft.class, Sparse.class,
         Moments.class, Quantiles.class, Covariance.class, Ranks.class, Sketches.class, Special.class, Distributions.class, HypothesisTests.class, Draws.class,
         Philox4x32.class, Regression.class, Pca.class, Robust.class, Series.class, Garch.class, Var.class, ParametricVar.class, Aggregate.class, Backtest.class, Interpolate.class, Optimise.class, Simulate.class};
 

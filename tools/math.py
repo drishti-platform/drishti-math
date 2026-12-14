@@ -5,6 +5,9 @@
 
   python tools/math.py docs          write docs/reference/*.md from the @MathFunction annotations and Javadoc of the sources
   python tools/math.py docs --check  fail (exit 1) when the committed reference pages differ from what the sources give
+  python tools/math.py bench --quiet-machine [--large]
+                                     build math-bench (-Pbench) and run the JMH classes (and the large-data suite); results go to the console
+                                     for docs/BENCHMARK.md. Refuses without --quiet-machine: benchmarks need a machine with nothing else running.
 
 The frame types (math-frame) are described by the Javadoc of their public methods; each type gets one page.
 
@@ -94,7 +97,26 @@ def render(fams):
     return pages
 
 
+def bench(argv):
+    """Builds and runs the benchmarks; only on a quiet machine (the caller says so with --quiet-machine)."""
+    import os
+    import subprocess
+    if "--quiet-machine" not in argv:
+        print("benchmarks need a quiet machine (no build, drill or browser running); repeat with --quiet-machine")
+        return 2
+    mvn = str(SRC / ("mvnw.cmd" if os.name == "nt" else "mvnw"))
+    jar = SRC / "math-bench" / "target" / "math-benchmarks.jar"
+    scratch = Path(os.environ.get("MATH_BENCH_DIR", str(Path.home() / "drishti-bench-scratch" / "math")))
+    subprocess.run([mvn, "-f", str(SRC / "pom.xml"), "-Pbench", "-pl", "math-bench", "-am", "package", "-DskipTests"], check=True)
+    subprocess.run(["java", "-jar", str(jar)], check=True)
+    if "--large" in argv:
+        subprocess.run(["java", "-Xmx256m", "-cp", str(jar), "com.ash.drishtiplatform.math.bench.LargeDataSuite", str(scratch)], check=True)
+    return 0
+
+
 def main(argv):
+    if argv and argv[0] == "bench":
+        return bench(argv[1:])
     if not argv or argv[0] != "docs":
         print(__doc__)
         return 2
