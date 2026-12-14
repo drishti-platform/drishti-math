@@ -12,6 +12,10 @@ Entries are written per release; the work of the next release is listed first, u
   `GuardedLinearAlgebra`: shape guards, non-finite input to Java, divergence check, per-call fallback, circuit breaker, start-up self-test and six-hourly canary against Java, size bound, live retest;
   it never fails a start (absent platform, unnamed unpack folder, failed load or self-test are `DEGRADED` with the reason). Tests: guard behaviour on injected failures (no library needed), the
   parity suite (sizes 1 to 100, three seeds, every kernel), registry and switch; `-Pjava-only` runs the module's tests with every native off.
+- **The `double[]` BLAS seam (migration M4)**: `spi.ArrayBlas` (column-major `dgemm`, `dgemv`, `ddot`, `daxpy` on `double[]` with offsets and leading dimensions), `JavaArrayBlas` (the reference loop orders, moved bit for bit from the
+  risk kernel and the framework's compute module, whose two copies agreed to the bit), `DrishtiMath.arrayBlas()` and `javaArrayBlas()`; in `math-native-openblas`, `OpenBlasArrayBlas` behind `GuardedArrayBlas` (input guards,
+  size bound `drishti.math.native.array-max-call-mb` default 256, per-call fallback, divergence check) on the provider's one breaker, self-test and canary; `OpenBlasProvider.bundledVersion()`, `bundledLibraryHash()` and
+  `platformBundled()` (read without loading). Tests: Java loop orders written longhand, injected failures, parity of the bundled library. Consumer notes: `docs/guide/CONSUMERS.md`.
 - **Documentation**: `docs/NATIVE.md` (libraries, platforms, flags, guards, checks), `docs/guide/NATIVE-LINALG.md`, `docs/tutorials/13-native-or-java.md` (checked against `math-examples`).
 - **`Svd` converges on ordinary random matrices.** The one-sided Jacobi stopping test was a bare `u` on the cosine between columns, tighter than the rounding in
   the computed dot product, so some seeded Gaussian matrices (24 rows) threw "did not converge in 60 sweeps". It now uses the de Rijk / Demmel-Veselic

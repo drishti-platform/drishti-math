@@ -65,6 +65,19 @@ Cluster-wide switching and its audit trail belong to the host that calls it.
 | Is it correct on this machine? | `DrishtiMath.setMode(AUTO)` returns the health after a fresh self-test |
 | Run with every native off | start with `-Ddrishti.math.native=java`; the test lane `-Pjava-only` does the same for the module's tests |
 
+## 4a. The `double[]` seam, for hosts that hold arrays
+
+The same provider serves a second seam, `DrishtiMath.arrayBlas()` (`ArrayBlas`): column-major `dgemm`, `dgemv`, `ddot`, `daxpy` on plain `double[]`, with offsets and leading dimensions, as Fortran BLAS
+has them. It is what a host with arrays already in hand (the risk kernel, the framework's compute module) calls; the view seam above is for code that works on `Vec` and `Mat`. The two share the provider's
+**one breaker**, its self-test, its canary and its live switch: a trip, a `setMode(JAVA)` or a failed retest moves both to Java, and `health()` tells it once.
+
+The Java kernels of this seam are the **reference loop orders**, kept bit for bit from the code they replace (a dot product adds in index order from zero; `dgemm` adds `op(B)(l, j) * op(A)(:, l)` in `l` order and skips
+a zero; `dgemv` adds columns in order). They are not the pairwise sums of the view seam, and the two are not meant to agree to the bit. The native kernels are checked against them to a relative 1e-12 of the
+largest value. Two settings belong to this seam alone: `drishti.math.native.array-max-call-mb` (default 256: a call whose operands pass it runs on Java without tripping anything) and the shared
+`drishti.math.native.canary-hours`.
+
+A host that must know the bundled library before loading it (to record a verdict about it) reads `OpenBlasProvider.bundledVersion()`, `bundledLibraryHash()` and `platformBundled()`; none of them loads anything.
+
 ## 5. Not native, on purpose
 
 FFT, random numbers and quasi-random sequences, statistics and sparse algebra have no native path: they are as fast in Java. The Vector API, SuiteSparse and OR-Tools are designed

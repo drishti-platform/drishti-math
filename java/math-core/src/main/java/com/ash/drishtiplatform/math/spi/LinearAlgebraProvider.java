@@ -12,6 +12,11 @@ public interface LinearAlgebraProvider extends MathProvider {
     /** The kernels, or null when the provider has none to give (a native library that did not load). */
     LinearAlgebra linearAlgebra();
 
+    /** The {@code double[]} kernels ({@link ArrayBlas}), or null when the provider has none to give (a native library that did not load). */
+    default ArrayBlas arrayBlas() {
+        return null;
+    }
+
     /** True for a provider that wraps a native library. */
     default boolean isNative() {
         return false;
