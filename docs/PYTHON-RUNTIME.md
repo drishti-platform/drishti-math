@@ -23,7 +23,7 @@ Sources read on the origin branches (`git show`, no checkout): drishti-api `i10/
 | `TableFiles.write/read`: Arrow IPC stream files in a per-request scratch folder, utf8 / int64 / float64 / bool, all nullable, 50,000-row default cap | drishti-api `engine-api`, `engine-host-arrow` | yes, extended (section 4) |
 | The python engine: named pools, approved code, `PoolSettings`, `Scratch`, `FrameFiles`, the worker package `drishti_engine_python` (`worker.py`, `engine.py`, `items.py`, `frames.py`, `pivot_fn.py`) | drishti-engines `python/` | yes: this is the one SDK (section 2) |
 | `PythonFunction` and `PythonFunctionClient`: a Python custom aggregate (start, add, merge, finish) run on the host's worker pool | drishti-engines `engine-analytics` | yes: the first declared-function kind |
-| `drishti_compute` (worker, engine contract, own pure-Python Arrow reader), `ComputeService` | drishti `compute/drishti-compute` | **no**: folded into the python engine's package (P1), then deleted |
+| `drishti_compute` (worker, engine contract, own pure-Python Arrow reader), `ComputeService` | drishti `compute/drishti-compute` | **no**: folded into the python engine's package and deleted (P1, built) |
 
 Rejected, as in the design: GraalPy (a second way; weak native-extension support for NumPy, pyarrow, Polars) and Jep (JNI, in-process
 crashes, the GIL). A fault in Python never reaches the JVM because Python never runs in it.
@@ -31,11 +31,11 @@ crashes, the GIL). A fault in Python never reaches the JVM because Python never 
 ## 2. One SDK
 
 There is one Python package for everything that runs in a worker: **`drishti_engine_python`** (its name stays: the host, the engine and
-the packs already import it; renaming it costs every consumer and gains nothing). It holds, after P1:
+the packs already import it; renaming it costs every consumer and gains nothing). It holds:
 
 - the worker loop and wire (today `worker.py`, with `channel.py` from the host) and the sandbox (`guard.py` from the host);
-- the engine contract (`contract.py`, `engine.py`) that `drishti_compute` also has, merged into one, taking the `Engine`, `Inputs`,
-  `Progress`, `Request`, `Result`, `ComputeError` and `register_cache` names of `drishti_compute` as aliases for one release only;
+- the engine contract (`contract.py`, `engine.py`): `Engine`, `Inputs`, `Progress`, `Request`, `Result`, `ComputeError`, `register_cache` and
+  `retire_worker`. The names `drishti_compute` had are the same names here, so a move is one import line; there is no alias package;
 - table access through pyarrow only (`frames.py`): pyarrow is **required** and a worker without it says so in words and stops. The pure-Python
   Arrow reader of `drishti_compute` (`arrow.py`) is deleted: it is the second Arrow code that the one-way rule forbids, and the cost is that
   an interpreter without pyarrow runs no Drishti Python function (the manifest check of section 5 says so before a call is made);
@@ -223,7 +223,7 @@ line of work (slice) names the design slice that owns it.
 
 | File | Change |
 |---|---|
-| `python/worker/src/drishti_engine_python/` | add `function.py` (decorator, `Ctx`), `manifest.py` (read and check), `packages.py` (`importlib.metadata` check); merge `contract.py` and `engine.py` with the `drishti_compute` names; `frames.py` gains the new types, memory-mapped results |
+| `python/worker/src/drishti_engine_python/` | **P1 built** (drishti-platform-engines 8f98db9, f2374d8, ba1b7bf): the worker takes `--threads`, `--path`, `--host-site`; `pivot_fn` serves the supervisor's channel; `index.txt` lists the files; `engines-python` has a resources-only `worker` classifier jar; version 0.4.0-SNAPSHOT. P2 still to do: add `function.py` (decorator, `Ctx`), `manifest.py` (read and check), `packages.py` (`importlib.metadata` check); merge `contract.py` and `engine.py` with the `drishti_compute` names; `frames.py` gains the new types, memory-mapped results |
 | `python/engine/.../PythonEngine.java`, `PythonPool.java`, `PoolSettings.java` | read function lists from pack manifests; pools named in the manifest; resident-memory settings; the `network` pool |
 | new `python/engine/.../FunctionCatalogue.java` | registers `<pack>/<name>@<version>` in the catalogue with RBAC, licence and audit |
 | `python/engine/src/main/resources/META-INF/drishti-engine/python.engine.yaml`, `python.codes.yaml` | new settings and the codes of section 7 and `PYT-4003` |
@@ -233,10 +233,11 @@ line of work (slice) names the design slice that owns it.
 
 | File | Change |
 |---|---|
-| `compute/drishti-compute/src/main/python/drishti_compute/` (all of it) and `config/compute/compute.yaml` | deleted after the move; `ComputeService` and the pivot-function client call `PythonFunctions` |
+| `compute/drishti-compute/src/main/python/drishti_compute/` (all of it) | **built (P1)**: deleted (framework `i11/m6-py-worker` c0f3df739a, 93356c44b4); `ComputeService` and the pivot-function client start `drishti_engine_python.worker` and `.pivot_fn` from the `worker` classifier jar of `engines-python` |
+| `config/compute/compute.yaml` | kept in P1 with the entries renamed; its replacement by `PythonFunctions` is P2's (M7) |
 | `examples/packs/compute-demo/pack.yaml` | gets a `python:` block (the demo's path-sum becomes a declared function) |
 | `kernel/drishti-engine/.../` pack manifest reader, `kernel/drishti-server/...` | the `python:` key parsed and validated (section 3); Admin lists the functions |
-| module Python (`energy_analytics_py` in drishti-modules) | imports `drishti_engine_python`; the alias of section 2 covers one release |
+| module Python (`energy_analytics_py` in drishti-modules) | **built (P1)**: imports `drishti_engine_python.contract` and returns `pyarrow` tables with explicit types (drishti-modules 9d29027); no alias, an entry that names `drishti_compute.*` switches its pool off in words |
 
 **Build order in i11:** P1 (one package, aliases) then P2 (manifest, decorator, catalogue, call API) and P3 (maps, types, memory), then
 P5 (manifest check, health, retry rules) and P4 (streaming). The packages check of section 5 can land with P2.
@@ -257,7 +258,7 @@ P5 (manifest check, health, retry rules) and P4 (streaming). The packages check 
 
 ## 10. Open items for the owner
 
-1. The SDK name stays `drishti_engine_python` and the alias names of `drishti_compute` live for one release: OK?
-2. pyarrow is required, and the pure-Python Arrow reader goes (an interpreter without pyarrow runs no Drishti Python function): OK?
+1. The SDK name stays `drishti_engine_python`. Answer recorded in P1: **no alias package** (the lead's decision of 2026-12-13, as the one-way rule and the breaking i11a scope say); the same names are exported, so a move is one import line, and an old entry switches its pool off in words naming the replacement. To confirm with the owner.
+2. pyarrow is required, and the pure-Python Arrow reader goes (an interpreter without pyarrow runs no Drishti Python function). Answer recorded in P1: **yes**; without Python, or without pyarrow, the server starts and the pool says why (the CHANGELOG notes it for Windows QA sites).
 3. Resident-memory cap by cgroup v2 where delegated, else the watchdog (both with `RLIMIT_AS` as a backstop at four times): OK?
 4. The `network` pool is approved per pack by an administrator: OK, or never?
