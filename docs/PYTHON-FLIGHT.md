@@ -3,7 +3,7 @@
 
 Status: design only, as the slice plan says ("Arrow Flight for remote workers: design only; the build is sized after it"). Nothing here is
 built, and no platform repository changes in i10b; every file named below is an i11 (or later) change. It extends
-`docs/PYTHON-RUNTIME.md` (the local runtime, slice P0): read that page first. It uses the facts of the existing Flight service in drishti
+`docs/PYTHON-RUNTIME.md` (the local runtime as built): read that page first. It uses the facts of the existing Flight service in drishti
 (`FlightConfiguration`, `FlightBackends`, `config/engines/flight.yaml`: port 18815, TLS always on, optional mutual TLS, per-read limits by
 role, audit) and of the Python client `drishti_flight.py` in drishti-api, read on the `i10/develop` origin branches with `git show` only.
 
@@ -84,7 +84,7 @@ expiry of the call's deadline plus a minute. The worker presents it as the Fligh
 checks it, records the read in the audit as "for function F of pack P, request R, remote worker W", and streams the batches. The worker
 never holds a bearer token of a person, and a ticket cannot be reused or used for another table. For results, `DoPut` to the host's data
 service on a result descriptor `(request id, output name)` that the same ticket mechanism authorises for one write of at most the declared
-size; the host stores the result as an Arrow file in the request's `out/` and maps it, as for a local call (`PYTHON-RUNTIME.md` section 4).
+size; the host stores the result as an Arrow file in the request's `out/` and maps it, as for a local call (`PYTHON-RUNTIME.md` section 8).
 
 **Streaming.** `batches` functions work the same way: batches flow from the data service to the function as they arrive (bounded by Flight's
 flow control, so the data service never runs ahead of the function by more than the window), and results flow back batch by batch; the
@@ -114,7 +114,7 @@ on the host. Mapped inputs (the local runtime's leases) are a local-only optimis
    system or a folder removed at the call's end; nothing persists; no result is cached.
 6. **Audit.** One audit line per ticket use (data service) and per call (host), with request id, person, pack, function, version, worker
    name, rows and bytes in and out, outcome. Admin -> Data out lists the reads with their worker.
-7. **Official numbers.** The rule of `PYTHON-RUNTIME.md` section 6.9 applies unchanged: official risk figures are Java-only.
+7. **Official numbers.** The rule of `PYTHON-RUNTIME.md` section 6.7 applies unchanged: official risk figures are Java-only.
 
 ## 5. Failure, health, limits
 

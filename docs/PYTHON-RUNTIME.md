@@ -1,263 +1,179 @@
 <!-- Copyright (c) 2026 Ashutosh Sinha. Proprietary: see LICENSE. -->
-# The Python runtime: design note and the contract for i11 (slice P0)
+# The Python runtime: what is built (M6 to M9 of i11)
 
-Status: design and contract only. Nothing in this page is built in this repository, and nothing is built in any Drishti platform
-repository for the i10b release: those repositories are frozen and take every change below in i11, after this page is accepted. The page
-fixes what i11 builds, in which files, and what the finished system promises to a pack author, an operator and a security reviewer. It
-records these decisions: out-of-process CPython
-worker pools, Arrow through shared memory, packs declare their functions, package manifests are checked and never auto-installed; no JNI,
-no GraalPy, no Jep. The remote-worker transport is in `docs/PYTHON-FLIGHT.md` (slice P6).
+Status: built. This page describes the runtime as the platform repositories ship it: drishti-api (the worker seam and its sandbox,
+engine API 0.1.6 to 0.1.7), drishti-engines (the one SDK, `drishti_engine_python`, and the python engine), the Drishti framework
+(`compute/drishti-compute`, the function catalogue, Admin and Health) and Drishti Math (the Arrow readers the host maps with). The operator's
+view is OPERATIONS_GUIDE section 15 of the framework; the pack author's is `python/README.md` of drishti-engines; the byte-level rules are
+the engine API specification, sections 5.4 and 19.8. Not built, and said so in section 9: a cgroup limit, an import hook, the `network`
+pool, the `batches` and `aggregate` kinds. The remote-worker transport is `docs/PYTHON-FLIGHT.md` (design only).
 
-Sources read on the origin branches (`git show`, no checkout): drishti-api `i10/develop` (`Workers`, `Worker`, `WorkerSpec`, `TableFiles`,
-`engine-host` `process/boot.py`, `channel.py`, `guard.py`, `ArrowTableFiles`), drishti-engines `i10/develop` (`python/engine`,
-`python/worker` package `drishti_engine_python`, `engine-analytics` `PythonFunction`/`PythonFunctionClient`), drishti `i10/develop`
-(`compute/drishti-compute` package `drishti_compute`, `ComputeService`, `config/engines/flight.yaml`, a pack's `pack.yaml`). Points marked
-**VERIFY** were not checked and are checked in the i11 slice named.
+Python never runs inside the JVM: out-of-process CPython worker pools, Arrow files for the hand-off, packs declare their functions, package
+manifests are checked and never auto-installed. No JNI, no GraalPy, no Jep.
 
-## 1. What exists, and what this design keeps
+## 1. What runs where
 
-| Piece | Where | Kept as is |
+| Piece | Where | What it does |
 |---|---|---|
-| The one worker supervisor: `Workers.start(WorkerSpec)` returns a `Worker` (`call`, `cancel`, `kill`, `status`); modes `fork` (Linux, macOS) and `warm` (Windows), isolation `standard` or `strict`, `memoryBytes`, `cpuSeconds`, `recycleAfter`, `batchShare` | drishti-api `engine-api`, `engine-host` | yes: the only way a process is started |
-| The worker's boot, wire channel and sandbox (`boot.py`, `channel.py`, `guard.py`: audit hook, Landlock, `RLIMIT_AS`, `RLIMIT_CPU`, warm-mode working-set watch, exit 86) | drishti-api `engine-host` resources | yes, `guard.py` extended (section 6) |
-| `TableFiles.write/read`: Arrow IPC stream files in a per-request scratch folder, utf8 / int64 / float64 / bool, all nullable, 50,000-row default cap | drishti-api `engine-api`, `engine-host-arrow` | yes, extended (section 4) |
-| The python engine: named pools, approved code, `PoolSettings`, `Scratch`, `FrameFiles`, the worker package `drishti_engine_python` (`worker.py`, `engine.py`, `items.py`, `frames.py`, `pivot_fn.py`) | drishti-engines `python/` | yes: this is the one SDK (section 2) |
-| `PythonFunction` and `PythonFunctionClient`: a Python custom aggregate (start, add, merge, finish) run on the host's worker pool | drishti-engines `engine-analytics` | yes: the first declared-function kind |
-| `drishti_compute` (worker, engine contract, own pure-Python Arrow reader), `ComputeService` | drishti `compute/drishti-compute` | **no**: folded into the python engine's package (P1), then deleted |
-
-Rejected, as in the design: GraalPy (a second way; weak native-extension support for NumPy, pyarrow, Polars) and Jep (JNI, in-process
-crashes, the GIL). A fault in Python never reaches the JVM because Python never runs in it.
+| The worker supervisor: `Workers.start(WorkerSpec)` gives a `Worker` (`call`, `cancel`, `kill`, `status`); modes `fork` (Linux, macOS) and `warm` (Windows), isolation `standard` or `strict` | drishti-api `engine-host` | one supervisor for every engine; the wire has two frames for the worker's calls to the host and their answers (9 and 10) |
+| The worker's boot, wire channel and sandbox (`boot.py`, `channel.py`, `guard.py`: audit hook, Landlock, `RLIMIT_CPU`, the resident-memory watch, `RLIMIT_AS` as a backstop) | drishti-api `engine-host` resources | the same code for every pool |
+| The worker package `drishti_engine_python` (`worker.py`, `engine.py`, `items.py`, `function.py`, `manifest.py`, `packages.py`, `frames.py`, `pivot_fn.py`) and the python engine (pools, approved code) | drishti-engines `python/` | **the one Python runtime**: the framework's own `drishti_compute` package is gone |
+| `ComputeService`, `Pool`, `PythonFunctions`, `FunctionCatalogue`, `RunRules`, `FunctionStats`, `FunctionsHealth`, the function table in Admin → Compute | framework `compute/drishti-compute` | pools (named, per node, fair scheduling, fan-out), pack functions as members of the one function catalogue |
+| `math-arrow` (`MappedArrowFile`, `MappedColumns`) | Drishti Math | an Arrow IPC file read in place, no copy |
 
 ## 2. One SDK
 
-There is one Python package for everything that runs in a worker: **`drishti_engine_python`** (its name stays: the host, the engine and
-the packs already import it; renaming it costs every consumer and gains nothing). It holds, after P1:
-
-- the worker loop and wire (today `worker.py`, with `channel.py` from the host) and the sandbox (`guard.py` from the host);
-- the engine contract (`contract.py`, `engine.py`) that `drishti_compute` also has, merged into one, taking the `Engine`, `Inputs`,
-  `Progress`, `Request`, `Result`, `ComputeError` and `register_cache` names of `drishti_compute` as aliases for one release only;
-- table access through pyarrow only (`frames.py`): pyarrow is **required** and a worker without it says so in words and stops. The pure-Python
-  Arrow reader of `drishti_compute` (`arrow.py`) is deleted: it is the second Arrow code that the one-way rule forbids, and the cost is that
-  an interpreter without pyarrow runs no Drishti Python function (the manifest check of section 5 says so before a call is made);
-- the function decorator and the context (section 3), and `ctx.call` for declared Java functions.
-
-Pure Python plus pyarrow; the worker imports no other third-party package itself. NumPy, SciPy, Polars and the rest are the pack's own
-dependencies, declared in its manifest and checked, never installed.
-
-The decorator, the one new public surface of the SDK (names are the proposal; the contract is the shape):
+`drishti_engine_python` holds the worker loop and wire, the engine contract (`Engine`, `Inputs`, `Progress`, `Request`, `Result`,
+`ComputeError`, `register_cache`), table access through pyarrow (`frames.py`), the function decorator and its context. pyarrow is
+**required**: a worker without it says so in words and stops. The pure-Python Arrow reader of the old package is deleted (one Arrow code).
+NumPy, SciPy, Polars and the rest are the pack's own dependencies, declared in its manifest and checked, never installed.
 
 ```python
 from drishti_engine_python import function, Ctx
 import pyarrow as pa
 
-@function(name="rates/curve-shift", version=1, mergeable=False, pure=True)
+@function(name="rates/curve-shift", version=1, pure=True)
 def curve_shift(ctx: Ctx, curve: pa.Table, bump_bp: float = 1.0) -> pa.Table:
     ctx.progress(0.5, "shifting")
     ...
     return result
 ```
 
-Rules: arguments named in the manifest `inputs` are Arrow tables (or, for a `batches` function, a record-batch reader); the other
-arguments are the manifest `params`, already validated and typed by the host; the function returns a table (or yields batches). `ctx`
-offers `progress(fraction, words)`, `cancelled()`, `log` (standard error, tagged), `scratch` (the request's writable folder) and
-`call(name, frames, **params)` for a declared Java function. A function that touches the network, starts a process or writes outside
-`ctx.scratch` is refused by the sandbox with a `PermissionError` whose words name the rule.
+The arguments named in the manifest `inputs` are Arrow tables; the others are the manifest `params`, validated and typed by the host. `ctx`
+offers `progress(fraction, words)`, `cancelled()`, `log` (standard error, tagged `fn|drishti.fn.<pack>|<function>|<request>|<message>`, which the
+host routes to the logger it names), `scratch` (the request's writable folder), `mapped(name)` and `rows(name)` (section 8) and
+`call(ref, frames, **params)`: a Python function calls a declared Java function (or another pack's) through wire frames 9 and 10, as the same
+person. A function that touches the network, starts a process or writes outside `ctx.scratch` is refused by the sandbox with a
+`PermissionError` whose words name the rule.
 
 ## 3. The function manifest
 
-A pack declares its Python functions in `pack.yaml` (the pack manifest that the server already reads for kinds, mnemonics and
-connectors) under a `python:` key. The server reads the manifest only; it never imports pack Python. A worker imports the entries at its
-start and checks them against the manifest.
+A pack declares its Python functions in `pack.yaml` under `python:`. The server reads the manifest only and never imports pack Python; a
+worker imports the entries at its start and checks them against the manifest.
 
 ```yaml
 python:
-  version-range: ">=3.10,<3.14"          # the interpreter versions the pack supports
-  requires:                              # distributions the functions import, with a version range; checked, never installed
+  version-range: ">=3.10,<3.14"
+  requires:                              # checked, never installed
     - { name: pyarrow, range: ">=15" }
-    - { name: numpy, range: ">=1.26" }
-    - { name: polars, range: ">=1.0", optional: true }   # optional: functions that list it in needs: are off without it, the rest stay on
+    - { name: polars, range: ">=1.0", optional: true }   # a function that lists it in needs: is off without it
   functions:
-    - name: rates/curve-shift            # pack-unique, lower case, slash-separated; the catalogue name is <pack>/<name>@<version>
-      version: 1                         # an integer; a breaking change makes version 2 beside it
-      entry: rates_fns.shift:curve_shift # module:callable, imported inside the worker from the pack's python folder
-      title: Curve shift
-      inputs:                            # named input tables and their schemas
-        curve: { columns: { TENOR: float64, RATE: float64 }, rows: 100000 }   # rows: the cap, or "unbounded" for a mapped input
-      params:
-        bump_bp: { type: float64, default: 1.0, min: -1000, max: 1000 }
-      output: { columns: { TENOR: float64, RATE: float64 } }
-      kind: table                        # table | batches | aggregate (the mergeable start/add/merge/finish contract)
-      pure: true                         # no effect beyond the result: the host may retry it once
+    - name: path-sum                     # the reference is <pack>/<name>@<version>
+      version: 1
+      entry: compute_demo_fns.paths:path_sum
+      title: Book path sum
+      inputs: { values: { columns: { PNL: float64 }, rows: 50000 } }    # rows: the cap; with mapped: true, rows: unbounded
+      params: { scale: { type: float64, default: 1.0, min: 0, max: 10 } }
+      output: { columns: { SUM: float64, WORST: float64 } }
+      kind: table                        # the only kind built
+      pure: true                         # the host may run it once more after a crash
       mergeable: false
-      pool: standard                     # a named pool; "network" is the separate, approved pool (section 6)
+      pool: functions                    # a pool of config/compute/compute.yaml; the function runs in its derived pool fn-<pack>-<pool>
       timeout: 30s
-      memory: 512MB                      # resident private memory cap (section 5)
-      needs: []                          # optional distributions from requires that this function imports
-      permission: pack-user              # the host's RBAC permission to call it; the licence and the audit follow the pack
+      memory: 512MB                      # resident private memory of one call, never above the pool's (section 5)
+      needs: []
+      people: true                       # callable by people holding functions:<pack>; otherwise only the pack's own code
 ```
 
-Semantics:
-
-1. **Catalogue.** Each function joins the same catalogue as an `@EngineFunction`, under `<pack>/<name>@<version>`, with RBAC, licence
-   gate and audit per call. A caller cannot tell the language. A function with no `permission` is not callable by people, only by the
-   pack's own code.
-2. **Schemas.** `inputs` and `output` use the types of section 4. The host checks input tables before the call and the output after it; a
-   mismatch fails with `PYT-4002`-class words naming the column (i11 adds `PYT-4003` for schema mismatches). Extra columns in the output are dropped, missing ones fail.
-3. **Parameters** are validated by the host (type, range, default) before the worker sees them; the worker receives typed values.
-4. **Versions.** A function changes in place only without changing its schema or meaning; otherwise the next `version` is added and the
-   old one stays until the pack drops it. The catalogue lists both.
-5. **Kinds.** `table`: one call, tables in, a table out. `batches`: a record-batch reader in, batches out (streaming, P4).
-   `aggregate`: the existing mergeable contract run over shards (P4).
-6. **Validation at pack load.** The manifest is validated by the host with the rules above; an invalid function is off with its reason
-   (health DEGRADED for that pack, the pack's other parts load). A function name clash across packs is a load error for the later pack.
+1. **Catalogue.** Each function joins the one catalogue under `<pack>/<name>@<version>` with the engines' own functions; a caller cannot tell
+   the language. Who may call is the permission family `functions:<pack or engine>` (a pack function must also say `people: true`; a pack's own code is
+   `pack:<pack>`); every call writes one audit line. A Sutra expression calls a pure function with `call(ref, [inputs], [params])`.
+2. **Schemas.** The host checks input tables before the call and the worker the output after it (`PYT-4002` with the words of `PYT-4003`
+   naming the column); extra output columns are dropped, missing ones fail.
+3. **Parameters** are scalars (`float64`, `int64`, `bool`, `utf8`), validated by the host (type, range, default) before the worker sees them.
+4. **Versions.** A schema or meaning change is a new `version` beside the old; the catalogue lists both.
+5. **Validation at pack load.** A typo in a key, a duplicate (name, version), a missing module: that function is off in words, the rest of
+   the pack loads.
 
 ## 4. Types and nulls
 
-One table, the same for Java views, the wire and Python (it extends `TableFiles` and is the table of design section 6):
+One table for `inputs`, `output` and the Arrow files of the hand-off:
 
-| Arrow (hand-off) | Java view | Python (pyarrow, Polars, NumPy) | Null |
-|---|---|---|---|
-| float64 | `Vec` | `pa.float64()`; Polars Float64; NumPy float64 | validity bitmap; NaN is a value, never a null |
-| int64 | `LongVec` | Int64; NumPy int64 (a masked array when nulls exist, never silently float) | bitmap |
-| bool | bit view | Boolean | bitmap |
-| utf8, dictionary<utf8> | text view (offsets and bytes), codes and dictionary | String, Categorical | bitmap |
-| date32, timestamp[us, UTC] | int / long view | Date, Datetime(UTC) | bitmap; no local time zones on the wire |
-| decimal128(p, s) | passed through, not computed on | Decimal | bitmap |
-| fixed_size_list<float64>[w] (P&L vectors) | `Mat` rows | Array(Float64, w) / a 2-D array | bitmap per row |
+| Arrow | Python (pyarrow, Polars, NumPy) | Null |
+|---|---|---|
+| float64 | `pa.float64()`; Polars Float64; NumPy float64 | validity bitmap; NaN is a value, never a null |
+| int64 | Int64 (a masked array when nulls exist, never silently float) | bitmap |
+| bool | Boolean | bitmap |
+| utf8, dictionary<utf8> (`dict_utf8`) | String, Categorical | bitmap |
+| date32, timestamp[us, UTC] (`timestamp_us_utc`) | Date, Datetime(UTC) | bitmap; no local time zones on the wire |
+| decimal128(p, s) | Decimal | bitmap |
+| fixed_size_list<float64>[w] (`list_float64[w]`, P&L vectors) | Array(Float64, w) / a 2-D array | bitmap per row |
 
-Today's files carry the first four kinds only, all nullable; the rest is added with the memory slice (P3). Rules: a function states per
-parameter and per input column whether nulls are refused (the host fails the call with the column named) or skipped (the function handles
-the bitmap); nothing treats NaN as null; JSON answers keep today's rule (NaN and infinities become null); an Arrow type outside the table
-is refused at the manifest, not met at run time.
+The table files, the compute transport (`ArrowTable`, `ArrowIpc`) and the manifest (`manifest.TYPES`) carry all of them. A zone other than UTC is
+refused in words; nothing treats NaN as null; JSON answers turn NaN and infinities into null; an Arrow type outside the table is refused at the
+manifest, not met at run time.
 
-## 5. Memory: from address space to resident memory, and packages checked
+## 5. Memory and packages
 
-**The problem.** `RLIMIT_AS` limits address space, and a mapped file counts against it. A function that maps a 10 GB P&L store would be
-killed by a 6 GB limit though it reads one page at a time. So the cap must count what the worker actually holds.
+**The limit is resident private memory.** `memory` of a pool (`compute.pools.<p>.memory`, `memory-mb` of the python engine) and `memory` of a
+function count the anonymous, shared-memory and swapped pages of one request (fork) or of a worker (warm); the pages of a file the worker maps
+do not count, so a function may read a store far larger than its limit.
 
-**The change.** Three layers, each applied where the platform offers it, with the supervisor enforcing the same limit from outside:
+- **Fork mode** (Linux, macOS): the worker's parent reads the child's resident private memory every 250 ms (`guard.ChildWatch`: on the child's pidfd or
+  a pipe, no thread, no added latency) and kills it above the limit; the call ends `PYT-2072` "resident memory above the limit of N MB".
+  `RLIMIT_AS` stays as a far looser backstop (`max(4 x memory, 8 GB)` plus the mapped files), `RLIMIT_CPU` is the CPU time, the child's
+  `oom_score_adj` is 1000 (the kernel picks it, not the server). macOS is like Linux and not verified here.
+- **Warm mode** (Windows): a watch in the worker reads its own private bytes every 250 ms and exits with code 86; the call ends `ENG-7001`.
+- **A function's own `memory`** is the limit of its call when it is lower than the pool's; the host sends it as the call parameter
+  `memory-bytes`, the worker takes the lower of the two in both modes, and a function never raises its pool's limit. A function with no `memory`
+  runs under the pool's.
+- **No cgroup is used on any system.** The ready line reports `cgroup=yes|no` (whether the worker's group is delegated) and nothing more.
 
-1. **cgroup v2** `memory.max` for the worker's group, where the host runs in a delegated cgroup (systemd `Delegate=yes`, a container
-   limit): counts resident private memory and page cache charged to the group; mapped file pages that are clean can be dropped by the
-   kernel and are not an out-of-memory cause. The limit is `memory` of the function, or the pool's `memoryBytes`, whichever is smaller.
-   Detection reads `/sys/fs/cgroup/cgroup.controllers` and the delegated subtree; the result is reported by `health()`. **VERIFY** in
-   i11 P3 that an unprivileged user can create the per-worker child group on the supported distributions.
-2. **Resident-memory watchdog**, in every mode where cgroup v2 is not available (and also in fork mode, as a second guard): the worker
-   samples its private resident set (`/proc/self/smaps_rollup` `Private_*` on Linux, the working-set private bytes on Windows) every 250 ms,
-   as warm mode does for its working set today, and exits with `EXIT_MEMORY` (86) above the limit. Shared mapped pages do not count.
-3. **`RLIMIT_AS` stays as a coarse backstop only**: at a multiple of the resident cap (default four times, minimum 8 GiB), so runaway
-   address-space growth still stops, and a shared 10 GB map under a 6 GB resident cap works.
-
-`RLIMIT_CPU` and the supervisor's wall-time kill are unchanged. A breach answers as a limit (`PYT-2072` for a person's code, `ENG-7001` worker exit for a pack function) with the words "resident
-memory above the limit of N MB" (exit 86), as for the memory exit today.
-
-**Package manifest, never auto-install.** At worker start, in the one configured Python (`DRISHTI_PYTHON`, then `drishti.python`, then the
-Python that runs the worker), the worker reads the pack manifests it serves and checks, for each `requires` entry, the installed
-distribution and version with `importlib.metadata` (no import of the package itself at this point, so no thread starts before the sandbox
-is made), and the interpreter against `version-range`. On a miss: the pack's Python functions that need it are off, `health()` of the pool
-says which package and range, and the words give the operator the exact command, offline form first:
-`<that python> -m pip install --no-index --find-links <wheel folder> "numpy>=1.26"`. Nothing is installed, no environment is
-created, nothing is downloaded, and the rest of the pack and the server start normally (a standing rule: no virtual environments are made
-or hard-coded, no automatic installs). A checked result is cached per worker start and re-read on restart.
+**Packages are checked, never installed.** When a pack registers, a supervisor job (`drishti_engine_python.packages`) reads `importlib.metadata`
+and never imports the package (no thread starts before the sandbox); a version is compared by its release numbers only. A missing package, a wrong
+version or interpreter switches off the functions that need it (`optional: true` only those that list it in `needs`), `health()` names the
+package and range, and the words give the exact offline command (`pip install --no-index --find-links <wheel folder> "numpy>=1.26"`). Nothing is
+installed, no environment is made, nothing is downloaded; **Check packages again** (Admin → Compute, or `compute functions check <pack>`) registers the
+pack's functions anew.
 
 ## 6. Security model
 
-1. **Where code runs.** Only in worker processes under the supervisor. Pack functions run in a pool with the **standard** sandbox (audit
-   hook: no sockets, no new processes, writes only in the request's scratch); a pool may be set to **strict** (own network namespace with
-   no interface, Landlock: read the Python installation, system libraries and declared read paths, write only the scratch). People's
-   approved code stays strict-only and is off in words where the host cannot offer strict.
-2. **Trust of code.** Pack code is as trusted as pack Java (it ships in the signed pack, the operator installed it). A person's approved
-   code is not: it always gets a filtered copy of rows (row rules and masks applied by the host), never a shared map.
-3. **Shared maps** (P3): read-only, named per request, passed to Landlock through `guard.restrict_files` extra read paths. The worker
-   cannot change the host's file. A map is given only to a pack function that may see the whole table, or together with a row-index file
-   when the caller's rows are a subset.
-4. **Environment.** The worker's environment is scrubbed: only an allow-list (`PATH`, `LANG`, `TMPDIR` set to the request scratch,
-   `PYTHONPATH` for the pack's folder, the thread caps `OMP_NUM_THREADS`, `OPENBLAS_NUM_THREADS`, `POLARS_MAX_THREADS` = 1 or the pool's
-   setting). No tokens, no lake or database credentials, no server settings. A function gets data, never a connection.
-5. **Imports** are held to the pack's declared `requires` plus the standard library minus the process and socket modules, by an import
-   hook in the same audit mechanism; an undeclared import fails with the name of the module.
-6. **Network.** A function that needs the network is declared `pool: network`, which an administrator approves per pack in the admin
-   ledger; it runs in a separate pool with the standard sandbox's network rule lifted and an outbound allow-list (host and port) from the
-   manifest; no strict mode. Default: none.
-7. **Output.** `print` and `logging` go to standard error, tagged `request-id`, `pack`, `function`, into the host log, never onto the
-   wire. Results are Arrow files in the request's `out/`; a partial file of a failed call is never mapped.
-8. **Production.** A dedicated low-privilege operating-system user; the pool's folders readable by it only; the worker never runs as the
-   server's user where a separate one is available. Documented for operators; not enforced by code.
-9. **Official numbers.** Standing rule unchanged unless the owner says otherwise (design open question 2): official risk numbers are
-   computed in Java on the server; Python functions are for analytics, transforms, models and domain packs. A function's manifest carries
-   no "official" flag; the rule is enforced by what the Risk module calls, not by a mark.
+1. **Where code runs.** Only in worker processes under the supervisor. Pack functions run in a pool with the **standard** sandbox (audit hook: no
+   sockets, no new processes, writes only in the request's scratch); a pool may be **strict** (Landlock: read the Python installation, system
+   libraries and declared read paths, write only the scratch; Linux only, elsewhere no run). A person's approved code is strict-only.
+2. **Trust of code.** Pack code is as trusted as pack Java. A person's approved code always gets a filtered copy of rows (row rules and masks
+   applied by the host), never a shared map.
+3. **Mapped files** (section 8) are opened by the worker before its sandbox closes, stay read-only, are checked again before the answer, and are given only
+   to a pack function whose caller sees the whole table (a row subset only as a row index).
+4. **Environment.** Workers start with an empty environment (no tokens, credentials or server settings; one thread per numeric library). A function
+   gets data, never a connection.
+5. **Output.** `print` and `logging` go to standard error, tagged by pack and function, into the host's log, never onto the wire. A function's own
+   refusal reaches the person in its words, any other failure as "the computation failed (request <id>)" with the traceback in the log only.
+6. **Production.** A dedicated low-privilege operating-system user for the server and its pools is the operator's to set up; no code enforces it.
+7. **Official numbers.** Official risk numbers are computed in Java on the server; Python functions are for analytics, transforms, models and domain
+   packs. The manifest carries no "official" flag; the rule is held by what the Risk module calls.
 
-## 7. Call API, failure and health
+## 7. The call, failure and health
 
-- **Java.** One host service on the engine API: `PythonFunctions.function("pack/name@1").frames(...).params(...).deadline(...).as(caller).call()`
-  returns mapped result tables or a batch stream; failures are `EngineException` with the existing codes (`ENG-7001` worker exit with a
-  retry time, `ENG-7005` host starts no workers, `ENG-7006` host writes no table files). Engines use the same service from `EngineContext`.
-  Rachana and Sutra call by name through the existing `FunctionProvider` mapping and know nothing of Python.
-- **Failure.** A worker exit mid-call answers `ENG-7001` and the supervisor starts a new worker; fork mode means nothing of one request
-  reaches the next. The host retries once only a `pure` function. A function that crashes or breaches a limit three times in a row is
-  switched off with its reason (pack health DEGRADED, the other functions unaffected) until an administrator or a restart clears it.
-- **Health.** Each pool and each pack's function set has `health()` in the common shape (UP, DEGRADED, DOWN, SUSPENDED, reasons, checked-at):
-  workers running, exits, last error, missing packages, switched-off functions. Admin lists each function with version, pool, calls,
-  failures and p95.
+- **Call.** `Functions.function("pack/name@1")` (engine API 0.1.6, `EngineContext.functions()`) gives a `Call` with `input`, `mapped`, `param`,
+  `deadline`, `forRequest`, `call`; the answer is a `FunctionResult` (tables, mapped columns or one value). Engines, Rachana and Sutra call through
+  the same catalogue and know nothing of Python.
+- **Failure.** A worker exit mid-call ends `ENG-7001` and the supervisor starts a new worker; fork mode means nothing of one request reaches the
+  next. A `pure` function whose worker crashed is run once more in the same call; one that is not pure never is. A function whose worker crashed,
+  passed its limits or ran out of time three calls in a row is switched off with its reason (that pack DEGRADED, its other functions unaffected)
+  until an administrator clears it or the server restarts; its own errors never count, and an answered call starts the count again.
+- **Health.** The figure `functions` of Health: one row per pack (UP, or DEGRADED with a reason per function that is off) and the derived `fn-*`
+  pools; compute off is UP.
 
-## 8. The contract for i11: exact files and changes
+## 8. The hand-off: mapped Arrow files
 
-Everything below is **i11**. No platform repository changes in i10b. Paths are on the `i10/develop` branches read for this page; the
-line of work (slice) names the design slice that owns it.
+A copied input is an Arrow IPC file in the request's scratch folder (`in/`). A **mapped** input (`mapped: true` in the manifest, `rows: unbounded`)
+is a file the host already holds, an Arrow IPC file or a FLOAT64 matrix, whole, a row range or an ascending row index, which the worker maps
+read-only instead of receiving a copy (`ComputeRequest.mapped`, engine API 0.1.7, SPEC 5.4 rules 8 and 9). The host names the file's identity
+(device, inode, size, mtime in ns); the worker opens it before its sandbox closes, so the function never has a path; `Ctx.mapped(name)` is the whole
+table and `Ctx.rows(name)` the row index (refused when the rows are the viewer's row subset); the worker checks the identity again before it answers
+and a file rewritten meanwhile ends the call `PYT-4002`. The answer is one Arrow IPC file (batches of at most 65,536 rows and 8 MB) kept under
+`<data>/compute/results/<request id>/`: the host maps it too (`MappedFunctionResult`, read in place through `math-arrow`), may pass it to the next
+call as its lease without a copy (`FunctionResult.input`), and deletes it when the caller has done with it; a folder a killed server left is swept at
+the next start.
 
-**drishti-api** (the seam; P1, P2, P3, P5)
+## 9. Counters and what is not built
 
-| File | Change |
-|---|---|
-| `java/engine-api/.../engine/WorkerSpec.java` | add `residentBytes` (the resident cap); `memoryBytes` becomes the address-space backstop, default four times `residentBytes`; validation unchanged otherwise |
-| `java/engine-api/.../engine/Worker.java` (`Status`) | add `residentPeak` and `memoryExits` for the Admin list |
-| `java/engine-api/.../engine/TableFiles.java` | add `map(Path file, TableSchema schema)` returning a read-only mapped table under a lease, and `writeBatches` for streaming; `NONE` keeps its ENG-7006 words |
-| new `java/engine-api/.../engine/PythonFunctions.java` and `PythonFunction` descriptor | the call API of section 7; a `NONE` that throws ENG-7005 like `Workers.NONE` |
-| `java/engine-host/.../process/guard.py` | resident-memory watchdog in fork mode; `RLIMIT_AS` as backstop; import hook; extra read paths for maps (P3) |
-| `java/engine-host/.../process/boot.py`, `channel.py` | the manifest check at start (section 5); a progress frame for batches (P4); scrubbed environment |
-| `java/engine-host/.../process/JavaWorker.java`, `WorkerSet.java` | cgroup v2 detection and per-worker child group; the environment allow-list; exit 86 words |
-| `java/engine-host-arrow/.../ArrowTableFiles.java` | the new types of section 4; `map` over `FileChannel`/`MappedByteBuffer` and Arrow's file reader |
-| `python/drishti_client.py`, `python/drishti_flight.py` | unchanged by P0 (P6 may add a Flight worker transport, see `PYTHON-FLIGHT.md`) |
+**Counters (M9).** The catalogue counts every call per function reference, whatever its source: calls, failures, retries, p50 and p95 of the last
+512 and the last error with its time. They are the rows of **Admin → Compute → Functions**, of `GET /api/v1/admin/compute` (`functions`) and of
+`python tools/drishti.py compute functions [--json]`; the two actions (`clear`, `recheck`) need a reason and are audited as `function-clear` and
+`function-recheck`.
 
-**drishti-engines** (the one SDK and the engine; P1, P2, P4, P5)
-
-| File | Change |
-|---|---|
-| `python/worker/src/drishti_engine_python/` | add `function.py` (decorator, `Ctx`), `manifest.py` (read and check), `packages.py` (`importlib.metadata` check); merge `contract.py` and `engine.py` with the `drishti_compute` names; `frames.py` gains the new types, memory-mapped results |
-| `python/engine/.../PythonEngine.java`, `PythonPool.java`, `PoolSettings.java` | read function lists from pack manifests; pools named in the manifest; resident-memory settings; the `network` pool |
-| new `python/engine/.../FunctionCatalogue.java` | registers `<pack>/<name>@<version>` in the catalogue with RBAC, licence and audit |
-| `python/engine/src/main/resources/META-INF/drishti-engine/python.engine.yaml`, `python.codes.yaml` | new settings and the codes of section 7 and `PYT-4003` |
-| `java/engine-analytics/.../python/PythonFunction.java`, `PythonFunctionClient.java` | keep; `PythonFunctionClient` reads its specs from the manifest instead of its own settings |
-
-**drishti** (the consumers; P1, with the i11a breaking scope)
-
-| File | Change |
-|---|---|
-| `compute/drishti-compute/src/main/python/drishti_compute/` (all of it) and `config/compute/compute.yaml` | deleted after the move; `ComputeService` and the pivot-function client call `PythonFunctions` |
-| `examples/packs/compute-demo/pack.yaml` | gets a `python:` block (the demo's path-sum becomes a declared function) |
-| `kernel/drishti-engine/.../` pack manifest reader, `kernel/drishti-server/...` | the `python:` key parsed and validated (section 3); Admin lists the functions |
-| module Python (`energy_analytics_py` in drishti-modules) | imports `drishti_engine_python`; the alias of section 2 covers one release |
-
-**Build order in i11:** P1 (one package, aliases) then P2 (manifest, decorator, catalogue, call API) and P3 (maps, types, memory), then
-P5 (manifest check, health, retry rules) and P4 (streaming). The packages check of section 5 can land with P2.
-
-## 9. Tests the i11 builders write (so this page is checkable)
-
-- Manifest: every example above parses; each invalid form (unknown type, duplicate name, bad range, missing entry) fails with its words.
-- Types: a round trip of every row of the table in section 4 for Java, the file and pyarrow, with nulls, NaN and empty tables.
-- Memory: a worker maps a file larger than its resident cap and reads it fully (passes); a worker holding private memory over the cap exits
-  86 (fork mode with cgroup, with the watchdog only, and warm mode).
-- Packages: a missing distribution, a wrong version and a wrong interpreter each switch the right functions off with the exact command in
-  the words; nothing is installed (the test environment is checked unchanged).
-- Sandbox: a socket, a subprocess, a write outside scratch, an undeclared import and a read outside the granted paths each fail with named words, in
-  standard and strict.
-- Failure: a function that crashes three times is switched off; a `pure` one is retried once, a non-pure one is not; a partial result is
-  never mapped.
-- Parity: a function called from Java, from an engine and from a Sutra expression returns the same table.
-
-## 10. Open items for the owner
-
-1. The SDK name stays `drishti_engine_python` and the alias names of `drishti_compute` live for one release: OK?
-2. pyarrow is required, and the pure-Python Arrow reader goes (an interpreter without pyarrow runs no Drishti Python function): OK?
-3. Resident-memory cap by cgroup v2 where delegated, else the watchdog (both with `RLIMIT_AS` as a backstop at four times): OK?
-4. The `network` pool is approved per pack by an administrator: OK, or never?
+**Not built.** The `batches` and `aggregate` function kinds (a function is `kind: table`); a cgroup v2 limit; an import hook that holds imports to
+the manifest's `requires`; the approved `network` pool; a per-function permission key in the manifest (`people: true` and the `functions:<pack>`
+family do that job); a Java `PythonFunctions` service of its own (the catalogue is the one call API); remote workers (`PYTHON-FLIGHT.md`).
