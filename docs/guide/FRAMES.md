@@ -92,4 +92,18 @@ and `health()`), and the engine does the rest.
   operation the worker cannot check on a machine is added to the unsupported list by `unsupportedOperations`.
 - **Checks.** `Plan.check(sources)` runs the schema checks of the contract (unknown column, wrong type, a missing source) before any file is written, with the same words as the Java engine.
 
+## 7. Larger than memory
+
+A source that is a file is never read into the heap. `FrameArrow.open(file)` maps a one-batch Arrow IPC file; its float64 columns are views over the map and its text and integer columns are decoded
+only when read in Java. The Polars engine hands such a file to the worker by its path.
+
+- **The streaming rule.** The engine adds up the sizes of the source files of one call. At or above `streamingAbove` (the host's `compute.frames.streaming-above`, 256 MB unless set) the worker runs
+  the plan in Polars' streaming engine, which works through the file in pieces; below it the plan runs in the ordinary engine. The answers are the same: the parity fixture runs both ways.
+- **What must fit.** The worker's private memory is capped by its pool (`memory`), and the mapped input is not counted against it (file pages are the operating system's to drop and reload).
+  The answer must fit: it is one record batch of at most 2 GB. A `pivot` collects its input before it spreads it, so the input of a pivot must fit in memory; filter or aggregate it first.
+- **Measured.** A `group_by` with 1,000 groups over 100,000,000 rows of two float64 columns (1.6 GB, one record batch) runs in a pool of 512 MB; the 1,000 sums equal one pass of Java over the same
+  mapped views within a relative 1e-9, and the JVM allocates under 1 MB for the call (`FrameStreamingTest`).
+- **As a person.** The host runs the same call as the caller (`FrameService.collect(lazyFrame, viewer)`), so the scheduling limits of the pool count the person and not the system user. Which rows
+  and columns a person may see is decided before the file is handed over, never by the worker.
+
 See also: [choosing the right function](CHOOSING.md) and [pitfalls and memory](PITFALLS.md).
