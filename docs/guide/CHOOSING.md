@@ -97,12 +97,12 @@ chunk and so works on data larger than the heap and larger than 2 GiB. The signa
 
 ## Coming
 
-The Python runtime exists as a design, not code, in 0.1.0; nothing on this page depends on it.
+The Python runtime is built in the platform repositories (the worker seam, the SDK and the framework's compute module), not in this library; nothing on this page depends on it.
 
 - **Native libraries** are built: `math-native-openblas` runs BLAS and LAPACK through OpenBLAS behind the same functions, with the Java code as the reference and the fallback; see
   [Native linear algebra](NATIVE-LINALG.md), [NATIVE.md](../NATIVE.md) and [Tutorial 13](../tutorials/13-native-or-java.md).
 - **The Python runtime.** Pack-declared Python functions called from Java and from the engine, with one SDK, a function manifest, a defined mapping of types
-  and nulls, a memory cap and a security model; and Arrow Flight for workers on another machine. The designs are [PYTHON-RUNTIME.md](../PYTHON-RUNTIME.md) and
+  and nulls, a memory limit and a security model; Arrow Flight for workers on another machine is a design only. The runtime is [PYTHON-RUNTIME.md](../PYTHON-RUNTIME.md) and
   [PYTHON-FLIGHT.md](../PYTHON-FLIGHT.md). The recorded rule for risk numbers is that official figures are computed in Java on the server and Python is for
   analytics, transforms and models; this library's measures are the Java ones.
 - **A Polars frame engine** reached through the Python runtime, with the Java engine as the fallback: designed in the frames guide, section 5, and [FRAME-CONTRACT](../FRAME-CONTRACT.md).

@@ -38,7 +38,7 @@ dependency. It is not published to any registry: consumers build it from source.
 |---|---|
 | `java/` | Maven wrapper, parent pom, modules `math-bom`, `math-core`, `math-native-openblas`, `math-simd`, `math-arrow`, `math-frame`, `math-examples`, `math-guards` (and `math-bench`, only with `-Pbench`) |
 | `docs/FRAME-CONTRACT.md` | the Frame contract, the plan format and the parity fixture specification |
-| `docs/PYTHON-RUNTIME.md` | the Python runtime design note and its contract (one SDK, function manifest, types and nulls, memory cap, security) |
+| `docs/PYTHON-RUNTIME.md` | the Python runtime as built (one SDK, function manifest, types and nulls, memory limit, security, the mapped hand-off, counters) |
 | `docs/PYTHON-FLIGHT.md` | remote Python workers over Arrow Flight: design only (slice P6) |
 | `docs/guide/` | the guides: the maths, the algorithm, accuracy and complexity of each family |
 | `docs/tutorials/` | hands-on tutorials whose code and output are checked against `math-examples` |
@@ -81,7 +81,7 @@ Tests use fixed seeds and small sizes.
 - [Parallel chunk execution, the SIMD module and benchmarks](docs/guide/PARALLEL.md); [benchmark layout](docs/BENCHMARK.md)
 - [Statistics, part 3](docs/guide/STATISTICS-3.md): regression, principal components, robust statistics, time series, GARCH
 - [Applied maths](docs/guide/APPLIED.md): interpolation and surfaces, optimisation, simulation, quadratic forms
-- [The Python runtime](docs/PYTHON-RUNTIME.md): design note and contract for pack-declared Python functions (design only)
+- [The Python runtime](docs/PYTHON-RUNTIME.md): pack-declared Python functions as built: worker pools, the mapped Arrow hand-off, counters
 - [Remote Python workers over Arrow Flight](docs/PYTHON-FLIGHT.md): design only, with the file contract and sizing
 - [Memory](docs/MEMORY.md): spans, mapped files, workspace, leases, the Arrow adapter
 - [Tutorial 1: views, one summation order, matrix products, a Cholesky solve](docs/tutorials/01-views-and-cholesky.md)
