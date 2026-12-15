@@ -12,8 +12,8 @@ author: Ashutosh Sinha
 # Drishti Math
 
 Drishti Math is a standalone Drishti product: the maths and statistics of Drishti in one place, working on **views over
-buffers the host owns** (heap arrays, direct and memory-mapped buffers), with pure-Java kernels that always work and, as designed, native libraries
-behind the same functions (not built). It takes numbers and returns numbers; it never takes a trade, an instrument or a payoff, and it has no Drishti
+buffers the host owns** (heap arrays, direct and memory-mapped buffers), with pure-Java kernels that always work and optional native libraries
+behind the same functions (BLAS and LAPACK through OpenBLAS, with a switch back to Java). It takes numbers and returns numbers; it never takes a trade, an instrument or a payoff, and it has no Drishti
 dependency. It is not published to any registry: consumers build it from source.
 
 ## What works today
@@ -26,9 +26,10 @@ dependency. It is not published to any registry: consumers build it from source.
 | Sorting | sorted, argsort, select (k-th), topK under the IEEE total order, ties by lower index |
 | BLAS | axpy, scal, gemv, ger, gemm (tiled; each cell equals the dot product bit for bit) |
 | Decompositions | Cholesky, LU with partial pivoting, solve |
-| Memory | `Span` (chunks addressed by `long`), `MappedFile`, `Workspace` (cap, pooled off-heap slabs, spill), `Lease`, chunked reductions `SpanReduce`; `math-arrow` views over Arrow float64 columns |
+| Memory | `Span` (chunks addressed by `long`), `MappedFile`, `Workspace` (cap, pooled off-heap slabs, spill), `Lease`, chunked reductions `SpanReduce`; `math-arrow` views over Arrow float64 columns and `MappedArrowFile`, an Arrow IPC file mapped read-only and read in place (no allocator, no copy) |
+| Parallel | `parallel.ChunkPool`: chunks of one reduction run on a bounded pool the host creates and closes, with the same bits as one thread and cancellation; `math-simd` element-wise kernels (add, sub, mul, div, axpy, scale, abs, sqrt, clamp, exp, log) bit-equal to their scalar twins |
 | Applied maths | interpolation of curves and surfaces on supplied nodes (linear, log-linear, natural and not-a-knot splines, monotone PCHIP, bilinear, bicubic); optimisation (Brent, Nelder-Mead, L-BFGS, Levenberg-Marquardt, linear and quadratic programs); simulation (factor draws, resampling, Brownian bridge, exact GBM and mean-reverting paths); quadratic forms (`QuadraticForms`: the root `sqrt(w' R w)`, Euler shares, the two-level form) |
-| Frames | `math-frame`: `Frame`, `Column` (float64 as a `Vec` view), `Expr`, a lazy plan (`LazyFrame`) that checks every step and writes as canonical JSON, and the Java frame engine (select, filter, with-columns, group-by, inner and left joins, as-of join, sort, concat, pivot, unpivot, rolling and cumulative windows); the parity fixture every frame engine must meet |
+| Frames | `math-frame`: `Frame`, `Column` (float64 as a `Vec` view), `Expr`, a lazy plan (`LazyFrame`) that checks every step and writes as canonical JSON, and the Java frame engine (select, filter, with-columns, group-by, inner and left joins, as-of join, sort, concat, pivot, unpivot, rolling and cumulative windows); the parity fixture every frame engine must meet; `math-frame-polars`: a second frame engine that sends the canonical plan and Arrow IPC files to a Polars worker and maps the answer file back, so a frame larger than memory is answered in a bounded pool |
 | Native | `math-native-openblas`: BLAS and LAPACK through the bundled OpenBLAS behind guards, a canary and a live switch to Java; the Java kernels always serve when it cannot ([NATIVE.md](docs/NATIVE.md)) |
 | Health | `DrishtiMath.health()`: UP, DEGRADED or DOWN with reasons in words |
 
@@ -36,7 +37,7 @@ dependency. It is not published to any registry: consumers build it from source.
 
 | Folder | What |
 |---|---|
-| `java/` | Maven wrapper, parent pom, modules `math-bom`, `math-core`, `math-native-openblas`, `math-simd`, `math-arrow`, `math-frame`, `math-examples`, `math-guards` (and `math-bench`, only with `-Pbench`) |
+| `java/` | Maven wrapper, parent pom, modules `math-bom`, `math-core`, `math-native-openblas`, `math-simd`, `math-arrow`, `math-frame`, `math-frame-polars`, `math-examples`, `math-guards` (and `math-bench`, only with `-Pbench`) |
 | `docs/FRAME-CONTRACT.md` | the Frame contract, the plan format and the parity fixture specification |
 | `docs/PYTHON-RUNTIME.md` | the Python runtime as built (one SDK, function manifest, types and nulls, memory limit, security, the mapped hand-off, counters) |
 | `docs/PYTHON-FLIGHT.md` | remote Python workers over Arrow Flight: design only (slice P6) |
@@ -60,7 +61,8 @@ All under `com.ash.drishtiplatform.math`. Each package has a `package-info.java`
 | `linalg`, `linalg.sparse`, `fft`, `special` | decompositions, BLAS, nearest correlation, `QuadraticForms`; sparse and conjugate gradient; FFT; special functions |
 | `stats.descriptive`, `.distribution`, `.test`, `.regression`, `.multivariate`, `.robust`, `.series`, `.sketch` | statistics by job |
 | `interp`, `optim`, `random`, `sim` | interpolation, optimisation, random streams and generators, simulation |
-| `frame`, `frame.model` (`math-frame`), `arrow` (`math-arrow`) | frames and the lazy plan; Arrow views |
+| `parallel` | the chunk pool and its rules |
+| `frame`, `frame.model` (`math-frame`), `frame.polars` (`math-frame-polars`), `arrow` (`math-arrow`) | frames and the lazy plan; the Polars-backed frame engine; Arrow views |
 
 ## Build and test
 
