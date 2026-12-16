@@ -106,4 +106,27 @@ only when read in Java. The Polars engine hands such a file to the worker by its
 - **As a person.** The host runs the same call as the caller (`FrameService.collect(lazyFrame, viewer)`), so the scheduling limits of the pool count the person and not the system user. Which rows
   and columns a person may see is decided before the file is handed over, never by the worker.
 
+## 8. The in-process option (R2)
+
+The Polars engine runs in a worker process (route R1: the host writes the sources as Arrow files, asks the pool, and maps the answer file). The alternative, R2, is a Rust library called inside the host's own process, which would
+save the trip to the worker. Whether that is worth building was decided by measurement, not by argument: the framework's benchmark document (section "Frame engines") runs six plans (a grouped aggregate with a quantile, a filter with a computed column,
+a join with a filter, a two-key sort, a rolling mean with a running sum, and an as-of join) over 100,000, 1,000,000 and 10,000,000 trades on the Java engine, on Polars through the pool, on Polars in one process (the collect alone) and on DuckDB, with
+every answer checked equal to a relative 1e-9.
+
+**The rule.** The hop share of a plan is the time through the pool minus the time of the in-process collect, divided by the time through the pool. R2 is recommended only if the median hop share over the six plans is at least 30% at 1,000,000 rows
+**and** at least 15% at 10,000,000 rows; otherwise the recommendation is to stay on R1.
+
+| Rows | Median hop share, the rule's measure | Rule needs | With the host's Arrow write of the sources taken out | With that and the write of the answer taken out |
+|---:|---:|---:|---:|---:|
+| 100,000 | 68.2% | not counted | 61.3% | 29.7% |
+| 1,000,000 | 82.9% | at least 30% | 60.9% | 36.6% |
+| 10,000,000 | 94.3% | at least 15% | 61.7% | 44.0% |
+
+**Verdict.** The median hop share is 82.9% at 1,000,000 rows and 94.3% at 10,000,000 rows, above both thresholds, so by the rule R2 is recommended; the owner decides, and nothing for R2 is planned until then.
+
+**How to read it.** The figure the rule counts is an upper bound on what R2 saves, because the pool's time also holds work that any engine pays when it is given a heap frame: the Arrow write of the sources (0.5 s to 1 s for a plan's sources at 10,000,000 rows), Polars' conversion and write of the answer, and
+the decoding of an answer's text and integer columns into the heap. With both writes taken out the share is still 36.6% and 44.0% at the two sizes, above the thresholds, so the verdict does not depend on that choice. Two things the table does not say. A fresh process starts Polars' thread pool in its first collect, which makes the in-process figure a little higher than a warm library's, so the share is, if anything, understated. And no engine wins every plan: at 100,000 rows the Java engine
+is faster than Polars through the pool for all six plans (8.5 to 62 ms against 110 to 170 ms); at 10,000,000 rows the in-process Polars collect is the fastest for five plans (39 to 526 ms) and DuckDB for the grouped aggregate (55 ms against 351 ms), and
+DuckDB's rolling and running sums take 2.6 s against 75 ms for Polars. The full table, the memory figures and the command to run it again are in the benchmark document.
+
 See also: [choosing the right function](CHOOSING.md) and [pitfalls and memory](PITFALLS.md).
