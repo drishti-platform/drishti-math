@@ -3,7 +3,7 @@
 
 Entries are written per release; the work of the next release is listed first, under Unreleased.
 
-## Unreleased (0.1.0)
+## 0.2.0 (2026-12-15)
 
 - **`docs/PYTHON-RUNTIME.md` describes what shipped (M6 to M9 of the platform)**: it was the design note and contract of slice P0. It is now the page of the built runtime: the one SDK and the engine's worker pools, the function manifest as read, the types, the resident-memory limit (pool and per function, fork and warm), the checked packages, the sandbox as it is, the mapped Arrow hand-off (leases, the kept IPC result) and the function counters, with a list of what is not built. `PYTHON-FLIGHT.md`, `README.md` and the choosing guide follow.
 - **Frames over Polars, the Java side (M10 F2a)**: new module `math-frame-polars` (route R1): `PolarsFrameEngine` (a `FrameEngine` that sends the canonical plan JSON and Arrow IPC files to a worker and maps the answer file back), the host interface `FrameWorker`, and `FrameArrow` (`write`, `read`, `open`: Arrow IPC files to and from frames, float64 columns as views over the map). `math-frame` gains `Plan.check(sources)` (the build-time checks every engine runs, used by the Java engine too). Tests: `PlanCheckTest`, `FrameArrowTest`, `PolarsFrameEngineTest`; `ImportRulesTest` names the new module among those that may import Arrow.
