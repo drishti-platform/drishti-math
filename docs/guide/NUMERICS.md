@@ -98,7 +98,7 @@ Ties are broken by the lower index everywhere, so each function is deterministic
 `sorted`, `topK`) on seeded data with many ties, on all-equal and already-sorted data, and with NaN and signed zero.
 
 **Memory.** Each call copies the keys (8 bytes per element). A bounded-heap, chunked form over a mapped file (a histogram select) comes with
-the statistics slices; the VaR rank rules of Drishti Risk are built on top of these functions later and keep their own tie rules.
+the statistics guides; the VaR rank rules of Drishti Risk are built on top of these functions and keep their own tie rules.
 
 ## 6. BLAS
 

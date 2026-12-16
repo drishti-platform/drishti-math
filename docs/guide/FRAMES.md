@@ -54,7 +54,7 @@ filter below a sort; neither changes the result (a filter keeps a subsequence, a
 
 **Choices to know.** (1) Division is always float64. (2) A float64 `sum` is the library's pairwise sum, so it does not depend on the group's size or position; a running `cum_sum` is a plain left-to-right sum
 (each step is one addition, which is what a running total is). (3) The `std` of fewer than `ddof + 1` values is null, not NaN. (4) `median` and `quantile` refuse NaN in the values, as the quantile family does; filter them first.
-(5) Text is ordered by code point, not by UTF-16 unit. (6) Group-by, join and sort are in memory: the streaming forms for input larger than memory come with the lake hand-off (slice F3).
+(5) Text is ordered by code point, not by UTF-16 unit. (6) Group-by, join and sort are in memory: the Java frame engine has no streaming form for input larger than memory; the Polars-backed frame engine (`math-frame-polars`) answers a frame larger than memory.
 (7) `rolling_*` of an `int64` column keeps `int64` for sum, min and max and gives float64 for mean and std.
 
 ## 4. Edge cases

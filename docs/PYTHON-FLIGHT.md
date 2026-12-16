@@ -1,11 +1,10 @@
 <!-- Copyright (c) 2026 Ashutosh Sinha. Proprietary: see LICENSE. -->
-# Remote Python workers over Arrow Flight: design only (slice P6)
+# Remote Python workers over Arrow Flight: design only
 
-Status: design only, as the slice plan says ("Arrow Flight for remote workers: design only; the build is sized after it"). Nothing here is
-built, and no platform repository changes in i10b; every file named below is an i11 (or later) change. It extends
-`docs/PYTHON-RUNTIME.md` (the local runtime as built): read that page first. It uses the facts of the existing Flight service in drishti
-(`FlightConfiguration`, `FlightBackends`, `config/engines/flight.yaml`: port 18815, TLS always on, optional mutual TLS, per-read limits by
-role, audit) and of the Python client `drishti_flight.py` in drishti-api, read on the `i10/develop` origin branches with `git show` only.
+Status: design only. Nothing here is built: the Python runtime serves local workers only, and every file named below as new does not exist. It
+extends [PYTHON-RUNTIME.md](PYTHON-RUNTIME.md) (the local runtime as built): read that page first. It builds on the Flight service the Drishti
+server already offers for data out (the Flight configuration `config/engines/flight.yaml`: port 18815, TLS always on, optional mutual TLS,
+per-read limits by role, audit) and on the Python client `drishti_flight.py` in drishti-api.
 
 ## 1. The question
 
@@ -139,40 +138,33 @@ A local call with mapped inputs pays nothing for data. A remote call pays the ne
 tutorial-size input (10,000 positions by 509 scenarios, 41 MB) costs a few tens of milliseconds, and the 200K by 509 case (0.8 GB)
 close to a second each way, plus TLS and the filtering at the data service. A remote pool therefore pays for functions whose compute time
 is far above their transfer time (models, simulations, GPU work); it does not pay for thin transforms, which stay local. The manifest
-`pool:` line makes the choice per function. The first build is judged against these figures in the F4/S9 benchmark slot, not against
-guesses; **no benchmark is run in this slice**.
+`pool:` line makes the choice per function. These are arithmetic from the link speed, not measurements: a build would be judged against a measured run.
 
-## 7. The contract for i11 and later: exact files
+## 7. What a build would change
 
-Nothing in the frozen repositories changes for i10b. After the local runtime (P1, P2, P3, P5) is built, the remote transport is built
-as slice **P7** (new; sized below), in this order:
+Nothing below exists. The remote transport would come after the local runtime and touch these places, in this order:
 
-| Repository | File (on `i10/develop` today) | Change |
+| Repository | File | Change |
 |---|---|---|
 | drishti-api | `java/engine-api/.../engine/WorkerSpec.java` | `transport` (`local` or `flight`), `hosts`, `data` (`pull` or `push`), `allowDataClasses`; validation words as the existing checks |
 | drishti-api | `java/engine-host/.../process/` new `FlightWorker.java` | the `Worker` over the control actions of section 3.1; `WorkerSet` picks local or flight by the spec |
 | drishti-api | `java/engine-host/.../process/JavaWorker.java`, `WorkerSet.java` | unchanged behaviour; the common supervisor words shared with `FlightWorker` |
-| drishti-api | `python/drishti_flight.py` | the parts-in-parallel reader is reused by the daemon (moved into the SDK, or imported from it, one copy) |
+| drishti-api | `python/drishti_flight.py` | the parts-in-parallel reader is reused by the daemon (one copy) |
 | drishti-engines | `python/worker/src/drishti_engine_python/` new `serve.py` (daemon), `tickets.py` (client side of call tickets) | the Flight server of section 3; children as in `worker.py` |
 | drishti-engines | `python/engine/.../PythonPool.java`, `PoolSettings.java` | pool `transport` and the daemon list; the data-class gate |
-| drishti | `capabilities/drishti-cap-pivot/.../flight/` new `CallTickets.java`; `FlightBackends.java`, `DataOutController.java` | issue, verify and burn single-use tickets; the remote worker named in the audit line; result `DoPut` accepted on a result descriptor |
+| drishti | the Flight data service (`FlightBackends`, `DataOutController`) and a new `CallTickets` | issue, verify and burn single-use tickets; the remote worker named in the audit line; result `DoPut` accepted on a result descriptor |
 | drishti | `config/engines/flight.yaml` | a `workers:` block: client CA for daemons, ticket lifetime, concurrent remote calls, data classes |
-| drishti | docs: `docs/guides/INTEGRATION_GUIDE.md`, `docs/tutorials/17-data-out-with-arrow-flight.md` | a section on remote workers and a tutorial step |
 
-**Sizing (builder hours, for the plan, not a promise):** control actions and `FlightWorker` 18; daemon and tickets 22; data service
-changes (tickets, result `DoPut`, audit) 16; pools, balance, health 10; security tests (mTLS, replayed ticket, wrong table, data-class
-refusal, strict sandbox in the daemon) 14; docs and tutorial 10. About **90 h** in all, after P1 to P3; not before.
-
-**Tests the builders write:** a daemon on the loopback with a self-signed CA runs a pure function through pull and through push (the
+**Tests a build would carry:** a daemon on the loopback with a self-signed CA runs a pure function through pull and through push (the
 results equal the local call byte for byte); a replayed ticket, a ticket for another table and an expired one are each refused; a daemon killed
 mid-call gives `ENG-7001` and a retry; the data-class gate refuses before any ticket is made; a stalled stream fails naming its stage;
 a version-hash mismatch keeps a daemon DOWN with the reason.
 
-## 8. Open items for the owner
+## 8. Decisions before a build
 
-1. Is a remote Python worker wanted in i11 at all, or only designed (this page)? The local runtime does not depend on it.
-2. Pull with push as the fallback (recommended), or push only for simplicity?
-3. Daemon deployment: the operator deploys the pack's Python folder and `drishti_engine_python` to the remote machine (recommended), or does
-   Drishti ship them over the control channel? Shipping code to another machine is not recommended.
-4. Data classes: is there a classification of tables today that the data-class gate can read, or does i11 define one? **VERIFY** in the
-   entitlements capability of drishti (`drishti-cap-entitlements`) when P7 opens.
+1. Whether a remote Python worker is wanted at all: the local runtime does not depend on it.
+2. Pull with push as the fallback (recommended), or push only for simplicity.
+3. Daemon deployment: the operator deploys the pack's Python folder and `drishti_engine_python` to the remote machine (recommended); Drishti
+   shipping code to another machine over the control channel is not recommended.
+4. Data classes: the gate needs a classification of tables that the entitlements capability can read; whether one exists today is to be
+   checked in the framework when a build opens.

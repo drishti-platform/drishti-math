@@ -24,7 +24,7 @@ signatures, with their complexity and accuracy lines, are in the generated [refe
 5. **Every access through a span checks a `Lease`.** After the host closes the lease, access throws a `MathException` that names the
    storage, instead of reading released memory.
 6. **Algorithms that can be chunked are**: they read a span once, in order, through one block of 128 values, and keep O(1) or O(log n)
-   state. Algorithms that need the whole matrix say so up front (later slices).
+   state. Algorithms that need the whole matrix say so up front.
 
 Heap use is bounded and documented per function; off-heap use is bounded by the workspace cap; the operating system pages mapped data in
 and out, so resident memory follows what is being read, not the file size.
@@ -62,7 +62,7 @@ Apache Commons Math 3.6.1, which is on the **test** classpath only, as an indepe
 **`gemvRows(a, rows, cols, x, y)`.** `y := A x` for a row-major `rows x cols` matrix held in one span, for example a mapped P&L store with
 one row per position and one column per scenario. Row `i` is read once into one heap row of `cols` values and `y[i] = Reduce.dot(row_i, x)`:
 the same bits as the dot product of that row. Heap: `8 cols` bytes, whatever `rows` is; time O(rows cols); the file is read once, in order, so the
-operating system's read-ahead works. (A row-blocked `gemm` over a span follows in a later slice, with the LAPACK work.)
+operating system's read-ahead works. (A row-blocked `gemm` over a span is not provided.)
 
 ## 4. MappedFile: a file of float64 values as a span
 
@@ -123,7 +123,7 @@ null slots, so `vec` refuses it in words and `ArrowViews.nullsAsNaN(column)` cop
 allocator)` copies a view into a new column the caller closes. `math-arrow` is the only module that imports Arrow (a guard checks it). It depends on
 `arrow-vector` and `arrow-memory-core` 19.0.0, which bring Jackson and SLF4J as their own dependencies; the host chooses the allocator implementation
 (`arrow-memory-netty` or `arrow-memory-unsafe`) and, on Java 17 and later, passes `--add-opens=java.base/java.nio=ALL-UNNAMED`, as for any Arrow use. The Arrow C
-Data Interface for hand-off between libraries comes with the access slice.
+Data Interface for hand-off between libraries is not provided.
 
 ## 7b. Mapped Arrow files
 
@@ -141,7 +141,7 @@ Data Interface for hand-off between libraries comes with the access slice.
 
 ## 9. What is not here yet
 
-Chunked statistics (quantiles by histogram select, covariance by blocks, normal equations: the statistics slices), a row-blocked `gemm` over spans,
+Chunked statistics (quantiles by histogram select, covariance by blocks, normal equations), a row-blocked `gemm` over spans,
 the native zero-copy path, `plan()` for algorithms that need the whole matrix (decompositions, part 2), and the Arrow C Data Interface.
 
 See also: [Tutorial 10](tutorials/10-arrow-in-and-out.md) (Arrow columns in and out), [pitfalls and memory](guide/PITFALLS.md).

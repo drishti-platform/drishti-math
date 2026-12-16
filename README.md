@@ -40,7 +40,9 @@ dependency. It is not published to any registry: consumers build it from source.
 | `java/` | Maven wrapper, parent pom, modules `math-bom`, `math-core`, `math-native-openblas`, `math-simd`, `math-arrow`, `math-frame`, `math-frame-polars`, `math-examples`, `math-guards` (and `math-bench`, only with `-Pbench`) |
 | `docs/FRAME-CONTRACT.md` | the Frame contract, the plan format and the parity fixture specification |
 | `docs/PYTHON-RUNTIME.md` | the Python runtime as built (one SDK, function manifest, types and nulls, memory limit, security, the mapped hand-off, counters) |
-| `docs/PYTHON-FLIGHT.md` | remote Python workers over Arrow Flight: design only (slice P6) |
+| `docs/PYTHON-FLIGHT.md` | remote Python workers over Arrow Flight: design only |
+| `docs/BENCHMARK.md` | the benchmark harness (`math-bench`, `-Pbench`) and its results table; no baseline is measured yet |
+| `docs/NATIVE.md`, `docs/MEMORY.md`, `docs/COOKBOOK.md` | the native libraries and the Java switch; spans, mapped files, workspace, leases; short recipes |
 | `docs/guide/` | the guides: the maths, the algorithm, accuracy and complexity of each family |
 | `docs/tutorials/` | hands-on tutorials whose code and output are checked against `math-examples` |
 | `docs/reference/` | generated from the sources: `python tools/math.py docs` (`--check` fails when stale) |
@@ -71,7 +73,13 @@ java/mvnw -f java/pom.xml clean install
 ```
 
 Java 21 and a Maven cache holding JUnit 5.11.4 and Apache Arrow 19.0.0 (for `math-arrow`) are enough; there is no network access at build time beyond what the cache already holds.
-Tests use fixed seeds and small sizes.
+Tests use fixed seeds and small sizes. The benchmarks are never part of the build (`java/mvnw -f java/pom.xml -Pbench ...`, then `python tools/math.py bench --quiet-machine`; see [BENCHMARK](docs/BENCHMARK.md)). The reference pages are checked with `python tools/math.py docs --check`.
+
+## IDE
+
+Open `java/pom.xml` as the project in **IntelliJ IDEA** (JDK 21 as the project SDK, Maven runner JRE: Use Project JDK) or in **VS Code** (Extension Pack for Java).
+`tools/*.py` (standard library only) open in **PyCharm** with any Python 3 interpreter; nothing here needs a virtual environment or an installed package.
+This repository has no checked-in run configurations; run the Maven goals above from the IDE's Maven tool window.
 
 ## Documents
 
@@ -101,7 +109,7 @@ Tests use fixed seeds and small sizes.
 - [Tutorial 13: the same calls, native or Java](docs/tutorials/13-native-or-java.md)
 - [Tutorial 14: parallel chunks with the same bits, cancellation, element-wise kernels](docs/tutorials/14-parallel-chunks.md)
 - [Cookbook](docs/COOKBOOK.md): twenty short recipes, checked against the code
-- [Choosing the right function](docs/guide/CHOOSING.md), with the designs for native libraries and the Python runtime
+- [Choosing the right function](docs/guide/CHOOSING.md); [native linear algebra](docs/guide/NATIVE-LINALG.md); [native libraries](docs/NATIVE.md); [how consumers use it](docs/guide/CONSUMERS.md)
 - [Memory on large data, accuracy and pitfalls](docs/guide/PITFALLS.md), area by area
 - [Reference](docs/reference/README.md)
 - [CHANGELOG](CHANGELOG.md), [THIRD-PARTY-NOTICES](THIRD-PARTY-NOTICES.md)

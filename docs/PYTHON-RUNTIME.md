@@ -1,8 +1,7 @@
 <!-- Copyright (c) 2026 Ashutosh Sinha. Proprietary: see LICENSE. -->
-# The Python runtime: what is built (M6 to M9 of i11)
+# The Python runtime: what is built
 
-Status: built. This page describes the runtime as the platform repositories ship it: drishti-api (the worker seam and its sandbox,
-engine API 0.1.6 to 0.1.7), drishti-engines (the one SDK, `drishti_engine_python`, and the python engine), the Drishti framework
+Status: built. This page describes the runtime as the platform repositories ship it: drishti-api (the worker seam and its sandbox), drishti-engines (the one SDK, `drishti_engine_python`, and the python engine), the Drishti framework
 (`compute/drishti-compute`, the function catalogue, Admin and Health) and Drishti Math (the Arrow readers the host maps with). The operator's
 view is OPERATIONS_GUIDE section 15 of the framework; the pack author's is `python/README.md` of drishti-engines; the byte-level rules are
 the engine API specification, sections 5.4 and 19.8. Not built, and said so in section 9: a cgroup limit, an import hook, the `network`
@@ -169,7 +168,7 @@ the next start.
 
 ## 9. Counters and what is not built
 
-**Counters (M9).** The catalogue counts every call per function reference, whatever its source: calls, failures, retries, p50 and p95 of the last
+**Counters.** The catalogue counts every call per function reference, whatever its source: calls, failures, retries, p50 and p95 of the last
 512 and the last error with its time. They are the rows of **Admin → Compute → Functions**, of `GET /api/v1/admin/compute` (`functions`) and of
 `python tools/drishti.py compute functions [--json]`; the two actions (`clear`, `recheck`) need a reason and are audited as `function-clear` and
 `function-recheck`.

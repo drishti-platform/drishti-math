@@ -148,7 +148,7 @@ out.printf("10 intercept %.3f (se %.3f), slope %.3f (se %.3f), R squared %.3f%n"
 
 ## 11. Interpolate a curve of nodes
 
-`MONOTONE_CUBIC` never overshoots between nodes (a rate curve that rises stays rising); `Extrapolation.FLAT` holds the last value beyond the nodes, which is a convention you must choose on purpose. Line 11; [Quant part 2](guide/QUANT-2.md).
+`MONOTONE_CUBIC` never overshoots between nodes (a rate curve that rises stays rising); `Extrapolation.FLAT` holds the last value beyond the nodes, which is a convention you must choose on purpose. Line 11; see [Applied maths](guide/APPLIED.md).
 
 <!-- include: Cookbook#r11 -->
 ```java
