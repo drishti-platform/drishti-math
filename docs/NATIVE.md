@@ -15,10 +15,10 @@ whoever runs a server or builds a launcher; how to call the functions is the [gu
 
 | Library | Used for | Module | Version | Licence |
 |---|---|---|---|---|
-| OpenBLAS with LAPACKE | BLAS 1 to 3 (`gemm`, `gemv`, `dot`, `axpy`) and Cholesky, LU, QR, symmetric eigen, SVD | `math-native-openblas` | 0.3.26 in JavaCPP presets 1.5.10 (`org.bytedeco:openblas` 0.3.26-1.5.10) | BSD 3-Clause |
+| OpenBLAS with LAPACKE | BLAS 1 to 3 (`gemm`, `gemv`, `dot`, `axpy`) and Cholesky, LU, QR, symmetric eigen, SVD | `math-native-openblas` | 0.3.34 in JavaCPP presets 1.5.14 (`org.bytedeco:openblas` 0.3.34-1.5.14) | BSD 3-Clause |
 
 The libraries come in the jars of the two classifiers `linux-x86_64` and `windows-x86_64`; `openblas-platform` is never used. **Nothing is installed on a server**: JavaCPP unpacks
-the library from the jar on first use. JavaCPP 1.5.10 is the only code that loads it; Drishti Math writes no JNI. The pinned jar was checked to expose LAPACKE
+the library from the jar on first use. JavaCPP 1.5.14 is the only code that loads it; Drishti Math writes no JNI. The pinned jar was checked to expose LAPACKE
 (`LAPACKE_dpotrf`, `dgetrf`, `dgeqrf`, `dorgqr`, `dsyev`, `dgesdd`, `dgels` and the rest), and the parity suite runs every factorisation through it.
 
 | Platform | Serves |

@@ -35,7 +35,7 @@ final class OpenBlasKernels {
         return openblas.blas_get_num_threads();
     }
 
-    /** {@code 0.3.26} from the preset's own version ({@code 0.3.26-1.5.10}), or null. */
+    /** {@code 0.3.34} from the preset's own version ({@code 0.3.34-1.5.14}), or null. */
     static String version() {
         try (InputStream in = openblas.class.getResourceAsStream("/META-INF/maven/org.bytedeco/openblas/pom.properties")) {
             if (in == null) {

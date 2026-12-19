@@ -68,7 +68,7 @@ public final class OpenBlasProvider implements LinearAlgebraProvider {
         }
     }
 
-    /** The bundled OpenBLAS's version ({@code 0.3.26}) without loading the library, or null. A host builds the key of a recorded verdict from it. */
+    /** The bundled OpenBLAS's version ({@code 0.3.34}) without loading the library, or null. A host builds the key of a recorded verdict from it. */
     public static String bundledVersion() {
         return OpenBlasKernels.version();
     }
