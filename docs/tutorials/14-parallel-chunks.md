@@ -87,7 +87,7 @@ out.printf("row 0 %.2f, row 1999 %.2f, smallest %.2f%n", y[0], y[rows - 1], Arra
 
 `Elementwise` holds counted loops over `double[]` ranges (add, sub, mul, div, axpy, scale, abs, sqrt, clamp, exp, log). They are written so that the JIT
 vectorises them, they need no JVM flag, and every element is one rounding (no fused multiply-add), so the bits equal a scalar loop. `exp` and `log` call
-`StrictMath`, which gives the same bits on every JVM and CPU. The explicit JDK Vector API is an incubator module on Java 21 and is not used.
+`StrictMath`, which gives the same bits on every JVM and CPU. The explicit JDK Vector API is an incubator module on Java 25 and is not used.
 
 <!-- include: ParallelChunks#elementwise -->
 ```java

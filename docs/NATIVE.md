@@ -23,8 +23,8 @@ the library from the jar on first use. JavaCPP 1.5.10 is the only code that load
 
 | Platform | Serves |
 |---|---|
-| Linux x86-64 (64-bit Java 21) | OpenBLAS |
-| Windows x86-64 (64-bit Java 21; DLLs are unpacked by Java, no `.exe` is involved) | OpenBLAS |
+| Linux x86-64 (64-bit Java 25) | OpenBLAS |
+| Windows x86-64 (64-bit Java 25; DLLs are unpacked by Java, no `.exe` is involved) | OpenBLAS |
 | macOS, ARM, 32-bit Java | the Java kernels, with a `DEGRADED` health that names the platform |
 
 ## 2. What the host must set
@@ -32,7 +32,7 @@ the library from the jar on first use. JavaCPP 1.5.10 is the only code that load
 | Setting | Meaning |
 |---|---|
 | `-Dorg.bytedeco.javacpp.cachedir=<folder>` | **Required for native**: the folder the library is unpacked into (a folder the host names, never `~/.javacpp` or `/tmp`). Without it nothing is unpacked, the Java kernels serve, and `health()` says so. |
-| `--enable-native-access=ALL-UNNAMED` | Java 21 warns without it; later JDKs block native loading without it. The module's jar carries `Enable-Native-Access` for an executable jar. |
+| `--enable-native-access=ALL-UNNAMED` | Java 25 warns without it; a later JDK blocks native loading without it. The module's jar carries `Enable-Native-Access` for an executable jar. |
 | `-Dorg.bytedeco.javacpp.maxPhysicalBytes=0` | Optional: turns off JavaCPP's resident-memory check when the host runs its own limits. |
 | `-Ddrishti.math.native=auto` or `java` | The mode at start-up: `auto` (default) serves native where it can, `java` serves Java only and raises no warning. |
 | `-Ddrishti.math.native.canary-hours=6` | Hours between the canary runs (0 switches the canary off). |

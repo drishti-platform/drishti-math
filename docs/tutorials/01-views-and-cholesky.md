@@ -15,7 +15,7 @@ prints. The module's tests compare the page with the code, so the page cannot dr
 java/mvnw -f java/pom.xml -pl math-examples -am test
 ```
 
-The build needs only the JDK 21 and the Maven cache; drishti-math is built from source and is not published (see the README).
+The build needs only the JDK 25 and the Maven cache; drishti-math is built from source and is not published (see the README).
 
 ## 1. Views: the same numbers from a heap array and from a direct buffer
 

@@ -3,6 +3,10 @@
 
 Entries are written per release; the work of the next release is listed first, under Unreleased.
 
+## Unreleased
+
+- **Java 25 (i12).** The build level, the enforcer rule and the compiler plugin move to Java 25 (`[25,26)`, plugin 3.14.1); Java 21 is retired.
+
 ## 0.2.0 (2026-12-15)
 
 - **The in-process option (R2), decided by measurement (M10 F4)**: `docs/guide/FRAMES.md` section 8 gives the rule (R2 is recommended only if the median hop share over six plans is at least 30% at 1,000,000 rows and at least 15% at 10,000,000 rows), the measured shares (82.9% and 94.3%; 36.6% and 44.0% with the sources' and the answer's Arrow writes taken out) and the verdict: R2 is recommended, the owner decides. The benchmark itself is the framework's (`FrameEnginesBench`).
