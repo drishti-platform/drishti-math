@@ -5,6 +5,7 @@ Entries are written per release; the work of the next release is listed first, u
 
 ## Unreleased
 
+- **Build plugins (i12).** maven-compiler-plugin 3.16.0.
 - **Java 25 (i12).** The build level, the enforcer rule and the compiler plugin move to Java 25 (`[25,26)`, plugin 3.14.1); Java 21 is retired.
 
 ## 0.2.0 (2026-12-15)
