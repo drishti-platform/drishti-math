@@ -16,6 +16,9 @@
       <dependency><groupId>${project.groupId}</groupId><artifactId>math-frame</artifactId><version>${project.version}</version></dependency>
       <dependency><groupId>${project.groupId}</groupId><artifactId>math-frame-polars</artifactId><version>${project.version}</version></dependency>
       <dependency><groupId>${project.groupId}</groupId><artifactId>math-native-openblas</artifactId><version>${project.version}</version></dependency>
+      <!-- previews (i12): optional, not wired; see docs/NATIVE.md sections 6 and 7 -->
+      <dependency><groupId>${project.groupId}</groupId><artifactId>math-native-ffm</artifactId><version>${project.version}</version></dependency>
+      <dependency><groupId>${project.groupId}</groupId><artifactId>math-simd-vector</artifactId><version>${project.version}</version></dependency>
     </dependencies>
   </dependencyManagement>
 </project>
