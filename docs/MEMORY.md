@@ -71,7 +71,7 @@ operating system's read-ahead works. (A row-blocked `gemm` over a span is not pr
 `chunkDoubles` values (default 2^27, 1 GiB; a `ByteBuffer` holds under 2 GiB), each mapped separately, so a file of any length is one span.
 Arrow and Parquet store little-endian; the byte order is a parameter so that the same code reads big-endian data.
 
-**Lifetime.** `close()` closes the lease and the file channel. Java 21 has no explicit unmap: the operating system releases the mapping when the
+**Lifetime.** `close()` closes the lease and the file channel. A mapped `ByteBuffer` has no explicit unmap: the operating system releases the mapping when the
 garbage collector releases the buffers, which is why safety rests on the lease and not on the mapping. On Linux a file can be deleted while mapped;
 the workspace closes the channel first and then deletes, and on a platform that refuses it says so in its health reasons and removes the file at exit.
 

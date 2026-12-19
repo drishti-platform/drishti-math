@@ -47,7 +47,7 @@ The large-data suite runs with `-Xmx256m`.
 
 Package `com.ash.drishtiplatform.math.simd`: `Elementwise` (add, sub, mul, div, axpy, scale, abs, sqrt, clamp, exp, log on `double[]` ranges). The loops are counted loops over primitive arrays with no data-dependent branch, which the JIT
 auto-vectorises; there is **no `--enable-preview` and no `--add-modules jdk.incubator.vector`**. Every element costs one rounding, so the result equals the scalar twin on every JVM (`StrictMath` for `exp` and `log`). The JDK Vector API
-(an incubator module on Java 21) stays unused until the benchmark shows a gain of 1.5 times or more over these loops for a kernel; it would then be a separate, optional build with a scalar twin of the same order. Reductions are not in this module: their order is the pairwise order above, which a vector lane layout would change.
+(an incubator module on Java 25) stays unused until the benchmark shows a gain of 1.5 times or more over these loops for a kernel; it would then be a separate, optional build with a scalar twin of the same order. Reductions are not in this module: their order is the pairwise order above, which a vector lane layout would change.
 
 ## Benchmarks
 

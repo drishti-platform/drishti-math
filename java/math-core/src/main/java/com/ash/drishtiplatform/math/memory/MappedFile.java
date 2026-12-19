@@ -22,7 +22,7 @@ import java.nio.file.Path;
  * being materialised.
  *
  * <p>The file is read-only ({@link #openReadOnly}) or created and writable ({@link #create}). {@link #close()} closes the lease, so any later
- * access through the span throws; the operating system unmaps the memory when the garbage collector releases the buffers (Java 21 has no
+ * access through the span throws; the operating system unmaps the memory when the garbage collector releases the buffers (a mapped buffer has no
  * explicit unmap).
  */
 public final class MappedFile implements AutoCloseable {

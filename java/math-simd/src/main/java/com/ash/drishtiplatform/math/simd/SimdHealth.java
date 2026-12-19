@@ -10,7 +10,7 @@ import java.util.List;
 
 /**
  * Health of the SIMD module. The kernels need no flag and no native code, so the module is UP whenever it loads; it says in words that the
- * explicit JDK Vector API path is not in use (it is an incubator module on Java 21: it needs {@code --add-modules jdk.incubator.vector} and is
+ * explicit JDK Vector API path is not in use (it is an incubator module on Java 25: it needs {@code --add-modules jdk.incubator.vector} and is
  * adopted only for a kernel where the benchmark shows a gain of 1.5 times or more over the auto-vectorised loop).
  */
 public final class SimdHealth {

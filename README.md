@@ -2,7 +2,7 @@
 # Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. Drishti Math. Proprietary: see LICENSE.
 product: Drishti Math
 summary: One home for the maths and statistics of Drishti, on views over host-owned buffers, with pure-Java kernels and optional natives.
-language: Java 21
+language: Java 25
 status: 0.2.0, released (tag v0.2.0); 0.1.0 was a preview
 licence: proprietary (LICENSE)
 author: Ashutosh Sinha
@@ -72,12 +72,12 @@ All under `com.ash.drishtiplatform.math`. Each package has a `package-info.java`
 java/mvnw -f java/pom.xml clean install
 ```
 
-Java 21 and a Maven cache holding JUnit 5.11.4 and Apache Arrow 19.0.0 (for `math-arrow`) are enough; there is no network access at build time beyond what the cache already holds.
+Java 25 and a Maven cache holding JUnit 5.11.4 and Apache Arrow 19.0.0 (for `math-arrow`) are enough; there is no network access at build time beyond what the cache already holds.
 Tests use fixed seeds and small sizes. The benchmarks are never part of the build (`java/mvnw -f java/pom.xml -Pbench ...`, then `python tools/math.py bench --quiet-machine`; see [BENCHMARK](docs/BENCHMARK.md)). The reference pages are checked with `python tools/math.py docs --check`.
 
 ## IDE
 
-Open `java/pom.xml` as the project in **IntelliJ IDEA** (JDK 21 as the project SDK, Maven runner JRE: Use Project JDK) or in **VS Code** (Extension Pack for Java).
+Open `java/pom.xml` as the project in **IntelliJ IDEA** (JDK 25 as the project SDK, Maven runner JRE: Use Project JDK) or in **VS Code** (Extension Pack for Java).
 `tools/*.py` (standard library only) open in **PyCharm** with any Python 3 interpreter; nothing here needs a virtual environment or an installed package.
 This repository has no checked-in run configurations; run the Maven goals above from the IDE's Maven tool window.
 

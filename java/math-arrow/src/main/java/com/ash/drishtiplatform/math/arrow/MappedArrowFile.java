@@ -42,7 +42,7 @@ import org.apache.arrow.flatbuf.Type;
  * dictionary) and {@code list_float64[w]} (a fixed-size list of float64). It refuses, in words, compressed bodies, big-endian files, delta
  * dictionaries, more than one dictionary batch for a field, any other type, and a torn file (a missing magic or footer).
  *
- * <p>{@link #close()} drops this object's references to the map; Java 21 has no explicit unmap, so the operating system releases the memory
+ * <p>{@link #close()} drops this object's references to the map; a mapped buffer has no explicit unmap, so the operating system releases the memory
  * when the last slice is collected, and the file may be deleted only by its owner's lease (on Windows after that).
  */
 public final class MappedArrowFile implements AutoCloseable {
