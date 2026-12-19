@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved.
+  Drishti Math. Proprietary: see the LICENSE file at the root of this repository.
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <parent><groupId>com.ash.drishtiplatform.math</groupId><artifactId>math-parent</artifactId><version>0.2.0</version></parent>
+  <artifactId>math-native-ffm</artifactId>
+  <name>Drishti Math native BLAS and LAPACK over the foreign-function API (PREVIEW: serves only in mode ffm)</name>
+  <description>Preview in i12: a second OpenBLAS provider with downcall handles written by hand (java.lang.foreign), loading the same libopenblas file the
+    bundled bytedeco jars carry, behind the same guards, canary and breaker as math-native-openblas. Never the default: it serves only with
+    drishti.math.native=ffm or DrishtiMath.setMode(FFM). The default switch and the removal of the JavaCPP provider are i13.</description>
+  <dependencies>
+    <dependency><groupId>${project.groupId}</groupId><artifactId>math-core</artifactId><version>${project.version}</version></dependency>
+    <!-- the guards, the canary, the packing and the carrier jars of the library file: shared with the JavaCPP provider (one way) -->
+    <dependency><groupId>${project.groupId}</groupId><artifactId>math-native-openblas</artifactId><version>${project.version}</version></dependency>
+    <dependency><groupId>org.junit.jupiter</groupId><artifactId>junit-jupiter</artifactId><scope>test</scope></dependency>
+  </dependencies>
+  <build>
+    <plugins>
+      <plugin><artifactId>maven-surefire-plugin</artifactId>
+        <configuration>
+          <argLine>-Xmx256m --enable-native-access=ALL-UNNAMED</argLine>
+          <systemPropertyVariables>
+            <!-- the host's unpack folder, as for the JavaCPP provider -->
+            <org.bytedeco.javacpp.cachedir>${project.build.directory}/native-cache</org.bytedeco.javacpp.cachedir>
+            <org.bytedeco.javacpp.maxPhysicalBytes>0</org.bytedeco.javacpp.maxPhysicalBytes>
+          </systemPropertyVariables>
+        </configuration></plugin>
+      <plugin><artifactId>maven-jar-plugin</artifactId>
+        <configuration><archive><manifestEntries><Enable-Native-Access>ALL-UNNAMED</Enable-Native-Access></manifestEntries></archive></configuration></plugin>
+    </plugins>
+  </build>
+</project>

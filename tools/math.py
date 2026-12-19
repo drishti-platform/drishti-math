@@ -5,9 +5,10 @@
 
   python tools/math.py docs          write docs/reference/*.md from the @MathFunction annotations and Javadoc of the sources
   python tools/math.py docs --check  fail (exit 1) when the committed reference pages differ from what the sources give
-  python tools/math.py bench --quiet-machine [--large]
-                                     build math-bench (-Pbench) and run the JMH classes (and the large-data suite); results go to the console
-                                     for docs/BENCHMARK.md. Refuses without --quiet-machine: benchmarks need a machine with nothing else running.
+  python tools/math.py bench --quiet-machine [--large] [--preview]
+                                     build math-bench (-Pbench) and run the JMH classes (and the large-data suite; and the preview suites of
+                                     math-simd-vector and math-native-ffm); results go to the console for docs/BENCHMARK.md. Refuses without
+                                     --quiet-machine: benchmarks need a machine with nothing else running.
 
 The frame types (math-frame) are described by the Javadoc of their public methods; each type gets one page.
 
@@ -111,6 +112,12 @@ def bench(argv):
     subprocess.run(["java", "-jar", str(jar)], check=True)
     if "--large" in argv:
         subprocess.run(["java", "-Xmx256m", "-cp", str(jar), "com.ash.drishtiplatform.math.bench.LargeDataSuite", str(scratch)], check=True)
+    if "--preview" in argv:
+        # the incubator Vector API needs its module flag; the FFM provider needs native access (both only here, never in a launcher)
+        subprocess.run(["java", "--add-modules", "jdk.incubator.vector", "-Xmx256m", "-cp", str(jar), "com.ash.drishtiplatform.math.bench.WidenedSumsSuite",
+                        str(scratch)], check=True)
+        subprocess.run(["java", "--enable-native-access=ALL-UNNAMED", "-Xmx256m", "-cp", str(jar), "com.ash.drishtiplatform.math.bench.NativeBlasSuite",
+                        str(scratch)], check=True)
     return 0
 
 

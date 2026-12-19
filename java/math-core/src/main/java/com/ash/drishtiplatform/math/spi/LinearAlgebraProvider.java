@@ -22,6 +22,14 @@ public interface LinearAlgebraProvider extends MathProvider {
         return false;
     }
 
+    /**
+     * True for a PREVIEW provider (i12: the foreign-function OpenBLAS binding): it serves only in {@link DrishtiMath.Mode#FFM}, never in
+     * {@link DrishtiMath.Mode#AUTO}, and its health counts only in that mode.
+     */
+    default boolean preview() {
+        return false;
+    }
+
     /** The registry entry of a native provider; null for the Java provider. */
     default NativeInfo nativeInfo() {
         return null;
