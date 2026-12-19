@@ -28,7 +28,7 @@
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <project.build.outputTimestamp>2026-01-01T00:00:00Z</project.build.outputTimestamp>
     <junit.version>5.14.5</junit.version>
-    <arrow.version>19.0.0</arrow.version>
+    <arrow.version>20.0.0</arrow.version>
     <!-- test scope only, as a cross-check reference; never in main scope (guarded) -->
     <commons.math3.version>3.6.1</commons.math3.version>
     <!-- the pinned native binding (same as Drishti Risk and Drishti): exact versions, two classifiers only -->

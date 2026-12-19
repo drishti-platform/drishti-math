@@ -121,7 +121,7 @@ received the span, which is the rule of section 1. Code that must be safe agains
 through the view (tested). `ArrowViews.span(lease, columns)` makes one span of one chunk per record batch. A column with nulls would expose garbage under the
 null slots, so `vec` refuses it in words and `ArrowViews.nullsAsNaN(column)` copies it into a heap array with NaN for each null. `ArrowViews.toArrow(vec, name,
 allocator)` copies a view into a new column the caller closes. `math-arrow` is the only module that imports Arrow (a guard checks it). It depends on
-`arrow-vector` and `arrow-memory-core` 19.0.0, which bring Jackson and SLF4J as their own dependencies; the host chooses the allocator implementation
+`arrow-vector` and `arrow-memory-core` 20.0.0, which bring Jackson and SLF4J as their own dependencies; the host chooses the allocator implementation
 (`arrow-memory-netty` or `arrow-memory-unsafe`) and, on Java 17 and later, passes `--add-opens=java.base/java.nio=ALL-UNNAMED`, as for any Arrow use. The Arrow C
 Data Interface for hand-off between libraries is not provided.
 

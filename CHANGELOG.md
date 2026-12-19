@@ -5,6 +5,7 @@ Entries are written per release; the work of the next release is listed first, u
 
 ## Unreleased
 
+- **Arrow 20.0.0 (i12).** `arrow.version` 19.0.0 to 20.0.0 (one Arrow version across the platform libraries).
 - **Java 25 (i12).** The build level, the enforcer rule and the compiler plugin move to Java 25 (`[25,26)`, plugin 3.14.1); Java 21 is retired.
 
 ## 0.2.0 (2026-12-15)
