@@ -143,7 +143,7 @@ final class FfmKernels {
         return library.toString();
     }
 
-    /** {@code 0.3.26} from the library's own configuration string ({@code OpenBLAS 0.3.26 ...}), or null. */
+    /** {@code 0.3.34} from the library's own configuration string ({@code OpenBLAS 0.3.34 ...}), or null. */
     String version() {
         Matcher m = Pattern.compile("OpenBLAS\\s+(\\d+\\.\\d+\\.\\d+)").matcher(config);
         return m.find() ? m.group(1) : null;
