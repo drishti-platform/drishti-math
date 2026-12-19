@@ -22,7 +22,8 @@ import jdk.incubator.vector.VectorSpecies;
  * <p>The sum of each column is a chain of additions in row order, so the order is the one of the plain loop
  * ({@link #addRowsIntoScalar}, the twin): both give the same bits, NaN and infinities included (widening a float is exact; each addition rounds
  * once, lane by lane). The vector path loads as many floats as the preferred double vector has lanes, widens them in one conversion and adds
- * them to the accumulators; the tail of a row narrower than a vector runs the scalar loop.
+ * them to the accumulators, four rows per load and store of the accumulators (still in row order); the columns past the last whole vector and
+ * the last rows run the scalar loop.
  *
  * <p>Needs {@code --add-modules jdk.incubator.vector}. Not called by anything in i12.
  */
@@ -41,18 +42,44 @@ public final class WidenedSums {
         int lanes = DOUBLES.length();
         int bound = width - width % lanes;
         long rowBytes = 4L * width;
-        for (long r = from; r < to; r++) {
+        long r = from;
+        // four rows at a time: each accumulator vector is loaded once, gets the four rows in row order, and is stored once
+        for (; r + 4 <= to; r += 4) {
+            long b0 = r * rowBytes;
+            for (int j = 0; j < bound; j += lanes) {
+                long o = b0 + 4L * j;
+                DoubleVector a = DoubleVector.fromArray(DOUBLES, acc, j);
+                a = a.add(widen(rows, o));
+                a = a.add(widen(rows, o + rowBytes));
+                a = a.add(widen(rows, o + 2 * rowBytes));
+                a = a.add(widen(rows, o + 3 * rowBytes));
+                a.intoArray(acc, j);
+            }
+            for (int j = bound; j < width; j++) {
+                long o = b0 + 4L * j;
+                double v = acc[j];
+                v += rows.get(FLOAT_LE, o);
+                v += rows.get(FLOAT_LE, o + rowBytes);
+                v += rows.get(FLOAT_LE, o + 2 * rowBytes);
+                v += rows.get(FLOAT_LE, o + 3 * rowBytes);
+                acc[j] = v;
+            }
+        }
+        for (; r < to; r++) {
             long base = r * rowBytes;
             int j = 0;
             for (; j < bound; j += lanes) {
-                DoubleVector w = (DoubleVector) FloatVector.fromMemorySegment(FLOATS, rows, base + 4L * j, ByteOrder.LITTLE_ENDIAN)
-                        .convertShape(VectorOperators.F2D, DOUBLES, 0);
-                DoubleVector.fromArray(DOUBLES, acc, j).add(w).intoArray(acc, j);
+                DoubleVector.fromArray(DOUBLES, acc, j).add(widen(rows, base + 4L * j)).intoArray(acc, j);
             }
             for (; j < width; j++) {
                 acc[j] += rows.get(FLOAT_LE, base + 4L * j);
             }
         }
+    }
+
+    /** {@code lanes} floats at byte {@code offset}, widened exactly into doubles. */
+    private static DoubleVector widen(MemorySegment rows, long offset) {
+        return (DoubleVector) FloatVector.fromMemorySegment(FLOATS, rows, offset, ByteOrder.LITTLE_ENDIAN).convertShape(VectorOperators.F2D, DOUBLES, 0);
     }
 
     /** The scalar twin: the plain loop, rows in order, columns in order. The reference of the parity tests. */

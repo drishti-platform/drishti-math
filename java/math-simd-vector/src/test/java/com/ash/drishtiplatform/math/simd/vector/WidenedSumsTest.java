@@ -108,6 +108,9 @@ class WidenedSumsTest {
                 threeWays(seg, width, 5, 6, width + 1, "width " + width + ", one row");
                 threeWays(seg, width, 11, 30, width + 2, "width " + width + ", rows 11..30");
                 threeWays(seg, width, 9, 9, width + 3, "width " + width + ", no row");
+                for (int count = 1; count <= 9; count++) {                 // whole blocks of four rows and every remainder
+                    threeWays(seg, width, 3, 3 + count, width + 10L * count, "width " + width + ", " + count + " rows from row 3");
+                }
             }
         }
     }
