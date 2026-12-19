@@ -17,8 +17,10 @@ import java.util.ServiceLoader;
  * is on the class path and its library loaded.
  *
  * <p><b>Mode.</b> {@link Mode#AUTO} (the default) serves native where a provider is available and falls back to Java, with the reason in
- * {@link #health()}; {@link Mode#JAVA} serves Java only and reports no warning (an explicit choice). The start-up value is the system property
- * {@code drishti.math.native} ({@code auto} or {@code java}); {@link #setMode} changes it live. Drishti never fails to start over a native library.
+ * {@link #health()}; {@link Mode#JAVA} serves Java only and reports no warning (an explicit choice); {@link Mode#FFM} (PREVIEW, i12) serves
+ * only a preview provider (the OpenBLAS binding over the Java foreign-function API, {@code math-native-ffm}), Java otherwise. A preview provider
+ * never serves in {@link Mode#AUTO}. The start-up value is the system property {@code drishti.math.native} ({@code auto}, {@code java} or
+ * {@code ffm}); {@link #setMode} changes it live. Drishti never fails to start over a native library.
  */
 public final class DrishtiMath {
     /** Which implementation serves linear algebra. */
@@ -26,7 +28,9 @@ public final class DrishtiMath {
         /** Native where available, Java otherwise (with a warning in the health). */
         AUTO,
         /** Java only, by choice. */
-        JAVA
+        JAVA,
+        /** PREVIEW: the preview providers only (the foreign-function OpenBLAS binding), Java otherwise (with a warning in the health). */
+        FFM
     }
 
     private static final JavaProvider JAVA = new JavaProvider();
@@ -35,7 +39,7 @@ public final class DrishtiMath {
     private static final List<MathProvider> PROVIDERS = new ArrayList<>(List.of(JAVA));
     private static final LinearAlgebra SWITCH = new SwitchableLinearAlgebra(DrishtiMath::selected);
     private static final ArrayBlas ARRAY_SWITCH = new SwitchableArrayBlas(DrishtiMath::selectedArray);
-    private static volatile Mode mode = "java".equals(System.getProperty("drishti.math.native", "auto").trim().toLowerCase(Locale.ROOT)) ? Mode.JAVA : Mode.AUTO;
+    private static volatile Mode mode = startMode();
 
     static {
         try {
@@ -58,6 +62,20 @@ public final class DrishtiMath {
     }
 
     private DrishtiMath() {
+    }
+
+    /** The mode named by {@code drishti.math.native}: {@code java}, {@code ffm}, anything else {@code auto}. */
+    static Mode startMode() {
+        return switch (System.getProperty("drishti.math.native", "auto").trim().toLowerCase(Locale.ROOT)) {
+            case "java" -> Mode.JAVA;
+            case "ffm" -> Mode.FFM;
+            default -> Mode.AUTO;
+        };
+    }
+
+    /** Whether a native provider may serve in a mode: non-preview ones in AUTO, preview ones in FFM, none in JAVA. */
+    private static boolean admitted(LinearAlgebraProvider n, Mode m) {
+        return m == Mode.AUTO ? !n.preview() : m == Mode.FFM && n.preview();
     }
 
     /** The registered providers, in order: {@code java} first. */
@@ -94,12 +112,16 @@ public final class DrishtiMath {
     }
 
     /**
-     * Switches live, with no restart. Back to {@link Mode#AUTO} each native provider runs its self-test against Java again first and serves only if it
-     * passes; the returned health says how it went. Cluster-wide switching and its audit belong to the host that calls this.
+     * Switches live, with no restart. Back to {@link Mode#AUTO} (or to {@link Mode#FFM}) each native provider the mode admits runs its self-test
+     * against Java again first (a preview provider loads then) and serves only if it passes; the returned health says how it went. Cluster-wide
+     * switching and its audit belong to the host that calls this.
      */
     public static MathHealth setMode(Mode m) {
-        if (m == Mode.AUTO) {
+        if (m != Mode.JAVA) {
             for (LinearAlgebraProvider n : NATIVES) {
+                if (!admitted(n, m)) {
+                    continue;
+                }
                 try {
                     n.retest();
                 } catch (RuntimeException e) {
@@ -111,13 +133,21 @@ public final class DrishtiMath {
         return health();
     }
 
-    /** The native registry: one entry per native library, whether it is loaded and serving, and why not in words. */
+    /**
+     * The native registry: one entry per native library, whether it is loaded and serving, and why not in words. The entry with
+     * {@code serving == true} is the provider that answers (at most one).
+     */
     public static List<NativeInfo> natives() {
         List<NativeInfo> r = new ArrayList<>();
+        Mode m = mode;
         for (LinearAlgebraProvider n : NATIVES) {
             NativeInfo i = n.nativeInfo();
             if (i != null) {
-                r.add(mode == Mode.JAVA && i.serving() ? new NativeInfo(i.name(), i.version(), i.library(), i.platform(), i.loaded(), false, "switched off (mode java)") : i);
+                if (i.serving() && !admitted(n, m)) {
+                    String why = m == Mode.JAVA ? "switched off (mode java)" : n.preview() ? "preview: serves only in mode ffm" : "not selected (mode " + m.name().toLowerCase(Locale.ROOT) + ")";
+                    i = new NativeInfo(i.name(), i.version(), i.library(), i.platform(), i.loaded(), false, why);
+                }
+                r.add(i);
             }
         }
         return r;
@@ -125,12 +155,14 @@ public final class DrishtiMath {
 
     /**
      * The health of the library: the worst of its providers, with every reason. A native provider that is absent or that fell back is DEGRADED with
-     * the reason, never DOWN; in {@link Mode#JAVA} natives are not consulted (an explicit choice raises no warning). Never throws.
+     * the reason, never DOWN; only the natives the mode admits are consulted (in {@link Mode#JAVA} none: an explicit choice raises no warning;
+     * a preview provider only in {@link Mode#FFM}). Never throws.
      */
     public static MathHealth health() {
         List<MathHealth> all = new ArrayList<>();
+        Mode m = mode;
         for (MathProvider p : PROVIDERS) {
-            if (mode == Mode.JAVA && p instanceof LinearAlgebraProvider l && l.isNative()) {
+            if (p instanceof LinearAlgebraProvider l && l.isNative() && !admitted(l, m)) {
                 continue;
             }
             try {
@@ -139,7 +171,10 @@ public final class DrishtiMath {
                 all.add(MathHealth.down("provider " + p.name() + " failed its health check: " + e));
             }
         }
-        if (mode == Mode.AUTO) {
+        if (m == Mode.FFM && NATIVES.stream().noneMatch(LinearAlgebraProvider::preview)) {
+            all.add(MathHealth.degraded("mode ffm: no preview provider on the class path (math-native-ffm); the Java kernels serve"));
+        }
+        if (m != Mode.JAVA) {
             for (String e : LOAD_ERRORS) {
                 all.add(MathHealth.degraded(e));
             }
@@ -148,9 +183,10 @@ public final class DrishtiMath {
     }
 
     private static LinearAlgebra selected() {
-        if (mode == Mode.AUTO) {
+        Mode m = mode;
+        if (m != Mode.JAVA) {
             for (LinearAlgebraProvider n : NATIVES) {
-                LinearAlgebra k = n.linearAlgebra();
+                LinearAlgebra k = admitted(n, m) ? n.linearAlgebra() : null;
                 if (k != null) {
                     return k;
                 }
@@ -160,9 +196,10 @@ public final class DrishtiMath {
     }
 
     private static ArrayBlas selectedArray() {
-        if (mode == Mode.AUTO) {
+        Mode m = mode;
+        if (m != Mode.JAVA) {
             for (LinearAlgebraProvider n : NATIVES) {
-                ArrayBlas k = n.arrayBlas();
+                ArrayBlas k = admitted(n, m) ? n.arrayBlas() : null;
                 if (k != null) {
                     return k;
                 }

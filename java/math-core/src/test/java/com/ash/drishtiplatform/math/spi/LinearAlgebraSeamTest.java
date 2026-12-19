@@ -70,6 +70,37 @@ class LinearAlgebraSeamTest {
     }
 
     @Test
+    void modeFfmWithoutAPreviewProviderServesJavaAndSaysWhy() {
+        DrishtiMath.Mode start = DrishtiMath.mode();
+        try {
+            MathHealth h = DrishtiMath.setMode(DrishtiMath.Mode.FFM);
+            assertEquals(MathHealth.State.DEGRADED, h.state());
+            assertTrue(h.reasons().get(0).contains("no preview provider"), h.reasons().toString());
+            assertEquals("java", DrishtiMath.linearAlgebra().name());
+            assertEquals("java", DrishtiMath.arrayBlas().name());
+        } finally {
+            DrishtiMath.setMode(start);
+        }
+    }
+
+    @Test
+    void theStartModeIsReadFromTheProperty() {
+        String old = System.getProperty("drishti.math.native");
+        try {
+            for (String[] c : new String[][] {{"java", "JAVA"}, {" FFM ", "FFM"}, {"auto", "AUTO"}, {"other", "AUTO"}}) {
+                System.setProperty("drishti.math.native", c[0]);
+                assertEquals(DrishtiMath.Mode.valueOf(c[1]), DrishtiMath.startMode(), c[0]);
+            }
+        } finally {
+            if (old == null) {
+                System.clearProperty("drishti.math.native");
+            } else {
+                System.setProperty("drishti.math.native", old);
+            }
+        }
+    }
+
+    @Test
     void javaIsTheOnlyProviderHere() {
         assertEquals(1, DrishtiMath.providers().size());
         assertTrue(DrishtiMath.providers().get(0) instanceof LinearAlgebraProvider);
