@@ -77,7 +77,7 @@ class FfmParityTest {
 
     @Test
     void theLibraryIsTheBundledOneWithOneThread() {
-        assertEquals("0.3.26", kernels.version(), "the version from the library's own configuration string");
+        assertEquals("0.3.34", kernels.version(), "the version from the library's own configuration string");
         assertEquals(1, kernels.threads());
         assertTrue(kernels.library().contains("drishti-math-ffm"), kernels.library());
         String hash = OpenBlasProvider.bundledLibraryHash();

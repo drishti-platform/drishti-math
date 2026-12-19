@@ -61,7 +61,7 @@ class FfmRegistryTest {
         assertTrue(DrishtiMath.arrayBlas().isNative());
         NativeInfo f = entry(FfmOpenBlasProvider.NAME);
         assertTrue(f.loaded() && f.serving(), f.toString());
-        assertEquals("0.3.26", f.version());
+        assertEquals("0.3.34", f.version());
         assertTrue(f.library().contains("drishti-math-ffm"), f.library());
         NativeInfo j = entry("openblas");
         assertFalse(j.serving());
