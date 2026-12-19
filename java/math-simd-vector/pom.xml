@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved.
+  Drishti Math. Proprietary: see the LICENSE file at the root of this repository.
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <parent><groupId>com.ash.drishtiplatform.math</groupId><artifactId>math-parent</artifactId><version>0.2.0</version></parent>
+  <artifactId>math-simd-vector</artifactId>
+  <name>Drishti Math SIMD on the JDK Vector API (PREVIEW: incubator module, optional, nothing depends on it)</name>
+  <description>Preview in i12: the float32-rows-widened-into-float64-sums kernel on jdk.incubator.vector, with its scalar twin (same order, same bits). Only this
+    module compiles and tests with add-modules jdk.incubator.vector; no launcher, server or other module depends on it (wiring is i13).</description>
+  <dependencies>
+    <dependency><groupId>${project.groupId}</groupId><artifactId>math-core</artifactId><version>${project.version}</version></dependency>
+    <dependency><groupId>org.junit.jupiter</groupId><artifactId>junit-jupiter</artifactId><scope>test</scope></dependency>
+  </dependencies>
+  <build>
+    <plugins>
+      <plugin><artifactId>maven-compiler-plugin</artifactId>
+        <configuration><compilerArgs><arg>--add-modules</arg><arg>jdk.incubator.vector</arg></compilerArgs></configuration></plugin>
+      <plugin><artifactId>maven-surefire-plugin</artifactId>
+        <configuration><argLine>-Xmx256m --add-modules jdk.incubator.vector</argLine></configuration></plugin>
+    </plugins>
+  </build>
+</project>

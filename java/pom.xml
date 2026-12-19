@@ -16,6 +16,8 @@
     <module>math-core</module>
     <module>math-native-openblas</module>
     <module>math-simd</module>
+    <!-- PREVIEW (i12): the JDK Vector API kernels; add-modules jdk.incubator.vector in its own pom only; nothing depends on it -->
+    <module>math-simd-vector</module>
     <module>math-arrow</module>
     <module>math-frame</module>
     <module>math-frame-polars</module>
