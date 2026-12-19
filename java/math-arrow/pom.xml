@@ -30,7 +30,7 @@
             <goals><goal>enforce</goal></goals>
             <configuration combine.self="override">
               <rules>
-                <requireJavaVersion><version>[21,)</version></requireJavaVersion>
+                <requireJavaVersion><message>needs Java 25</message><version>[25,26)</version></requireJavaVersion>
                 <bannedDependencies>
                   <excludes>
                     <exclude>org.springframework*:*</exclude>
