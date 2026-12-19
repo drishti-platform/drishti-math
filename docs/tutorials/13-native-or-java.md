@@ -103,7 +103,7 @@ Add `math-native-openblas` next to `math-core`, name the folder for the unpacked
 java --enable-native-access=ALL-UNNAMED -Dorg.bytedeco.javacpp.cachedir=/var/lib/drishti/native-cache ...
 ```
 
-With that, the first line reads `provider: openblas, native: true`, the registry lists `openblas 0.3.26 on linux-x86_64`, and every other line is as below. Without the folder
+With that, the first line reads `provider: openblas, native: true`, the registry lists `openblas 0.3.34 on linux-x86_64`, and every other line is as below. Without the folder
 named nothing is unpacked, the provider line stays `java`, and `health()` says why. To run with every native off, start with `-Ddrishti.math.native=java`.
 
 ## The whole output

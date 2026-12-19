@@ -6,6 +6,7 @@ Entries are written per release; the work of the next release is listed first, u
 ## Unreleased
 
 - **Java 25 (i12).** The build level, the enforcer rule and the compiler plugin move to Java 25 (`[25,26)`, plugin 3.14.1); Java 21 is retired.
+- **JavaCPP 1.5.14 and OpenBLAS 0.3.34 (i12).** `javacpp.version` 1.5.10 to 1.5.14, `openblas.version` 0.3.26 to 0.3.34-1.5.14; classifiers stay linux and windows x86-64. The BLAS parity suite, the self-test and the canary pass unchanged.
 
 ## 0.2.0 (2026-12-15)
 
