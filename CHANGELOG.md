@@ -6,6 +6,7 @@ Entries are written per release; the work of the next release is listed first, u
 ## Unreleased
 
 - **Java 25 (i12).** The build level, the enforcer rule and the compiler plugin move to Java 25 (`[25,26)`, plugin 3.14.1); Java 21 is retired.
+- **Previews on Java 25 (i12; optional jars, nothing calls them; wired in i13).** `math-simd-vector`: `WidenedSums` (float32 rows widened into float64 column sums on `jdk.incubator.vector`, the mapped scenario matrix's shape) with its scalar twin, the same bits; `--add-modules jdk.incubator.vector` in its own pom only. `math-native-ffm`: `FfmOpenBlasProvider`, OpenBLAS over the foreign-function API (handles written by hand, the same bundled library file, `critical` heap arrays and mapped segments without a copy) behind the JavaCPP provider's guards, canary and breaker; it serves only in the new mode `ffm` (`drishti.math.native=ffm`, `DrishtiMath.Mode.FFM`; `LinearAlgebraProvider.preview()`), never in `auto`. Parity: the same bits as the JavaCPP provider, the BLAS rule against Java. `math-bench`: `WidenedSumsSuite`, `NativeBlasSuite` (`tools/math.py bench --preview`). Docs: `docs/NATIVE.md` sections 6 and 7, `docs/BENCHMARK.md`.
 
 ## 0.2.0 (2026-12-15)
 

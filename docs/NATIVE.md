@@ -34,7 +34,7 @@ the library from the jar on first use. JavaCPP 1.5.10 is the only code that load
 | `-Dorg.bytedeco.javacpp.cachedir=<folder>` | **Required for native**: the folder the library is unpacked into (a folder the host names, never `~/.javacpp` or `/tmp`). Without it nothing is unpacked, the Java kernels serve, and `health()` says so. |
 | `--enable-native-access=ALL-UNNAMED` | Java 25 warns without it; a later JDK blocks native loading without it. The module's jar carries `Enable-Native-Access` for an executable jar. |
 | `-Dorg.bytedeco.javacpp.maxPhysicalBytes=0` | Optional: turns off JavaCPP's resident-memory check when the host runs its own limits. |
-| `-Ddrishti.math.native=auto` or `java` | The mode at start-up: `auto` (default) serves native where it can, `java` serves Java only and raises no warning. |
+| `-Ddrishti.math.native=auto`, `java` or `ffm` | The mode at start-up: `auto` (default) serves native where it can, `java` serves Java only and raises no warning, `ffm` (preview, section 6) serves only the FFM provider. |
 | `-Ddrishti.math.native.canary-hours=6` | Hours between the canary runs (0 switches the canary off). |
 | `-Ddrishti.math.native.max-call-mb=2048` | A call whose operands pass this many megabytes runs on Java (native copies stay bounded). |
 
@@ -80,5 +80,33 @@ A host that must know the bundled library before loading it (to record a verdict
 
 ## 5. Not native, on purpose
 
-FFT, random numbers and quasi-random sequences, statistics and sparse algebra have no native path: they are as fast in Java. The Vector API, SuiteSparse and OR-Tools are designed
-(section 3 of the maths design plan) and arrive only if a consumer needs them.
+FFT, random numbers and quasi-random sequences, statistics and sparse algebra have no native path: they are as fast in Java. SuiteSparse and OR-Tools are designed
+(section 3 of the maths design plan) and arrive only if a consumer needs them. The Vector API is a preview (section 7).
+
+## 6. Preview: OpenBLAS over the foreign-function API (`math-native-ffm`)
+
+A second provider of the same library, **not the default and not wired into anything in this release**. It binds the twelve functions the JavaCPP provider uses
+(`cblas_dgemm`, `dgemv`, `ddot`, `daxpy`, `LAPACKE_dpotrf`, `dgetrf`, `dgeqrf`, `dorgqr`, `dsyev`, `dgesdd`, `openblas_set_num_threads`, `openblas_get_num_threads`, plus
+`openblas_get_config` for the version) with downcall handles written by hand (`java.lang.foreign`; no generated binding, no JNI library).
+
+| Question | Answer |
+|---|---|
+| Which library file? | the **same** `libopenblas` the bundled `org.bytedeco:openblas` jars carry (they are only the carrier): copied out of the jar into `<cachedir>/drishti-math-ffm/<first 16 hex digits of its SHA-256>/` and opened with `SymbolLookup.libraryLookup`. Linux: `libopenblas.so.0` with `libgfortran.so.5`, `libquadmath.so.0`, `libgcc_s.so.1` beside it (its run path is `$ORIGIN`); Windows: `libopenblas.dll`. No new binary, no `.exe`. |
+| How is it chosen? | only explicitly: `-Ddrishti.math.native=ffm` at start-up or `DrishtiMath.setMode(FFM)` live. In `auto` the JavaCPP provider serves exactly as before and the FFM provider is not even loaded; its registry entry says `preview: serves only in mode ffm`. In `ffm` only the FFM provider may serve (Java if it cannot, with the reason); a missing `math-native-ffm` jar is a `DEGRADED` health that says so. |
+| Memory | every handle is linked `critical(true)`: `double[]` operands are passed in place, **an offset is a slice, not a copy** (the JavaCPP path copies an operand at an offset other than 0); direct and mapped buffers (`DirectView`) are passed as segments, no copy. A critical call holds the garbage collector for its duration, as JNI does when it pins an array. |
+| Guards | the JavaCPP provider's own classes, unchanged: input guards, size bounds, per-call fallback, divergence, the one circuit breaker of both seams, start-up self-test, canary, live retest; the same settings (`canary-hours`, `max-call-mb`, `array-max-call-mb`) and the same unpack folder setting. |
+| Which provider answers? | `DrishtiMath.arrayBlas().name()` and `linearAlgebra().name()` are `openblas-ffm`; in `DrishtiMath.natives()` the serving entry (at most one) is `openblas-ffm`, with the version read from the library itself and the file opened; the JavaCPP entry says `not selected (mode ffm)`. |
+| Parity | against Java: the canaries of the JavaCPP provider and the BLAS rule (every scenario total of a 3,000 x 509 store within a relative 1e-12 of the largest total, measured at most 5e-15; the same selected scenario at the 1% rank and the minimum, near-ties by index). Against the JavaCPP provider: the **same bits** for every BLAS call (all shapes, both transposes, offsets) and every factorisation. |
+| Flags | `--enable-native-access=ALL-UNNAMED`, as for the JavaCPP provider; the jar carries `Enable-Native-Access`. A host that shades both provider jars into one must merge `META-INF/services` (both register a `MathProvider`). |
+
+**i13** (decided): the FFM provider becomes the default after the Windows `.dll` run, and the JavaCPP provider is deleted (one way); its guards move with it. The bench rows are in
+[BENCHMARK.md](BENCHMARK.md).
+
+## 7. Preview: the Vector API (`math-simd-vector`)
+
+`WidenedSums.addRowsInto` sums rows of a little-endian float32 segment (a mapped file, the shape of a host's mapped scenario matrix) into float64 accumulators, column by column in row
+order, on `jdk.incubator.vector`; `addRowsIntoScalar` is its scalar twin. The order per column is the same, so the bits are the same (tested on every width around the vector lengths,
+row remainders, unaligned starts, mapped files, NaN, infinities, signed zeros and subnormals; a NaN equals a NaN, as Java leaves NaN payloads open). The Vector API is still an
+**incubator module on Java 25**: only this module compiles and tests with `--add-modules jdk.incubator.vector` (the JVM then prints `WARNING: Using incubator modules`), and no launcher,
+server or other module depends on it. Kernels that change a summation order (a striped sum) are not added: they would change published figures. **i13**: wired under the host's mapped
+matrix behind `drishti.math.simd=auto|off`, with the launcher flag.

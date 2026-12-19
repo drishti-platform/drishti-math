@@ -31,13 +31,14 @@ dependency. It is not published to any registry: consumers build it from source.
 | Applied maths | interpolation of curves and surfaces on supplied nodes (linear, log-linear, natural and not-a-knot splines, monotone PCHIP, bilinear, bicubic); optimisation (Brent, Nelder-Mead, L-BFGS, Levenberg-Marquardt, linear and quadratic programs); simulation (factor draws, resampling, Brownian bridge, exact GBM and mean-reverting paths); quadratic forms (`QuadraticForms`: the root `sqrt(w' R w)`, Euler shares, the two-level form) |
 | Frames | `math-frame`: `Frame`, `Column` (float64 as a `Vec` view), `Expr`, a lazy plan (`LazyFrame`) that checks every step and writes as canonical JSON, and the Java frame engine (select, filter, with-columns, group-by, inner and left joins, as-of join, sort, concat, pivot, unpivot, rolling and cumulative windows); the parity fixture every frame engine must meet; `math-frame-polars`: a second frame engine that sends the canonical plan and Arrow IPC files to a Polars worker and maps the answer file back, so a frame larger than memory is answered in a bounded pool |
 | Native | `math-native-openblas`: BLAS and LAPACK through the bundled OpenBLAS behind guards, a canary and a live switch to Java; the Java kernels always serve when it cannot ([NATIVE.md](docs/NATIVE.md)) |
+| Previews (Java 25, not wired) | `math-native-ffm`: the same OpenBLAS over the foreign-function API, behind the same guards, only in mode `ffm`; `math-simd-vector`: float32 rows widened into float64 sums on the incubator Vector API, bit-equal to its scalar twin ([NATIVE.md](docs/NATIVE.md) sections 6 and 7) |
 | Health | `DrishtiMath.health()`: UP, DEGRADED or DOWN with reasons in words |
 
 ## Layout
 
 | Folder | What |
 |---|---|
-| `java/` | Maven wrapper, parent pom, modules `math-bom`, `math-core`, `math-native-openblas`, `math-simd`, `math-arrow`, `math-frame`, `math-frame-polars`, `math-examples`, `math-guards` (and `math-bench`, only with `-Pbench`) |
+| `java/` | Maven wrapper, parent pom, modules `math-bom`, `math-core`, `math-native-openblas`, `math-native-ffm` (preview), `math-simd`, `math-simd-vector` (preview), `math-arrow`, `math-frame`, `math-frame-polars`, `math-examples`, `math-guards` (and `math-bench`, only with `-Pbench`) |
 | `docs/FRAME-CONTRACT.md` | the Frame contract, the plan format and the parity fixture specification |
 | `docs/PYTHON-RUNTIME.md` | the Python runtime as built (one SDK, function manifest, types and nulls, memory limit, security, the mapped hand-off, counters) |
 | `docs/PYTHON-FLIGHT.md` | remote Python workers over Arrow Flight: design only |
@@ -58,7 +59,7 @@ All under `com.ash.drishtiplatform.math`. Each package has a `package-info.java`
 | Package | What |
 |---|---|
 | `core` | `Vec`, `Mat`, the mutable forms, reductions, sorting, `MathException`, `MathFunction`; depends on nothing |
-| `spi` | `MathProvider`, `LinearAlgebraProvider`, `LinearAlgebra` and its factor records, `NativeInfo`, `JavaProvider`, `MathHealth`, `DrishtiMath` (the provider seam, the native registry, the mode switch and health); depends on `core`; the OpenBLAS provider of `math-native-openblas` lives here too |
+| `spi` | `MathProvider`, `LinearAlgebraProvider`, `LinearAlgebra` and its factor records, `NativeInfo`, `JavaProvider`, `MathHealth`, `DrishtiMath` (the provider seam, the native registry, the mode switch and health); depends on `core`; the OpenBLAS providers of `math-native-openblas` and `math-native-ffm` (preview) live here too |
 | `memory` | spans, leases, mapped files, workspace; depends on `core`, `spi` |
 | `linalg`, `linalg.sparse`, `fft`, `special` | decompositions, BLAS, nearest correlation, `QuadraticForms`; sparse and conjugate gradient; FFT; special functions |
 | `stats.descriptive`, `.distribution`, `.test`, `.regression`, `.multivariate`, `.robust`, `.series`, `.sketch` | statistics by job |
