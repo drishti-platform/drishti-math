@@ -6,6 +6,8 @@ Entries are written per release; the work of the next release is listed first, u
 ## Unreleased
 
 - **Build plugins (i12).** maven-compiler-plugin 3.16.0.
+- **JUnit 6.1.3 (i12).** Jupiter and Platform share one number (6.1.3) in every build; test sources changed only where the compiler or a test said so.
+
 - **Java 25 (i12).** The build level, the enforcer rule and the compiler plugin move to Java 25 (`[25,26)`, plugin 3.14.1); Java 21 is retired.
 
 ## 0.2.0 (2026-12-15)
