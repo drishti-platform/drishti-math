@@ -18,6 +18,7 @@
     <dependency><groupId>${project.groupId}</groupId><artifactId>math-simd</artifactId><version>${project.version}</version></dependency>
     <!-- PREVIEW benches (i12): the Vector API kernels and the FFM OpenBLAS provider beside the JavaCPP one; this module is never shipped -->
     <dependency><groupId>${project.groupId}</groupId><artifactId>math-simd-vector</artifactId><version>${project.version}</version></dependency>
+    <dependency><groupId>${project.groupId}</groupId><artifactId>math-native-ffm</artifactId><version>${project.version}</version></dependency>
     <dependency><groupId>org.openjdk.jmh</groupId><artifactId>jmh-core</artifactId><version>${jmh.version}</version></dependency>
   </dependencies>
   <build>
@@ -43,6 +44,8 @@
               <createDependencyReducedPom>false</createDependencyReducedPom>
               <transformers>
                 <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer"><mainClass>org.openjdk.jmh.Main</mainClass></transformer>
+                <!-- both native providers register under the same service file: merge, do not keep one -->
+                <transformer implementation="org.apache.maven.plugins.shade.resource.ServicesResourceTransformer"/>
               </transformers>
               <filters>
                 <filter><artifact>*:*</artifact><excludes><exclude>META-INF/*.SF</exclude><exclude>META-INF/*.DSA</exclude><exclude>META-INF/*.RSA</exclude></excludes></filter>
