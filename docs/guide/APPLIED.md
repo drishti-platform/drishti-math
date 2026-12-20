@@ -11,7 +11,7 @@ The functions of `Interpolate` (with `Curve` and `Surface`), `Optimise`, `Simula
 curve are values the caller supplies, nothing here builds a curve from instruments, prices a payoff or reads a calendar. They stand on the
 [numerics guides](NUMERICS.md) (tridiagonal and dense solves, eigen decomposition), the [statistics guides](STATISTICS-2.md) (the normal quantile, the random streams, Sobol points)
 The signatures are in the generated [reference](../reference/README.md) (`Interpolate`, `Optimise`, `Simulate`, `QuadraticForms`); the hands-on versions are
-[Tutorial 7](../tutorials/07-quadratic-forms.md) and [Tutorial 8](../tutorials/08-curves-and-draws.md), whose code and output are checked against `math-examples`. Finance measures (value-at-risk, expected shortfall, backtests, SIMM, FRTB, exposure) are Drishti Quant's, in drishti-risk `risk-quant` (`docs/quant/README.md`).
+[Tutorial 7](../tutorials/07-quadratic-forms.md) and [Tutorial 8](../tutorials/08-curves-and-draws.md), whose code and output are checked against `math-examples`. FRTB, exposure) are Drishti Quant's, in drishti-risk `risk-quant` (`docs/quant/README.md`).
 
 **How the numbers are checked.** `python tools/math_tables.py s8` (numpy and scipy, run by hand, nothing is installed by it) writes
 `java/math-core/src/test/resources/tables/s8.jsonl`: node sets of 2, 3, 4 and 9 points with the values, slopes and integrals of `scipy.interpolate.interp1d`,

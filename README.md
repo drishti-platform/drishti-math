@@ -50,7 +50,7 @@ dependency. It is not published to any registry: consumers build it from source.
 | `tools/math.py` | the one command (standard library only) |
 | `tools/math_tables.py` | writes the reference tables of the tests (needs mpmath and SciPy; run by hand, committed outputs) |
 
-Finance measures (value-at-risk, expected shortfall, backtests, SIMM, FRTB, exposure) are Drishti Quant's, in drishti-risk `risk-quant` (`docs/quant/README.md`).
+Finance measures (value-at-risk, expected shortfall, backtests, FRTB, exposure) are Drishti Quant's, in drishti-risk `risk-quant` (`docs/quant/README.md`).
 
 ## Packages
 
