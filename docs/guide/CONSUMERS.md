@@ -14,7 +14,7 @@ The first two consumers are plain Java hosts that hold `double[]`: the risk kern
 
 `math-core` (the seam and the Java kernels) and `math-native-openblas` (OpenBLAS and the guards; it brings the `org.bytedeco` libraries). One property in the host's parent pom names the version, in
 `dependencyManagement` for both; nothing else in the host names a native library, and a guard in the host's tests can say so (no class of the host depends on `org.bytedeco`). While the library is a local
-snapshot the property is the snapshot version; **at a release the host sets the one property to the released version** (`0.2.0` at the 0.2.0 tag), rebuilds, and the golden vectors below must still pass.
+snapshot the property is the snapshot version; **at a release the host sets the one property to the released version** (`0.3.0` at the 0.3.0 tag), rebuilds, and the golden vectors below must still pass.
 
 An engine JAR that merges its private libraries merges both jars and leaves `org.bytedeco` to the host (one copy per JVM), as it did with its own binding.
 

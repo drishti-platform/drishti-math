@@ -3,7 +3,7 @@
 
 Entries are written per release; the work of the next release is listed first, under Unreleased.
 
-## Unreleased
+## 0.3.0 (2026-12-19)
 
 **Needs Java 25.** Every module is built for Java 25 and no longer runs on Java 21.
 The formulas and the Java kernels are unchanged.
