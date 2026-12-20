@@ -8,9 +8,9 @@
   <parent><groupId>com.ash.drishtiplatform.math</groupId><artifactId>math-parent</artifactId><version>0.2.0</version></parent>
   <artifactId>math-native-ffm</artifactId>
   <name>Drishti Math native BLAS and LAPACK over the foreign-function API (PREVIEW: serves only in mode ffm)</name>
-  <description>Preview in i12: a second OpenBLAS provider with downcall handles written by hand (java.lang.foreign), loading the same libopenblas file the
+  <description>Preview: a second OpenBLAS provider with downcall handles written by hand (java.lang.foreign), loading the same libopenblas file the
     bundled bytedeco jars carry, behind the same guards, canary and breaker as math-native-openblas. Never the default: it serves only with
-    drishti.math.native=ffm or DrishtiMath.setMode(FFM). The default switch and the removal of the JavaCPP provider are i13.</description>
+    drishti.math.native=ffm or DrishtiMath.setMode(FFM).</description>
   <dependencies>
     <dependency><groupId>${project.groupId}</groupId><artifactId>math-core</artifactId><version>${project.version}</version></dependency>
     <!-- the guards, the canary, the packing and the carrier jars of the library file: shared with the JavaCPP provider (one way) -->

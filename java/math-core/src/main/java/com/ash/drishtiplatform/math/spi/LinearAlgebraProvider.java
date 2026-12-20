@@ -23,7 +23,7 @@ public interface LinearAlgebraProvider extends MathProvider {
     }
 
     /**
-     * True for a PREVIEW provider (i12: the foreign-function OpenBLAS binding): it serves only in {@link DrishtiMath.Mode#FFM}, never in
+     * True for a PREVIEW provider (the foreign-function OpenBLAS binding): it serves only in {@link DrishtiMath.Mode#FFM}, never in
      * {@link DrishtiMath.Mode#AUTO}, and its health counts only in that mode.
      */
     default boolean preview() {

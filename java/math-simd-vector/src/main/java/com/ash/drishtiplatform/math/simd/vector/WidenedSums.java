@@ -25,7 +25,7 @@ import jdk.incubator.vector.VectorSpecies;
  * them to the accumulators, four rows per load and store of the accumulators (still in row order); the columns past the last whole vector and
  * the last rows run the scalar loop.
  *
- * <p>Needs {@code --add-modules jdk.incubator.vector}. Not called by anything in i12.
+ * <p>Needs {@code --add-modules jdk.incubator.vector}. Nothing else in the library calls it.
  */
 public final class WidenedSums {
     private static final ValueLayout.OfFloat FLOAT_LE = ValueLayout.JAVA_FLOAT_UNALIGNED.withOrder(ByteOrder.LITTLE_ENDIAN);

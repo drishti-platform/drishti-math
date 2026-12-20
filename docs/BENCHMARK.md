@@ -39,7 +39,7 @@ Machine: (CPU, cores, RAM, JDK, date, load average before the run). One table pe
 
 ### Preview suites, first measurement (not a baseline: busy machine)
 
-2026-12-19, i12 lane; Java 25, 24 threads, AVX-512 (`8 x float64 (512 bits)`); **load average 27 to 30 from other jobs**, so the figures are indicative only; to be measured again on a quiet machine.
+2026-12-19; Java 25, 24 threads, AVX-512 (`8 x float64 (512 bits)`); **load average 27 to 30 from other jobs**, so the figures are indicative only; to be measured again on a quiet machine.
 
 | rows x 509 float32 | host loop ms | scalar twin ms | Vector API ms | vector vs host | same bits |
 |---|---|---|---|---|---|

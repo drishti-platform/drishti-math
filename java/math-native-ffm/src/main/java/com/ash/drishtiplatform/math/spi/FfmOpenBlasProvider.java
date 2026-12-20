@@ -13,7 +13,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 
 /**
- * PREVIEW (i12): the OpenBLAS provider over the Java foreign-function API, found by the service loader when {@code math-native-ffm} is on the
+ * PREVIEW: the OpenBLAS provider over the Java foreign-function API, found by the service loader when {@code math-native-ffm} is on the
  * class path. It is a {@linkplain LinearAlgebraProvider#preview() preview} provider: it serves <b>only</b> in mode {@code ffm}
  * ({@code -Ddrishti.math.native=ffm} or {@code DrishtiMath.setMode(FFM)}), never in mode {@code auto}, where the JavaCPP provider serves as before.
  * It loads the library only when that mode is asked for (at start-up from the property, else on the switch).

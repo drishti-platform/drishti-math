@@ -17,7 +17,7 @@ import java.util.ServiceLoader;
  * is on the class path and its library loaded.
  *
  * <p><b>Mode.</b> {@link Mode#AUTO} (the default) serves native where a provider is available and falls back to Java, with the reason in
- * {@link #health()}; {@link Mode#JAVA} serves Java only and reports no warning (an explicit choice); {@link Mode#FFM} (PREVIEW, i12) serves
+ * {@link #health()}; {@link Mode#JAVA} serves Java only and reports no warning (an explicit choice); {@link Mode#FFM} (PREVIEW) serves
  * only a preview provider (the OpenBLAS binding over the Java foreign-function API, {@code math-native-ffm}), Java otherwise. A preview provider
  * never serves in {@link Mode#AUTO}. The start-up value is the system property {@code drishti.math.native} ({@code auto}, {@code java} or
  * {@code ffm}); {@link #setMode} changes it live. Drishti never fails to start over a native library.

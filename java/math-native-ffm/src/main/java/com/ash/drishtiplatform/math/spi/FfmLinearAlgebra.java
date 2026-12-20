@@ -18,7 +18,7 @@ import java.lang.foreign.MemorySegment;
  * arguments. Operands that live in direct buffers of native byte order ({@link DirectView}, mapped files included) are passed in place as
  * segments ({@code MemorySegment.ofBuffer}: no copy) when every operand is such and the output overlaps no input; other operands are packed into
  * column-major heap arrays, which are passed in place. The factorisations destroy their input, so they copy. Callers get it only through
- * {@link GuardedLinearAlgebra}. The duplication with the JavaCPP class ends in i13, when that provider is deleted.
+ * {@link GuardedLinearAlgebra}.
  */
 final class FfmLinearAlgebra implements LinearAlgebra {
     private final FfmKernels k;

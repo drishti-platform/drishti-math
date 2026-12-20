@@ -99,8 +99,7 @@ A second provider of the same library, **not the default and not wired into anyt
 | Parity | against Java: the canaries of the JavaCPP provider and the BLAS rule (every scenario total of a 3,000 x 509 store within a relative 1e-12 of the largest total, measured at most 5e-15; the same selected scenario at the 1% rank and the minimum, near-ties by index). Against the JavaCPP provider: the **same bits** for every BLAS call (all shapes, both transposes, offsets) and every factorisation. |
 | Flags | `--enable-native-access=ALL-UNNAMED`, as for the JavaCPP provider; the jar carries `Enable-Native-Access`. A host that shades both provider jars into one must merge `META-INF/services` (both register a `MathProvider`). |
 
-**i13** (decided): the FFM provider becomes the default after the Windows `.dll` run, and the JavaCPP provider is deleted (one way); its guards move with it. The bench rows are in
-[BENCHMARK.md](BENCHMARK.md).
+The tests of this provider run on Linux x86-64; it has not been run on Windows yet. The bench rows are in [BENCHMARK.md](BENCHMARK.md).
 
 ## 7. Preview: the Vector API (`math-simd-vector`)
 
@@ -108,5 +107,4 @@ A second provider of the same library, **not the default and not wired into anyt
 order, on `jdk.incubator.vector`; `addRowsIntoScalar` is its scalar twin. The order per column is the same, so the bits are the same (tested on every width around the vector lengths,
 row remainders, unaligned starts, mapped files, NaN, infinities, signed zeros and subnormals; a NaN equals a NaN, as Java leaves NaN payloads open). The Vector API is still an
 **incubator module on Java 25**: only this module compiles and tests with `--add-modules jdk.incubator.vector` (the JVM then prints `WARNING: Using incubator modules`), and no launcher,
-server or other module depends on it. Kernels that change a summation order (a striped sum) are not added: they would change published figures. **i13**: wired under the host's mapped
-matrix behind `drishti.math.simd=auto|off`, with the launcher flag.
+server or other module depends on it. Kernels that change a summation order (a striped sum) are not added: they would change published figures.

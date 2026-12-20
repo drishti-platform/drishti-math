@@ -5,12 +5,31 @@ Entries are written per release; the work of the next release is listed first, u
 
 ## Unreleased
 
-- **Build plugins (i12).** maven-compiler-plugin 3.16.0.
-- **JUnit 6.1.3 (i12).** Jupiter and Platform share one number (6.1.3) in every build; test sources changed only where the compiler or a test said so.
-- **Arrow 20.0.0 (i12).** `arrow.version` 19.0.0 to 20.0.0 (one Arrow version across the platform libraries).
-- **Java 25 (i12).** The build level, the enforcer rule and the compiler plugin move to Java 25 (`[25,26)`, plugin 3.14.1); Java 21 is retired.
-- **JavaCPP 1.5.14 and OpenBLAS 0.3.34 (i12).** `javacpp.version` 1.5.10 to 1.5.14, `openblas.version` 0.3.26 to 0.3.34-1.5.14; classifiers stay linux and windows x86-64. The BLAS parity suite, the self-test and the canary pass unchanged.
-- **Previews on Java 25 (i12; optional jars, nothing calls them; wired in i13).** `math-simd-vector`: `WidenedSums` (float32 rows widened into float64 column sums on `jdk.incubator.vector`, the mapped scenario matrix's shape) with its scalar twin, the same bits; `--add-modules jdk.incubator.vector` in its own pom only. `math-native-ffm`: `FfmOpenBlasProvider`, OpenBLAS over the foreign-function API (handles written by hand, the same bundled library file, `critical` heap arrays and mapped segments without a copy) behind the JavaCPP provider's guards, canary and breaker; it serves only in the new mode `ffm` (`drishti.math.native=ffm`, `DrishtiMath.Mode.FFM`; `LinearAlgebraProvider.preview()`), never in `auto`. Parity: the same bits as the JavaCPP provider, the BLAS rule against Java. `math-bench`: `WidenedSumsSuite`, `NativeBlasSuite` (`tools/math.py bench --preview`). Docs: `docs/NATIVE.md` sections 6 and 7, `docs/BENCHMARK.md`.
+**Needs Java 25.** Every module is built for Java 25 and no longer runs on Java 21.
+The formulas and the Java kernels are unchanged.
+
+### New
+
+- **Preview: OpenBLAS over Java's foreign-function API (`math-native-ffm`).** A second way to call the same OpenBLAS library, without JNI. It serves only when you ask for it: `-Ddrishti.math.native=ffm`
+  or `DrishtiMath.setMode(Mode.FFM)`, with `--enable-native-access=ALL-UNNAMED`. The default stays `math-native-openblas`. Its results equal those of the default provider bit for bit. Tested on Linux x86-64;
+  not yet run on Windows ([docs/NATIVE.md](docs/NATIVE.md), section 6).
+- **Preview: sums on the Vector API (`math-simd-vector`).** `WidenedSums` adds float32 rows into float64 column sums, with the same bits as its plain Java twin. The Vector API is an incubator module of Java 25:
+  start the JVM with `--add-modules jdk.incubator.vector`. Nothing else in the library uses it ([docs/NATIVE.md](docs/NATIVE.md), section 7).
+- `LinearAlgebraProvider.preview()` (false by default) and `DrishtiMath.Mode.FFM`. Both preview modules are in `math-bom`.
+
+### Changed
+
+- **OpenBLAS 0.3.34** (from 0.3.26) and **JavaCPP 1.5.14** (from 1.5.10), for Linux and Windows x86-64 as before.
+- **Apache Arrow Java 20.0.0** (from 19.0.0), in `math-arrow` and `math-frame-polars`.
+- For contributors: JUnit 6.1.3 and newer Maven plugins; the build needs a Java 25 JDK.
+
+### When you upgrade from 0.2.0
+
+1. Run on Java 25.
+2. If you pin `org.bytedeco` or Apache Arrow yourself, move them to JavaCPP 1.5.14, OpenBLAS 0.3.34-1.5.14 and Arrow 20.0.0.
+3. A `switch` over `DrishtiMath.Mode` that names every value and has no `default` needs a case for `FFM`.
+
+No public class or method was removed.
 
 ## 0.2.0 (2026-12-15)
 
