@@ -1,7 +1,7 @@
 ---
 # Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. Drishti Math. Proprietary: see LICENSE.
 title: "Numerics, part 1: views, reductions, sorting, BLAS, Cholesky and LU"
-covers: math-core 0.1.0 (pure Java)
+covers: math-core 0.3.0 (pure Java)
 ---
 
 <!-- Copyright (c) 2026 Ashutosh Sinha. Proprietary: see LICENSE. -->

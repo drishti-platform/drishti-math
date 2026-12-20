@@ -1,7 +1,7 @@
 ---
 # Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. Drishti Math. Proprietary: see LICENSE.
 title: "Tutorial 7: quadratic forms by hand and by the library"
-needs: math-core 0.1.0
+needs: math-core 0.3.0
 runs-as-test: java/math-examples (QuadraticFormsByHand), checked by DocsExamplesTest
 ---
 

@@ -1,7 +1,7 @@
 ---
 # Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. Drishti Math. Proprietary: see LICENSE.
 title: "Native libraries: what is bundled, where it runs, how to switch it and how to check it"
-needs: math-native-openblas 0.1.0
+needs: math-native-openblas 0.3.0
 ---
 
 <!-- Copyright (c) 2026 Ashutosh Sinha. Proprietary: see LICENSE. -->

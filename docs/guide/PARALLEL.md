@@ -1,7 +1,7 @@
 ---
 # Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. Drishti Math. Proprietary: see LICENSE.
 title: "Parallel chunk execution, the SIMD module and the benchmarks"
-covers: math-core 0.1.0 (parallel), math-simd 0.1.0, math-bench
+covers: math-core 0.3.0 (parallel), math-simd 0.3.0, math-bench
 ---
 
 <!-- Copyright (c) 2026 Ashutosh Sinha. Proprietary: see LICENSE. -->

@@ -1,7 +1,7 @@
 ---
 # Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. Drishti Math. Proprietary: see LICENSE.
 title: "Choosing the right function"
-covers: math-core 0.1.0, math-arrow 0.1.0, math-frame 0.1.0
+covers: math-core 0.3.0, math-arrow 0.3.0, math-frame 0.3.0
 ---
 
 <!-- Copyright (c) 2026 Ashutosh Sinha. Proprietary: see LICENSE. -->
@@ -57,9 +57,9 @@ chunk and so works on data larger than the heap and larger than 2 GiB. The signa
 | Independent draws | `Philox4x32(seed, stream)` with `Distribution.sample` | one stream per task: streams of different numbers never overlap, so results do not depend on the thread count |
 | A low-discrepancy sequence | `Sobol` | the advantage is for smooth integrands of modest effective dimension and shrinks as the dimension grows; use the random digital shift (`new Sobol(dim, stream)`) to get an error estimate from independent repeats; pseudo-random draws otherwise |
 | Correlated normal or Student draws | `Draws.multivariateNormal`, `multivariateT` | `Simulate.factorDraws` with PCA loadings when 10 factors explain 99% of 500 variables |
-| Compare a mean with a value, or two means | `HypothesisTests.tTest`, `welchTTest` | `Ranks`-based tests are not in 0.1.0 |
+| Compare a mean with a value, or two means | `HypothesisTests.tTest`, `welchTTest` | `Ranks`-based tests are not provided |
 | Is the sample normal, or from a given distribution | `jarqueBera`, `kolmogorovSmirnov` | `kolmogorovSmirnovTwoSample` to compare two samples |
-| Counts against expected counts | `chiSquaredGoodnessOfFit` | expected counts below 5 need an exact test (not in 0.1.0) |
+| Counts against expected counts | `chiSquaredGoodnessOfFit` | expected counts below 5 need an exact test (not provided) |
 | Is a rate of exceedances the expected one, and are they independent | `HypothesisTests.kupiecProportionOfFailures`, `christoffersenIndependence` | the regulatory traffic light is Drishti Quant's (drishti-risk `docs/quant/README.md`) |
 
 ## 5. Regression, time series and robustness

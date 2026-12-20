@@ -1,7 +1,7 @@
 ---
 # Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. Drishti Math. Proprietary: see LICENSE.
 title: "Tutorial 6: regression on tall data, robust fits, principal components and time series"
-needs: math-core 0.1.0
+needs: math-core 0.3.0
 runs-as-test: java/math-examples (TallRegression), checked by DocsExamplesTest
 ---
 

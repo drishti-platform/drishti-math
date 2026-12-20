@@ -1,7 +1,7 @@
 ---
 # Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. Drishti Math. Proprietary: see LICENSE.
 title: "Memory: spans, mapped files, the workspace, leases and the Arrow adapter"
-covers: math-core 0.1.0 (package memory), math-arrow 0.1.0
+covers: math-core 0.3.0 (package memory), math-arrow 0.3.0
 ---
 
 <!-- Copyright (c) 2026 Ashutosh Sinha. Proprietary: see LICENSE. -->

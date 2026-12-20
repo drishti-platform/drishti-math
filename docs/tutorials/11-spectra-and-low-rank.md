@@ -1,7 +1,7 @@
 ---
 # Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. Drishti Math. Proprietary: see LICENSE.
 title: "Tutorial 11: low rank by the SVD, cycles by the FFT, a large sparse system by conjugate gradient"
-needs: math-core 0.1.0
+needs: math-core 0.3.0
 runs-as-test: java/math-examples (SpectraAndLowRank), checked by DocsExamplesTest
 ---
 
@@ -157,7 +157,7 @@ entries. We build the right-hand side from a known solution so the error can be 
 
 The Jacobi preconditioner, which divides by the diagonal, brings the iterations from 454 to 195 here because the scaling `D` made the diagonal vary; on the
 unscaled grid, whose diagonal is constant, it changes nothing (try `D = I`, both runs take 201). It is a cheap equaliser of row scales, not a general
-accelerator: for harder systems an incomplete factorisation would be needed and is not in 0.1.0. The cap on iterations defaults to the order of the matrix, since
+accelerator: for harder systems an incomplete factorisation would be needed and is not provided. The cap on iterations defaults to the order of the matrix, since
 in exact arithmetic conjugate gradient finishes by then; `CgResult.converged()` tells you if it did within the tolerance.
 
 <!-- include: SpectraAndLowRank#poisson -->

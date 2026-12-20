@@ -1,7 +1,7 @@
 ---
 # Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. Drishti Math. Proprietary: see LICENSE.
 title: "Tutorial 9: a frame prepares the data, the maths reads it"
-needs: math-core 0.1.0, math-frame 0.1.0
+needs: math-core 0.3.0, math-frame 0.3.0
 runs-as-test: java/math-examples (FramesToMaths), checked by DocsExamplesTest
 ---
 

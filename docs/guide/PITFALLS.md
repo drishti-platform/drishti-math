@@ -1,7 +1,7 @@
 ---
 # Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. Drishti Math. Proprietary: see LICENSE.
 title: "Memory on large data, numerical accuracy and pitfalls, area by area"
-covers: math-core 0.1.0, math-arrow 0.1.0, math-frame 0.1.0
+covers: math-core 0.3.0, math-arrow 0.3.0, math-frame 0.3.0
 ---
 
 <!-- Copyright (c) 2026 Ashutosh Sinha. Proprietary: see LICENSE. -->
@@ -84,6 +84,6 @@ values or rows, **p** the number of columns, **k** the number of parameters. "He
 
 | | |
 |---|---|
-| **Memory** | a float64 column made from a `Vec` is that vector (no copy); other types are arrays; the Java engine materialises each step of a plan (there is no streaming on larger-than-memory input in 0.1.0); pivot with many distinct values makes one column per value |
+| **Memory** | a float64 column made from a `Vec` is that vector (no copy); other types are arrays; the Java engine materialises each step of a plan (there is no streaming on larger-than-memory input); pivot with many distinct values makes one column per value |
 | **Accuracy** | a frame aggregate calls the same function as the maths layer on the column, so the bits agree; `int64` overflow raises an error and never wraps |
 | **Pitfalls** | nulls are not NaN (an aggregate skips nulls, NaN is a value); groups come out in order of first appearance, not sorted; an as-of join needs both sides sorted by the key (checked); pivot column names are the text of the values |

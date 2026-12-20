@@ -1,7 +1,7 @@
 ---
 # Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. Drishti Math. Proprietary: see LICENSE.
 title: "Statistics, part 2: special functions, distributions, tests, random streams, Sobol points, correlated draws"
-covers: math-core 0.1.0 (pure Java), packages com.ash.drishtiplatform.math.stats (.distribution, .test, .regression, .multivariate, .robust, .series), .random and .sim
+covers: math-core 0.3.0 (pure Java), packages com.ash.drishtiplatform.math.stats (.distribution, .test, .regression, .multivariate, .robust, .series), .random and .sim
 ---
 
 <!-- Copyright (c) 2026 Ashutosh Sinha. Proprietary: see LICENSE. -->

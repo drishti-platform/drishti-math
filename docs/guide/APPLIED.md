@@ -1,7 +1,7 @@
 ---
 # Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. Drishti Math. Proprietary: see LICENSE.
 title: "Applied maths: interpolation, surfaces, optimisation, simulation, quadratic forms"
-covers: math-core 0.1.0 (pure Java), packages com.ash.drishtiplatform.math.linalg (QuadraticForms), .interp, .optim and .sim
+covers: math-core 0.3.0 (pure Java), packages com.ash.drishtiplatform.math.linalg (QuadraticForms), .interp, .optim and .sim
 ---
 
 <!-- Copyright (c) 2026 Ashutosh Sinha. Proprietary: see LICENSE. -->

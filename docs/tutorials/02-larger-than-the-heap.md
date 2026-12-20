@@ -1,7 +1,7 @@
 ---
 # Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. Drishti Math. Proprietary: see LICENSE.
 title: "Tutorial 2: larger than the heap (mapped store, workspace spill, Arrow batches)"
-needs: math-core 0.1.0, math-arrow 0.1.0
+needs: math-core 0.3.0, math-arrow 0.3.0
 runs-as-test: java/math-examples (LargerThanTheHeap), checked by DocsExamplesTest
 ---
 

@@ -1,7 +1,7 @@
 ---
 # Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. Drishti Math. Proprietary: see LICENSE.
 title: "Tutorial 13: the same calls, native or Java"
-needs: math-core 0.1.0 (math-native-openblas 0.1.0 optional)
+needs: math-core 0.3.0 (math-native-openblas 0.3.0 optional)
 runs-as-test: java/math-examples (NativeOrJava), checked by DocsExamplesTest
 ---
 

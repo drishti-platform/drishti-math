@@ -3,7 +3,7 @@
 product: Drishti Math
 summary: One home for the maths and statistics of Drishti, on views over host-owned buffers, with pure-Java kernels and optional natives.
 language: Java 25
-status: 0.3.0, released (tag v0.3.0); 0.1.0 was a preview
+status: released
 licence: proprietary (LICENSE)
 author: Ashutosh Sinha
 ---
@@ -115,4 +115,4 @@ This repository has no checked-in run configurations; run the Maven goals above 
 - [Reference](docs/reference/README.md)
 - [CHANGELOG](CHANGELOG.md), [THIRD-PARTY-NOTICES](THIRD-PARTY-NOTICES.md)
 
-The release is tagged `v0.3.0` (0.1.0 was a preview); work happens on `develop`.
+Releases are tagged `vX.Y.Z`; work happens on `develop`.

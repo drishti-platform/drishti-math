@@ -1,7 +1,7 @@
 ---
 # Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. Drishti Math. Proprietary: see LICENSE.
 title: "Frames: the Frame API, the lazy plan and the Java frame engine"
-covers: math-frame 0.1.0 (pure Java), packages com.ash.drishtiplatform.math.frame and .frame.model
+covers: math-frame 0.3.0 (pure Java), packages com.ash.drishtiplatform.math.frame and .frame.model
 ---
 
 <!-- Copyright (c) 2026 Ashutosh Sinha. Proprietary: see LICENSE. -->

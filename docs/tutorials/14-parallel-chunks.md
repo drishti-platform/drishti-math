@@ -1,7 +1,7 @@
 ---
 # Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. Drishti Math. Proprietary: see LICENSE.
 title: "Tutorial 14: parallel chunks with the same bits, cancellation and element-wise kernels"
-needs: math-core 0.1.0, math-simd 0.1.0
+needs: math-core 0.3.0, math-simd 0.3.0
 runs-as-test: java/math-examples (ParallelChunks), checked by DocsExamplesTest
 ---
 

@@ -1,7 +1,7 @@
 ---
 # Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. Drishti Math. Proprietary: see LICENSE.
 title: "Tutorial 12: ranks, rank correlation and the hypothesis tests on a profit-and-loss series"
-needs: math-core 0.1.0
+needs: math-core 0.3.0
 runs-as-test: java/math-examples (RanksAndTests), checked by DocsExamplesTest
 ---
 
@@ -111,7 +111,7 @@ out.printf("robust spread of the t(3) sample: standard deviation %.3f, scaled MA
 `chiSquaredGoodnessOfFit` compares observed counts with expected counts: `sum (O - E)^2 / E` with `k - 1 - estimated` degrees of freedom (`estimated` is the
 number of parameters fitted from the data to get the expectations; 0 here, because the expectation is simply 260 / 5). Exceptions by weekday of 61, 45, 38, 50, 66
 give 10.115 on 4 degrees, p = 0.0385. The rule of thumb is to have an expected count of at least 5 in every cell; below it the chi-squared approximation is
-unreliable and an exact test is needed (not in 0.1.0).
+unreliable and an exact test is needed (not provided).
 
 <!-- include: RanksAndTests#counts -->
 ```java
