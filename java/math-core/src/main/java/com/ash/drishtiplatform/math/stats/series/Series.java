@@ -9,10 +9,12 @@ import com.ash.drishtiplatform.math.core.MathFunction;
 import com.ash.drishtiplatform.math.core.Vec;
 import com.ash.drishtiplatform.math.fft.Fft;
 import java.util.ArrayDeque;
+import java.util.Arrays;
+import java.util.Objects;
 
 /**
  * Time series tools on a vector of observations in time order: exponentially weighted averages and variances, differencing, rolling windows,
- * autocorrelation, partial autocorrelation, autoregression by Yule-Walker, and the periodogram. Rolling windows return only the windows
+ * returns, cumulative sums and returns, drawdown, resampling onto other times, autocorrelation, partial autocorrelation, autoregression by Yule-Walker, and the periodogram. Rolling windows return only the windows
  * that lie wholly inside the data, so the result has {@code n - w + 1} values and value {@code i} belongs to the window ending at
  * observation {@code i + w - 1}.
  */
@@ -345,5 +347,172 @@ public final class Series {
             }
         }
         return (double) x.length() / best;
+    }
+
+    private static void positivePrices(Vec p) {
+        for (int i = 0; i < p.length(); i++) {
+            double v = p.get(i);
+            if (!(v > 0) || !Double.isFinite(v)) {
+                throw new IllegalArgumentException("a return needs positive finite prices (index " + i + " is " + v + ")");
+            }
+        }
+    }
+
+    /** Simple returns of a price series, {@code r_i = p_{i+1} / p_i - 1}: {@code n - 1} values (none for fewer than two prices). Prices must be positive and finite. */
+    @MathFunction(family = "Series", since = "0.3.1", complexity = "O(n) time, O(n) memory (the result)",
+            accuracy = "one subtraction and one division per value; against exact BigDecimal references to 1e-12 relative")
+    public static double[] simpleReturns(Vec prices) {
+        positivePrices(prices);
+        double[] r = new double[Math.max(0, prices.length() - 1)];
+        for (int i = 0; i < r.length; i++) {
+            r[i] = (prices.get(i + 1) - prices.get(i)) / prices.get(i);
+        }
+        return r;
+    }
+
+    /** Log returns of a price series, {@code r_i = ln(p_{i+1} / p_i)}: {@code n - 1} values (none for fewer than two prices). Prices must be positive and finite. */
+    @MathFunction(family = "Series", since = "0.3.1", complexity = "O(n) time, O(n) memory (the result)",
+            accuracy = "log1p of the simple return while the two prices are within a factor of two, so small returns keep their digits; against exact BigDecimal references to 1e-12 relative")
+    public static double[] logReturns(Vec prices) {
+        positivePrices(prices);
+        double[] r = new double[Math.max(0, prices.length() - 1)];
+        for (int i = 0; i < r.length; i++) {
+            double a = prices.get(i);
+            double b = prices.get(i + 1);
+            r[i] = b >= 0.5 * a && b <= 2.0 * a ? Math.log1p((b - a) / a) : Math.log(b / a);
+        }
+        return r;
+    }
+
+    /** A running compensated (Neumaier) sum; once the plain sum is not finite it is the value, so an infinity stays one and a NaN stays NaN. */
+    private static final class Running {
+        private double sum;
+        private double carry;
+        private double plain;
+
+        double add(double v) {
+            plain += v;
+            double t = sum + v;
+            carry += Math.abs(sum) >= Math.abs(v) ? (sum - t) + v : (v - t) + sum;
+            sum = t;
+            double r = sum + carry;
+            return Double.isFinite(r) ? r : plain;
+        }
+    }
+
+    /** The running compensated sum {@code c_i = x_0 + ... + x_i}; a NaN makes every later value NaN. */
+    @MathFunction(family = "Series", since = "0.3.1", complexity = "O(n) time, O(n) memory (the result)",
+            accuracy = "Neumaier compensation: each value within a few units in the last place of the exact running sum unless the terms cancel heavily")
+    public static double[] cumulativeSum(Vec x) {
+        double[] out = new double[x.length()];
+        Running s = new Running();
+        for (int i = 0; i < out.length; i++) {
+            out[i] = s.add(x.get(i));
+        }
+        return out;
+    }
+
+    /**
+     * The cumulative return of simple returns, {@code c_i = (1 + r_0) ... (1 + r_i) - 1}. A return of -1 ends at -1 for good; a return below -1
+     * (met before that) is refused. Returns must be finite.
+     */
+    @MathFunction(family = "Series", since = "0.3.1", complexity = "O(n) time, O(n) memory (the result)",
+            accuracy = "the compensated sum of log1p, then expm1: small returns keep their digits; against exact BigDecimal references to 1e-12 relative")
+    public static double[] cumulativeReturns(Vec returns) {
+        finite(returns);
+        double[] out = new double[returns.length()];
+        Running s = new Running();
+        for (int i = 0; i < out.length; i++) {
+            double r = returns.get(i);
+            if (r == -1) {
+                Arrays.fill(out, i, out.length, -1.0);
+                return out;
+            }
+            if (r < -1) {
+                throw new IllegalArgumentException("a simple return below -100% at index " + i + ": " + r);
+            }
+            out[i] = Math.expm1(s.add(Math.log1p(r)));
+        }
+        return out;
+    }
+
+    /**
+     * The drawdown of a series. With {@code absolute} false the values must be positive (a price, a wealth index) and
+     * {@code dd_i = x_i / max(x_0 ... x_i) - 1}; with {@code absolute} true (any sign, a cumulative profit and loss) {@code dd_i = x_i - max(x_0 ... x_i)}.
+     * The maximum drawdown is the most negative value (0 when there is none), with the indexes of its peak and trough (-1 when there is none; the
+     * first on a tie). Values must be finite.
+     */
+    @MathFunction(family = "Series", since = "0.3.1", complexity = "O(n) time, O(n) memory (the result)",
+            accuracy = "one subtraction and at most one division per value; against exact BigDecimal references to 1e-12 relative")
+    public static Drawdown drawdown(Vec x, boolean absolute) {
+        finite(x);
+        int n = x.length();
+        double[] dd = new double[n];
+        double high = Double.NEGATIVE_INFINITY;
+        double worst = 0;
+        int highAt = -1;
+        int peak = -1;
+        int trough = -1;
+        for (int i = 0; i < n; i++) {
+            double v = x.get(i);
+            if (!absolute && !(v > 0)) {
+                throw new IllegalArgumentException("a relative drawdown needs positive values (index " + i + " is " + v + ")");
+            }
+            if (v > high) {
+                high = v;
+                highAt = i;
+            }
+            dd[i] = absolute ? v - high : (v - high) / high;
+            if (dd[i] < worst) {
+                worst = dd[i];
+                peak = highAt;
+                trough = i;
+            }
+        }
+        return new Drawdown(dd, worst, peak, trough);
+    }
+
+    /**
+     * Resamples a series observed at times {@code t} (strictly increasing) onto the times {@code at}: {@link ResampleMethod#LINEAR} interpolates
+     * between the observations, {@link ResampleMethod#PREVIOUS} carries the last observation at or before each time forward. Outside the observed
+     * span (and with no observations) the value is NaN: nothing is invented.
+     */
+    @MathFunction(family = "Series", since = "0.3.1", complexity = "O(n + m log n) time for n observations and m new times, O(m) memory (the result)",
+            accuracy = "exact at the observation times; between them one linear interpolation, against exact BigDecimal references to 1e-12 relative")
+    public static double[] resample(Vec t, Vec values, Vec at, ResampleMethod method) {
+        Objects.requireNonNull(method, "method");
+        int n = t.length();
+        if (values.length() != n) {
+            throw new IllegalArgumentException("there are " + n + " times and " + values.length() + " values");
+        }
+        for (int i = 1; i < n; i++) {
+            if (!(t.get(i) > t.get(i - 1))) {
+                throw new IllegalArgumentException("the times must be strictly increasing (index " + i + ")");
+            }
+        }
+        double[] out = new double[at.length()];
+        for (int k = 0; k < out.length; k++) {
+            double x = at.get(k);
+            if (n == 0 || !(x >= t.get(0) && x <= t.get(n - 1))) {
+                out[k] = Double.NaN;
+                continue;
+            }
+            int lo = 0;
+            int hi = n - 1;
+            while (lo < hi) {
+                int mid = (lo + hi + 1) >>> 1;
+                if (t.get(mid) <= x) {
+                    lo = mid;
+                } else {
+                    hi = mid - 1;
+                }
+            }
+            if (method == ResampleMethod.PREVIOUS || t.get(lo) == x || lo == n - 1) {
+                out[k] = values.get(lo);
+            } else {
+                out[k] = values.get(lo) + (x - t.get(lo)) / (t.get(lo + 1) - t.get(lo)) * (values.get(lo + 1) - values.get(lo));
+            }
+        }
+        return out;
     }
 }

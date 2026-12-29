@@ -72,6 +72,9 @@ chunk and so works on data larger than the heap and larger than 2 GiB. The signa
 | A typical value with outliers | `Robust.huberLocation`, `trimmedMean`, `mad` | the plain mean when the data are known to be clean |
 | Replace the extremes | `Robust.winsorise` | trimming removes values and changes the count |
 | A covariance with heavy tails | `Robust.tCovariance` | `Covariance` when the data are close to normal |
+| Returns, cumulative figures, drawdown | `Series.simpleReturns`, `logReturns`, `cumulativeSum`, `cumulativeReturns`, `drawdown` | |
+| A series on other times | `Series.resample` | `Interpolate.curve` for splines or extrapolation |
+| A histogram | `Moments.histogram` | `Quantiles` when only cut points are needed |
 | Smoothed or rolling statistics | `Series.rollingMean/Variance/Max/Min`, `ewma`, `ewmaVariance` | the frame windows when the data are in a frame ([Tutorial 9](../tutorials/09-frames-to-maths.md)) |
 | Persistence, an autoregression | `Series.autocorrelation`, `partialAutocorrelation`, `autoregression` | |
 | Time-varying volatility | `Series.ewmaVariance` (one parameter, fixed) | `Garch.fit` (estimates the parameters; needs at least 50 returns, and the parameters are only as accurate as the estimator allows, about 0.01 for 2000 returns) |
@@ -84,6 +87,7 @@ chunk and so works on data larger than the heap and larger than 2 GiB. The signa
 | Values between nodes | `Interpolate.curve` | `MONOTONE_CUBIC` to avoid overshoot, `NOT_A_KNOT_CUBIC` for smoothness, `LINEAR` for what the market convention says |
 | A surface | `Interpolate.surface` | bilinear for robustness, bicubic for smoothness |
 | Solve for a level, minimise | `Optimise.findRoot`, `minimiseScalar` | `nelderMead` (no gradient), `lbfgs` (gradient), `levenbergMarquardt` (residuals), `linearProgram`, `quadraticProgram` |
+| An integral | `Quadrature.integrate` | `Quadrature.simpson` for a fixed number of evaluations of a smooth function |
 | Paths | `Simulate.geometricBrownianPaths`, `brownianPaths`, `meanRevertingPaths` | `PathOrder` chooses the construction: Brownian bridge puts the first Sobol dimensions on the large moves |
 | A standard error of any statistic | `Simulate.resample` | block length above 1 for serially correlated data |
 

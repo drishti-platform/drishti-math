@@ -45,6 +45,8 @@ shapes: NaN. A NaN among the values makes every figure NaN; an infinity gives Na
 refused; a non-positive divisor gives NaN. Relative error `<= (log2(n/128) + 130) u` for positive weights; unit weights match `variance`
 to 1e-12.
 
+**Histogram (`histogram`).** `histogram(x, bins, lo, hi)`: `bins` equal-width bins over `[lo, hi]`, NaN for `lo` or `hi` taking the values' own minimum or maximum. Bin `i` counts `edge_i <= v < edge_{i+1}` and the last bin also holds `hi`; values outside the range are only counted in `outside`. A single repeated value with no range given gets `[v - 0.5, v + 0.5]`. NaN in the values is refused. `O(n)` time.
+
 ## 2. Quantiles
 
 **Maths.** For sorted values `x(1) <= ... <= x(n)` and a probability `p`, the nine definitions of Hyndman and Fan (1996) (`QuantileRule.R1`

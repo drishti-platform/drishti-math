@@ -19,6 +19,7 @@ import com.ash.drishtiplatform.math.linalg.sparse.Sparse;
 import com.ash.drishtiplatform.math.linalg.QuadraticForms;
 import com.ash.drishtiplatform.math.optim.Optimise;
 import com.ash.drishtiplatform.math.interp.Interpolate;
+import com.ash.drishtiplatform.math.quadrature.Quadrature;
 import com.ash.drishtiplatform.math.random.Philox4x32;
 import com.ash.drishtiplatform.math.sim.Simulate;
 import com.ash.drishtiplatform.math.stats.descriptive.Covariance;
@@ -50,7 +51,7 @@ import org.junit.jupiter.api.Test;
 class PublicSurfaceTest {
     private static final Class<?>[] FAMILIES = {Reduce.class, Sorting.class, Blas.class, Decompose.class, SpanReduce.class, ParallelReduce.class, Elementwise.class, Fft.class, Sparse.class,
         Moments.class, Quantiles.class, Covariance.class, Ranks.class, Sketches.class, Special.class, Distributions.class, HypothesisTests.class, Draws.class,
-        Philox4x32.class, Regression.class, Pca.class, Robust.class, Series.class, Garch.class, QuadraticForms.class, Interpolate.class, Optimise.class, Simulate.class};
+        Philox4x32.class, Regression.class, Pca.class, Robust.class, Series.class, Garch.class, QuadraticForms.class, Interpolate.class, Optimise.class, Simulate.class, Quadrature.class};
 
     /** Kernels of {@code Special} that are public only because {@code stats.distribution} uses them across the package split; not API. */
     private static final Set<String> SHARED_KERNELS = Set.of("stirlerr", "bd0", "dpoisRaw", "regularizedBetaUpper", "gammaPdf", "betaPdf", "solve");

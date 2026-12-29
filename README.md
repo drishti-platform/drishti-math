@@ -27,7 +27,7 @@ dependency. It is not published to any registry: consumers build it from source.
 | Decompositions | Cholesky, LU with partial pivoting, solve |
 | Memory | `Span` (chunks addressed by `long`), `MappedFile`, `Workspace` (cap, pooled off-heap slabs, spill), `Lease`, chunked reductions `SpanReduce`; `math-arrow` views over Arrow float64 columns and `MappedArrowFile`, an Arrow IPC file mapped read-only and read in place (no allocator, no copy) |
 | Parallel | `parallel.ChunkPool`: chunks of one reduction run on a bounded pool the host creates and closes, with the same bits as one thread and cancellation; `math-simd` element-wise kernels (add, sub, mul, div, axpy, scale, abs, sqrt, clamp, exp, log) bit-equal to their scalar twins |
-| Applied maths | interpolation of curves and surfaces on supplied nodes (linear, log-linear, natural and not-a-knot splines, monotone PCHIP, bilinear, bicubic); optimisation (Brent, Nelder-Mead, L-BFGS, Levenberg-Marquardt, linear and quadratic programs); simulation (factor draws, resampling, Brownian bridge, exact GBM and mean-reverting paths); quadratic forms (`QuadraticForms`: the root `sqrt(w' R w)`, Euler shares, the two-level form) |
+| Applied maths | interpolation of curves and surfaces on supplied nodes (linear, log-linear, natural and not-a-knot splines, monotone PCHIP, bilinear, bicubic); optimisation (Brent, Nelder-Mead, L-BFGS, Levenberg-Marquardt, linear and quadratic programs); simulation (factor draws, resampling, Brownian bridge, exact GBM and mean-reverting paths); numerical integration (`Quadrature`: Simpson and adaptive Gauss-Kronrod); quadratic forms (`QuadraticForms`: the root `sqrt(w' R w)`, Euler shares, the two-level form) |
 | Frames | `math-frame`: `Frame`, `Column` (float64 as a `Vec` view), `Expr`, a lazy plan (`LazyFrame`) that checks every step and writes as canonical JSON, and the Java frame engine (select, filter, with-columns, group-by, inner and left joins, as-of join, sort, concat, pivot, unpivot, rolling and cumulative windows); the parity fixture every frame engine must meet; `math-frame-polars`: a second frame engine that sends the canonical plan and Arrow IPC files to a Polars worker and maps the answer file back, so a frame larger than memory is answered in a bounded pool |
 | Native | `math-native-openblas`: BLAS and LAPACK through the bundled OpenBLAS behind guards, a canary and a live switch to Java; the Java kernels always serve when it cannot ([NATIVE.md](docs/NATIVE.md)) |
 | Previews (Java 25, not wired) | `math-native-ffm`: the same OpenBLAS over the foreign-function API, behind the same guards, only in mode `ffm`; `math-simd-vector`: float32 rows widened into float64 sums on the incubator Vector API, bit-equal to its scalar twin ([NATIVE.md](docs/NATIVE.md) sections 6 and 7) |
@@ -62,7 +62,7 @@ All under `com.ash.drishtiplatform.math`. Each package has a `package-info.java`
 | `memory` | spans, leases, mapped files, workspace; depends on `core`, `spi` |
 | `linalg`, `linalg.sparse`, `fft`, `special` | decompositions, BLAS, nearest correlation, `QuadraticForms`; sparse and conjugate gradient; FFT; special functions |
 | `stats.descriptive`, `.distribution`, `.test`, `.regression`, `.multivariate`, `.robust`, `.series`, `.sketch` | statistics by job |
-| `interp`, `optim`, `random`, `sim` | interpolation, optimisation, random streams and generators, simulation |
+| `interp`, `optim`, `quadrature`, `random`, `sim` | interpolation, optimisation, numerical integration, random streams and generators, simulation |
 | `parallel` | the chunk pool and its rules |
 | `frame`, `frame.model` (`math-frame`), `frame.polars` (`math-frame-polars`), `arrow` (`math-arrow`) | frames and the lazy plan; the Polars-backed frame engine; Arrow views |
 
@@ -90,7 +90,7 @@ This repository has no checked-in run configurations; run the Maven goals above 
 - [The Frame contract](docs/FRAME-CONTRACT.md) and [Frames guide](docs/guide/FRAMES.md)
 - [Parallel chunk execution, the SIMD module and benchmarks](docs/guide/PARALLEL.md); [benchmark layout](docs/BENCHMARK.md)
 - [Statistics, part 3](docs/guide/STATISTICS-3.md): regression, principal components, robust statistics, time series, GARCH
-- [Applied maths](docs/guide/APPLIED.md): interpolation and surfaces, optimisation, simulation, quadratic forms
+- [Applied maths](docs/guide/APPLIED.md): interpolation and surfaces, optimisation, simulation, quadratic forms, integration
 - [The Python runtime](docs/PYTHON-RUNTIME.md): pack-declared Python functions as built: worker pools, the mapped Arrow hand-off, counters
 - [Remote Python workers over Arrow Flight](docs/PYTHON-FLIGHT.md): design only, with the file contract and sizing
 - [Memory](docs/MEMORY.md): spans, mapped files, workspace, leases, the Arrow adapter

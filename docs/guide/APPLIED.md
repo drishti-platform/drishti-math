@@ -113,6 +113,14 @@ roots; without it, or with a `G` that is not a correlation matrix, the final arg
 
 **Reduction (`rootReduction`).** `1 - K / sum(parts)`: the fraction of the plain sum that the correlations remove; 0 for perfect correlation. The parts must be non-negative with a positive sum.
 
+## 6. Integration (`Quadrature`)
+
+The integrand is a `Scalar` (a function of one variable).
+
+**Simpson (`simpson(f, a, b, n)`).** `n` equal intervals, `n` even and at least 2, finite bounds: `(h/3)(f_0 + 4 f_1 + 2 f_2 + ... + 4 f_{n-1} + f_n)`; exact for cubics, error `-(b - a) h^4 f''''(xi) / 180`.
+
+**Adaptive (`integrate(f, a, b, options)`).** The 7-point Gauss rule embedded in the 15-point Kronrod rule; the interval of largest error estimate is halved until the total estimate is at most `max(tolerance, relTolerance |value|)`, or there are `maxIntervals` intervals (`converged` false). Either bound may be infinite (the range is mapped onto a finite one), and no end point is evaluated, so an integrable end-point singularity is handled. The result (`IntegralResult`) holds the value, the error estimate, the evaluations, the intervals and `converged`. The error is an estimate, not a bound: a feature much narrower than the interval can be missed. *Accuracy:* closed-form integrals to `1e-12` relative, `1e-9` with an end-point singularity. Deterministic; a NaN from `f` gives NaN.
+
 ## Not provided
 
 Sparse and interior-point solvers, constrained nonlinear optimisation, global optimisers, stochastic volatility paths and any pricing from the draws are out (the last by design: this library takes numbers and returns numbers). There are no native or SIMD versions of the dense kernels used here.

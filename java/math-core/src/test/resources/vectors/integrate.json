@@ -1,0 +1,20 @@
+{"source":"closed-form integrals (no server twin: the server's maths has no quadrature): sqrt(pi), 4, 2, 2, e - 1, 1, pi, 1, -4, 0; by tools/elements/math-vectors/DrishtiMathVectorsNum.java",
+ "tolerance":{"rel":1e-12,"abs":1e-15},
+ "cases":[
+  {"name":"integrate gauss over [-Infinity, Infinity]","fn":"integrate","args":[{"objective":"gauss"},"-Infinity","Infinity",{"tolerance":1e-12,"relTolerance":1e-12,"maxIntervals":200}],"expect":{"value":1.7724538509055159,"converged":true}},
+  {"name":"integrate cubic over [0.0, 2.0]","fn":"integrate","args":[{"objective":"cubic"},0.0,2.0,{"tolerance":1e-12,"relTolerance":1e-12,"maxIntervals":200}],"expect":{"value":4.0,"converged":true}},
+  {"name":"integrate invsqrt over [0.0, 1.0] (end-point singularity: tol 1e-9, the estimate's own accuracy)","fn":"integrate","args":[{"objective":"invsqrt"},0.0,1.0,{"tolerance":1e-12,"relTolerance":1e-12,"maxIntervals":200}],"expect":{"value":2.0,"converged":true},"tol":{"rel":1e-9,"abs":0}},
+  {"name":"integrate sine over [0.0, 3.141592653589793]","fn":"integrate","args":[{"objective":"sine"},0.0,3.141592653589793,{"tolerance":1e-12,"relTolerance":1e-12,"maxIntervals":200}],"expect":{"value":2.0,"converged":true}},
+  {"name":"integrate exp over [0.0, 1.0]","fn":"integrate","args":[{"objective":"exp"},0.0,1.0,{"tolerance":1e-12,"relTolerance":1e-12,"maxIntervals":200}],"expect":{"value":1.718281828459045,"converged":true}},
+  {"name":"integrate decay over [0.0, Infinity]","fn":"integrate","args":[{"objective":"decay"},0.0,"Infinity",{"tolerance":1e-12,"relTolerance":1e-12,"maxIntervals":200}],"expect":{"value":1.0,"converged":true}},
+  {"name":"integrate lorentz over [-Infinity, Infinity]","fn":"integrate","args":[{"objective":"lorentz"},"-Infinity","Infinity",{"tolerance":1e-12,"relTolerance":1e-12,"maxIntervals":200}],"expect":{"value":3.141592653589793,"converged":true}},
+  {"name":"integrate exp over [-Infinity, 0.0]","fn":"integrate","args":[{"objective":"exp"},"-Infinity",0.0,{"tolerance":1e-12,"relTolerance":1e-12,"maxIntervals":200}],"expect":{"value":1.0,"converged":true}},
+  {"name":"integrate cubic over [2.0, 0.0]","fn":"integrate","args":[{"objective":"cubic"},2.0,0.0,{"tolerance":1e-12,"relTolerance":1e-12,"maxIntervals":200}],"expect":{"value":-4.0,"converged":true}},
+  {"name":"integrate cubic over [1.0, 1.0]","fn":"integrate","args":[{"objective":"cubic"},1.0,1.0,{"tolerance":1e-12,"relTolerance":1e-12,"maxIntervals":200}],"expect":{"value":0.0,"converged":true}},
+  {"name":"simpson is exact for a cubic","fn":"simpson","args":[{"objective":"cubic"},0.0,2.0,2],"expect":4.0},
+  {"name":"simpson sine on 100 intervals (rule error 1.1e-8: tol 2e-8)","fn":"simpson","args":[{"objective":"sine"},0.0,3.141592653589793,100],"expect":2.0,"tol":{"rel":1e-8,"abs":0}},
+  {"name":"simpson exp on 1000 intervals (rule error 1.4e-14 relative)","fn":"simpson","args":[{"objective":"exp"},0.0,1.0,1000],"expect":1.718281828459045},
+  {"name":"simpson refuses an odd interval count","fn":"simpson","args":[{"objective":"cubic"},0.0,2.0,3],"throws":true},
+  {"name":"simpson refuses an infinite bound","fn":"simpson","args":[{"objective":"decay"},0.0,"Infinity",100],"throws":true},
+  {"name":"integrate refuses missing options","fn":"integrate","args":[{"objective":"cubic"},0.0,2.0],"throws":true}
+]}
