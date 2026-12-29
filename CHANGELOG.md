@@ -3,13 +3,16 @@
 
 Entries are written per release; the work of the next release is listed first, under Unreleased.
 
+## 0.4.0 (unreleased)
+
+- **Preview: returns, cumulative figures, drawdown and resampling (`Series`).** `simpleReturns`, `logReturns`, `cumulativeSum` (compensated),
+  `cumulativeReturns`, `drawdown` (relative or absolute, with the peak and trough) and `resample` onto other times (`LINEAR` or `PREVIOUS`; NaN outside the observed span).
+- **Preview: histograms (`Moments.histogram`).** Equal-width bins over a given range or the values' own.
+- **Preview: integration (`quadrature.Quadrature`).** The composite Simpson rule and the adaptive Gauss-Kronrod 7-15 rule, with finite or infinite bounds.
+- These functions may still change. They are tested against the same vectors as the browser maths of Drishti Elements.
+
 ## 0.3.1 (unreleased)
 
-- **Returns, cumulative figures, drawdown and resampling (`Series`).** `simpleReturns`, `logReturns`, `cumulativeSum` (compensated),
-  `cumulativeReturns`, `drawdown` (relative or absolute, with the peak and trough) and `resample` onto other times (`LINEAR` or `PREVIOUS`; NaN outside the observed span).
-- **Histograms (`Moments.histogram`).** Equal-width bins over a given range or the values' own.
-- **Integration (`quadrature.Quadrature`).** The composite Simpson rule and the adaptive Gauss-Kronrod 7-15 rule, with finite or infinite bounds.
-- These functions are tested against the same vectors as the browser maths of Drishti Elements.
 - **The benchmark data folder is always named by you.** `python tools/math.py bench --large` and `--preview` write their data under
   `--data-dir DIR` or the folder `MATH_BENCH_DIR` names, and refuse without one; there is no default folder in a home directory.
   Unit tests of the command: `python -m unittest tools/test_math_tool.py`.

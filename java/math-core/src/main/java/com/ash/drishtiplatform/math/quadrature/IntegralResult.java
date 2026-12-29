@@ -5,7 +5,7 @@
 package com.ash.drishtiplatform.math.quadrature;
 
 /**
- * The outcome of {@link Quadrature#integrate}.
+ * PREVIEW: The outcome of {@link Quadrature#integrate}.
  *
  * @param value       the integral
  * @param error       the estimated absolute error (the sum over the intervals of |Kronrod 15 - Gauss 7|)

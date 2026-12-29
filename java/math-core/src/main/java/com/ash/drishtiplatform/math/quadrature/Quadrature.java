@@ -10,7 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
-/** Integrals of a function of one variable. Both rules are deterministic; a NaN from the function gives NaN. */
+/** PREVIEW: Integrals of a function of one variable. Both rules are deterministic; a NaN from the function gives NaN. */
 public final class Quadrature {
     /** Gauss-Kronrod 15-point nodes on [-1, 1]: the positive half, descending, the last the centre. */
     private static final double[] XGK = {0.991455371120812639206854697526329, 0.949107912342758524526189684047851, 0.864864423359769072789712788640926,
@@ -28,11 +28,11 @@ public final class Quadrature {
     }
 
     /**
-     * The composite Simpson rule on {@code n} equal intervals ({@code n} even, at least 2):
+     * PREVIEW: The composite Simpson rule on {@code n} equal intervals ({@code n} even, at least 2):
      * {@code (h / 3) (f0 + 4 f1 + 2 f2 + ... + 4 f(n-1) + fn)}, so cubics are exact. {@code a > b} gives the negative of the integral over
      * {@code [b, a]}; {@code a = b} gives 0. The bounds must be finite.
      */
-    @MathFunction(family = "Quadrature", since = "0.3.1", complexity = "n + 1 evaluations, O(1) memory",
+    @MathFunction(family = "Quadrature", since = "0.4.0", complexity = "n + 1 evaluations, O(1) memory",
             accuracy = "the error of the rule is -(b - a) h^4 f''''(xi) / 180: exact for cubics, against closed forms")
     public static double simpson(Scalar f, double a, double b, int n) {
         Objects.requireNonNull(f, "f");
@@ -60,13 +60,13 @@ public final class Quadrature {
     }
 
     /**
-     * The integral of {@code f} over {@code [a, b]} by the adaptive Gauss-Kronrod 7-15 rule: the interval of largest error estimate (the first
+     * PREVIEW: The integral of {@code f} over {@code [a, b]} by the adaptive Gauss-Kronrod 7-15 rule: the interval of largest error estimate (the first
      * on a tie) is halved until the total estimate meets the tolerance, or the partition reaches {@code maxIntervals} ({@code converged} false).
      * Either bound may be infinite: {@code [a, inf)} is mapped by {@code x = a + t / (1 - t)}, {@code (-inf, b]} by
      * {@code x = b - (1 - t) / t}, {@code (-inf, inf)} by {@code x = t / (1 - t^2)}. No end point is ever evaluated, so an integrable end-point
      * singularity is handled by the bisection. {@code a > b} gives the negative of the integral over {@code [b, a]}.
      */
-    @MathFunction(family = "Quadrature", since = "0.3.1", complexity = "at most 15 (2 maxIntervals - 1) evaluations, O(maxIntervals^2) time beyond them, O(maxIntervals) memory",
+    @MathFunction(family = "Quadrature", since = "0.4.0", complexity = "at most 15 (2 maxIntervals - 1) evaluations, O(maxIntervals^2) time beyond them, O(maxIntervals) memory",
             accuracy = "closed-form integrals (finite, infinite and singular end points) to 1e-12 relative, 1e-9 with an end-point singularity; the error returned is an estimate, not a bound")
     public static IntegralResult integrate(Scalar f, double a, double b, IntegrateOptions options) {
         Objects.requireNonNull(f, "f");

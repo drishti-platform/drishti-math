@@ -131,6 +131,8 @@ all NaN for a constant series. Direct sums: `O(n maxLag)`; for `maxLag` of the o
 `gamma_0 prod (1 - phi_kk^2)`. A constant series fails in words. `ArFit.forecast(history, steps)` forecasts recursively from the last `p` values: each step uses the forecasts before it, so the forecast decays to the mean. *Accuracy:* the coefficients against numpy solving the Yule-Walker system to `1e-10`; the generating
 `(0.6, -0.25)` recovered within the sampling error on 1200 values. *Complexity:* `O(n p + p^2)`. Yule-Walker is consistent and fast; for short series with roots near the unit circle, least squares on the lagged values (`Regression.ols`) has less bias.
 
+**Preview** (may still change): returns, cumulative figures, `drawdown` and `resample`.
+
 **Returns and cumulative figures.** `simpleReturns(p)`: `p_{i+1} / p_i - 1`; `logReturns(p)`: `ln(p_{i+1} / p_i)`; `n - 1` values, prices positive and finite. `cumulativeSum(x)`: the running sum with Neumaier compensation; a NaN stays NaN from there on. `cumulativeReturns(r)`: `(1 + r_0) ... (1 + r_i) - 1`, computed as `expm1` of the running sum of `log1p` so small returns keep their digits; a return of -1 ends at -1 for good, below -1 is refused.
 
 **`drawdown(x, absolute)`.** Relative (positive values: a price or a wealth index): `x_i / max(x_0 ... x_i) - 1`. Absolute (any sign, a cumulative profit and loss): `x_i - max(x_0 ... x_i)`. The result (`Drawdown`) holds the series, the most negative value (0 when there is none) and the indexes of its peak and trough (-1 when there is none, the first on a tie).

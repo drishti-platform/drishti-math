@@ -4,7 +4,7 @@
  */
 package com.ash.drishtiplatform.math.stats.series;
 
-/** How {@link Series#resample} values a time between two observations. */
+/** PREVIEW: How {@link Series#resample} values a time between two observations. */
 public enum ResampleMethod {
     /** A straight line between the two observations. */
     LINEAR,

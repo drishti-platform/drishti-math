@@ -115,7 +115,7 @@ roots; without it, or with a `G` that is not a correlation matrix, the final arg
 
 ## 6. Integration (`Quadrature`)
 
-The integrand is a `Scalar` (a function of one variable).
+Preview: may still change. The integrand is a `Scalar` (a function of one variable).
 
 **Simpson (`simpson(f, a, b, n)`).** `n` equal intervals, `n` even and at least 2, finite bounds: `(h/3)(f_0 + 4 f_1 + 2 f_2 + ... + 4 f_{n-1} + f_n)`; exact for cubics, error `-(b - a) h^4 f''''(xi) / 180`.
 

@@ -144,12 +144,12 @@ public final class Moments {
     }
 
     /**
-     * A histogram of {@code bins} equal-width bins over {@code [lo, hi]}; NaN for {@code lo} or {@code hi} takes the values' own minimum or maximum.
+     * PREVIEW: A histogram of {@code bins} equal-width bins over {@code [lo, hi]}; NaN for {@code lo} or {@code hi} takes the values' own minimum or maximum.
      * Bin {@code i} counts the values with {@code edge_i <= v < edge_{i+1}}, the last bin also holding {@code hi}; values outside the range are
      * counted only in {@code outside}. A single repeated value with no range given gets {@code [v - 0.5, v + 0.5]}. NaN in the values is refused,
      * as are no values without both bounds.
      */
-    @MathFunction(family = "Moments", since = "0.3.1", complexity = "O(n) time, O(bins) memory",
+    @MathFunction(family = "Moments", since = "0.4.0", complexity = "O(n) time, O(bins) memory",
             accuracy = "counts are exact against the returned edges; each edge is lo + i (hi - lo) / bins in double and the last is hi")
     public static Histogram histogram(Vec x, int bins, double lo, double hi) {
         if (bins < 1) {

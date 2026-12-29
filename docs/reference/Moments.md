@@ -76,8 +76,8 @@ Weighted variance about the weighted mean. `WeightKind#FREQUENCY`: `sum(w (x-m)^
 
 ## `Histogram histogram(Vec x, int bins, double lo, double hi)`
 
-A histogram of `bins` equal-width bins over `[lo, hi]`; NaN for `lo` or `hi` takes the values' own minimum or maximum. Bin `i` counts the values with `edge_i <= v < edge_{i+1`}, the last bin also holding `hi`; values outside the range are counted only in `outside`. A single repeated value with no range given gets `[v - 0.5, v + 0.5]`. NaN in the values is refused, as are no values without both bounds.
+PREVIEW: A histogram of `bins` equal-width bins over `[lo, hi]`; NaN for `lo` or `hi` takes the values' own minimum or maximum. Bin `i` counts the values with `edge_i <= v < edge_{i+1`}, the last bin also holding `hi`; values outside the range are counted only in `outside`. A single repeated value with no range given gets `[v - 0.5, v + 0.5]`. NaN in the values is refused, as are no values without both bounds.
 
-- since: 0.3.1
+- since: 0.4.0
 - complexity: O(n) time, O(bins) memory
 - accuracy: counts are exact against the returned edges; each edge is lo + i (hi - lo) / bins in double and the last is hi

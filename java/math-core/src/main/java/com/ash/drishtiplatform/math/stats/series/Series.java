@@ -358,8 +358,8 @@ public final class Series {
         }
     }
 
-    /** Simple returns of a price series, {@code r_i = p_{i+1} / p_i - 1}: {@code n - 1} values (none for fewer than two prices). Prices must be positive and finite. */
-    @MathFunction(family = "Series", since = "0.3.1", complexity = "O(n) time, O(n) memory (the result)",
+    /** PREVIEW: Simple returns of a price series, {@code r[i] = p[i + 1] / p[i] - 1}: {@code n - 1} values (none for fewer than two prices). Prices must be positive and finite. */
+    @MathFunction(family = "Series", since = "0.4.0", complexity = "O(n) time, O(n) memory (the result)",
             accuracy = "one subtraction and one division per value; against exact BigDecimal references to 1e-12 relative")
     public static double[] simpleReturns(Vec prices) {
         positivePrices(prices);
@@ -370,8 +370,8 @@ public final class Series {
         return r;
     }
 
-    /** Log returns of a price series, {@code r_i = ln(p_{i+1} / p_i)}: {@code n - 1} values (none for fewer than two prices). Prices must be positive and finite. */
-    @MathFunction(family = "Series", since = "0.3.1", complexity = "O(n) time, O(n) memory (the result)",
+    /** PREVIEW: Log returns of a price series, {@code r[i] = ln(p[i + 1] / p[i])}: {@code n - 1} values (none for fewer than two prices). Prices must be positive and finite. */
+    @MathFunction(family = "Series", since = "0.4.0", complexity = "O(n) time, O(n) memory (the result)",
             accuracy = "log1p of the simple return while the two prices are within a factor of two, so small returns keep their digits; against exact BigDecimal references to 1e-12 relative")
     public static double[] logReturns(Vec prices) {
         positivePrices(prices);
@@ -400,8 +400,8 @@ public final class Series {
         }
     }
 
-    /** The running compensated sum {@code c_i = x_0 + ... + x_i}; a NaN makes every later value NaN. */
-    @MathFunction(family = "Series", since = "0.3.1", complexity = "O(n) time, O(n) memory (the result)",
+    /** PREVIEW: The running compensated sum {@code c_i = x_0 + ... + x_i}; a NaN makes every later value NaN. */
+    @MathFunction(family = "Series", since = "0.4.0", complexity = "O(n) time, O(n) memory (the result)",
             accuracy = "Neumaier compensation: each value within a few units in the last place of the exact running sum unless the terms cancel heavily")
     public static double[] cumulativeSum(Vec x) {
         double[] out = new double[x.length()];
@@ -413,10 +413,10 @@ public final class Series {
     }
 
     /**
-     * The cumulative return of simple returns, {@code c_i = (1 + r_0) ... (1 + r_i) - 1}. A return of -1 ends at -1 for good; a return below -1
+     * PREVIEW: The cumulative return of simple returns, {@code c_i = (1 + r_0) ... (1 + r_i) - 1}. A return of -1 ends at -1 for good; a return below -1
      * (met before that) is refused. Returns must be finite.
      */
-    @MathFunction(family = "Series", since = "0.3.1", complexity = "O(n) time, O(n) memory (the result)",
+    @MathFunction(family = "Series", since = "0.4.0", complexity = "O(n) time, O(n) memory (the result)",
             accuracy = "the compensated sum of log1p, then expm1: small returns keep their digits; against exact BigDecimal references to 1e-12 relative")
     public static double[] cumulativeReturns(Vec returns) {
         finite(returns);
@@ -437,12 +437,12 @@ public final class Series {
     }
 
     /**
-     * The drawdown of a series. With {@code absolute} false the values must be positive (a price, a wealth index) and
+     * PREVIEW: The drawdown of a series. With {@code absolute} false the values must be positive (a price, a wealth index) and
      * {@code dd_i = x_i / max(x_0 ... x_i) - 1}; with {@code absolute} true (any sign, a cumulative profit and loss) {@code dd_i = x_i - max(x_0 ... x_i)}.
      * The maximum drawdown is the most negative value (0 when there is none), with the indexes of its peak and trough (-1 when there is none; the
      * first on a tie). Values must be finite.
      */
-    @MathFunction(family = "Series", since = "0.3.1", complexity = "O(n) time, O(n) memory (the result)",
+    @MathFunction(family = "Series", since = "0.4.0", complexity = "O(n) time, O(n) memory (the result)",
             accuracy = "one subtraction and at most one division per value; against exact BigDecimal references to 1e-12 relative")
     public static Drawdown drawdown(Vec x, boolean absolute) {
         finite(x);
@@ -473,11 +473,11 @@ public final class Series {
     }
 
     /**
-     * Resamples a series observed at times {@code t} (strictly increasing) onto the times {@code at}: {@link ResampleMethod#LINEAR} interpolates
+     * PREVIEW: Resamples a series observed at times {@code t} (strictly increasing) onto the times {@code at}: {@link ResampleMethod#LINEAR} interpolates
      * between the observations, {@link ResampleMethod#PREVIOUS} carries the last observation at or before each time forward. Outside the observed
      * span (and with no observations) the value is NaN: nothing is invented.
      */
-    @MathFunction(family = "Series", since = "0.3.1", complexity = "O(n + m log n) time for n observations and m new times, O(m) memory (the result)",
+    @MathFunction(family = "Series", since = "0.4.0", complexity = "O(n + m log n) time for n observations and m new times, O(m) memory (the result)",
             accuracy = "exact at the observation times; between them one linear interpolation, against exact BigDecimal references to 1e-12 relative")
     public static double[] resample(Vec t, Vec values, Vec at, ResampleMethod method) {
         Objects.requireNonNull(method, "method");

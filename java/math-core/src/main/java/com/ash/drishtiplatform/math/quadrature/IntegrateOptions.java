@@ -5,7 +5,7 @@
 package com.ash.drishtiplatform.math.quadrature;
 
 /**
- * The stopping rule of {@link Quadrature#integrate}: the run stops when {@code error <= max(tolerance, relTolerance |value|)}.
+ * PREVIEW: The stopping rule of {@link Quadrature#integrate}: the run stops when {@code error <= max(tolerance, relTolerance |value|)}.
  *
  * @param tolerance    the absolute tolerance, 0 for none
  * @param relTolerance the relative tolerance, 0 for none (one of the two must be positive)

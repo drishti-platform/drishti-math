@@ -100,48 +100,48 @@ The period, in observations, of the strongest cycle: `n / k` for the largest per
 
 ## `double[] simpleReturns(Vec prices)`
 
-Simple returns of a price series, `r_i = p_{i+1` / p_i - 1}: `n - 1` values (none for fewer than two prices). Prices must be positive and finite.
+PREVIEW: Simple returns of a price series, `r[i] = p[i + 1] / p[i] - 1`: `n - 1` values (none for fewer than two prices). Prices must be positive and finite.
 
-- since: 0.3.1
+- since: 0.4.0
 - complexity: O(n) time, O(n) memory (the result)
 - accuracy: one subtraction and one division per value; against exact BigDecimal references to 1e-12 relative
 
 ## `double[] logReturns(Vec prices)`
 
-Log returns of a price series, `r_i = ln(p_{i+1` / p_i)}: `n - 1` values (none for fewer than two prices). Prices must be positive and finite.
+PREVIEW: Log returns of a price series, `r[i] = ln(p[i + 1] / p[i])`: `n - 1` values (none for fewer than two prices). Prices must be positive and finite.
 
-- since: 0.3.1
+- since: 0.4.0
 - complexity: O(n) time, O(n) memory (the result)
 - accuracy: log1p of the simple return while the two prices are within a factor of two, so small returns keep their digits; against exact BigDecimal references to 1e-12 relative
 
 ## `double[] cumulativeSum(Vec x)`
 
-The running compensated sum `c_i = x_0 + ... + x_i`; a NaN makes every later value NaN.
+PREVIEW: The running compensated sum `c_i = x_0 + ... + x_i`; a NaN makes every later value NaN.
 
-- since: 0.3.1
+- since: 0.4.0
 - complexity: O(n) time, O(n) memory (the result)
 - accuracy: Neumaier compensation: each value within a few units in the last place of the exact running sum unless the terms cancel heavily
 
 ## `double[] cumulativeReturns(Vec returns)`
 
-The cumulative return of simple returns, `c_i = (1 + r_0) ... (1 + r_i) - 1`. A return of -1 ends at -1 for good; a return below -1 (met before that) is refused. Returns must be finite.
+PREVIEW: The cumulative return of simple returns, `c_i = (1 + r_0) ... (1 + r_i) - 1`. A return of -1 ends at -1 for good; a return below -1 (met before that) is refused. Returns must be finite.
 
-- since: 0.3.1
+- since: 0.4.0
 - complexity: O(n) time, O(n) memory (the result)
 - accuracy: the compensated sum of log1p, then expm1: small returns keep their digits; against exact BigDecimal references to 1e-12 relative
 
 ## `Drawdown drawdown(Vec x, boolean absolute)`
 
-The drawdown of a series. With `absolute` false the values must be positive (a price, a wealth index) and `dd_i = x_i / max(x_0 ... x_i) - 1`; with `absolute` true (any sign, a cumulative profit and loss) `dd_i = x_i - max(x_0 ... x_i)`. The maximum drawdown is the most negative value (0 when there is none), with the indexes of its peak and trough (-1 when there is none; the first on a tie). Values must be finite.
+PREVIEW: The drawdown of a series. With `absolute` false the values must be positive (a price, a wealth index) and `dd_i = x_i / max(x_0 ... x_i) - 1`; with `absolute` true (any sign, a cumulative profit and loss) `dd_i = x_i - max(x_0 ... x_i)`. The maximum drawdown is the most negative value (0 when there is none), with the indexes of its peak and trough (-1 when there is none; the first on a tie). Values must be finite.
 
-- since: 0.3.1
+- since: 0.4.0
 - complexity: O(n) time, O(n) memory (the result)
 - accuracy: one subtraction and at most one division per value; against exact BigDecimal references to 1e-12 relative
 
 ## `double[] resample(Vec t, Vec values, Vec at, ResampleMethod method)`
 
-Resamples a series observed at times `t` (strictly increasing) onto the times `at`: `ResampleMethod#LINEAR` interpolates between the observations, `ResampleMethod#PREVIOUS` carries the last observation at or before each time forward. Outside the observed span (and with no observations) the value is NaN: nothing is invented.
+PREVIEW: Resamples a series observed at times `t` (strictly increasing) onto the times `at`: `ResampleMethod#LINEAR` interpolates between the observations, `ResampleMethod#PREVIOUS` carries the last observation at or before each time forward. Outside the observed span (and with no observations) the value is NaN: nothing is invented.
 
-- since: 0.3.1
+- since: 0.4.0
 - complexity: O(n + m log n) time for n observations and m new times, O(m) memory (the result)
 - accuracy: exact at the observation times; between them one linear interpolation, against exact BigDecimal references to 1e-12 relative

@@ -5,7 +5,7 @@
 package com.ash.drishtiplatform.math.stats.descriptive;
 
 /**
- * A histogram of equal-width bins (see {@link Moments#histogram}).
+ * PREVIEW: A histogram of equal-width bins (see {@link Moments#histogram}).
  *
  * @param edges   the {@code bins + 1} edges, ascending
  * @param counts  the number of values in each bin
