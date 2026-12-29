@@ -3,6 +3,12 @@
 
 Entries are written per release; the work of the next release is listed first, under Unreleased.
 
+## Unreleased
+
+- **The benchmark data folder is always named by you.** `python tools/math.py bench --large` and `--preview` write their data under
+  `--data-dir DIR` or the folder `MATH_BENCH_DIR` names, and refuse without one; there is no default folder in a home directory.
+  Unit tests of the command: `python -m unittest tools/test_math_tool.py`.
+
 ## 0.3.0 (2026-12-19)
 
 **Needs Java 25.** Every module is built for Java 25 and no longer runs on Java 21.
