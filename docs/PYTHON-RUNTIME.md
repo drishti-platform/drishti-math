@@ -1,9 +1,9 @@
 <!-- Copyright (c) 2026 Ashutosh Sinha. Proprietary: see LICENSE. -->
 # The Python runtime: what is built
 
-Status: built. This page describes the runtime as the platform repositories ship it: drishti-api (the worker seam and its sandbox), drishti-engines (the one SDK, `drishti_engine_python`, and the python engine), the Drishti framework
+Status: built. This page describes the runtime as the platform repositories ship it: drishti-api (the worker seam and its sandbox), drishti-platform-engines (the one SDK, `drishti_engine_python`, and the python engine), the Drishti framework
 (`compute/drishti-compute`, the function catalogue, Admin and Health) and Drishti Math (the Arrow readers the host maps with). The operator's
-view is OPERATIONS_GUIDE section 15 of the framework; the pack author's is `python/README.md` of drishti-engines; the byte-level rules are
+view is OPERATIONS_GUIDE section 15 of the framework; the pack author's is `python/README.md` of drishti-platform-engines; the byte-level rules are
 the engine API specification, sections 5.4 and 19.8. Not built, and said so in section 9: a cgroup limit, an import hook, the `network`
 pool, the `batches` and `aggregate` kinds. The remote-worker transport is `docs/PYTHON-FLIGHT.md` (design only).
 
@@ -16,7 +16,7 @@ manifests are checked and never auto-installed. No JNI, no GraalPy, no Jep.
 |---|---|---|
 | The worker supervisor: `Workers.start(WorkerSpec)` gives a `Worker` (`call`, `cancel`, `kill`, `status`); modes `fork` (Linux, macOS) and `warm` (Windows), isolation `standard` or `strict` | drishti-api `engine-host` | one supervisor for every engine; the wire has two frames for the worker's calls to the host and their answers (9 and 10) |
 | The worker's boot, wire channel and sandbox (`boot.py`, `channel.py`, `guard.py`: audit hook, Landlock, `RLIMIT_CPU`, the resident-memory watch, `RLIMIT_AS` as a backstop) | drishti-api `engine-host` resources | the same code for every pool |
-| The worker package `drishti_engine_python` (`worker.py`, `engine.py`, `items.py`, `function.py`, `manifest.py`, `packages.py`, `frames.py`, `pivot_fn.py`) and the python engine (pools, approved code) | drishti-engines `python/` | **the one Python runtime**: the framework's own `drishti_compute` package is gone |
+| The worker package `drishti_engine_python` (`worker.py`, `engine.py`, `items.py`, `function.py`, `manifest.py`, `packages.py`, `frames.py`, `pivot_fn.py`) and the python engine (pools, approved code) | drishti-platform-engines `python/` | **the one Python runtime** |
 | `ComputeService`, `Pool`, `PythonFunctions`, `FunctionCatalogue`, `RunRules`, `FunctionStats`, `FunctionsHealth`, the function table in Admin → Compute | framework `compute/drishti-compute` | pools (named, per node, fair scheduling, fan-out), pack functions as members of the one function catalogue |
 | `math-arrow` (`MappedArrowFile`, `MappedColumns`) | Drishti Math | an Arrow IPC file read in place, no copy |
 
@@ -24,7 +24,7 @@ manifests are checked and never auto-installed. No JNI, no GraalPy, no Jep.
 
 `drishti_engine_python` holds the worker loop and wire, the engine contract (`Engine`, `Inputs`, `Progress`, `Request`, `Result`,
 `ComputeError`, `register_cache`), table access through pyarrow (`frames.py`), the function decorator and its context. pyarrow is
-**required**: a worker without it says so in words and stops. The pure-Python Arrow reader of the old package is deleted (one Arrow code).
+**required**: a worker without it says so in words and stops. There is one Arrow code.
 NumPy, SciPy, Polars and the rest are the pack's own dependencies, declared in its manifest and checked, never installed.
 
 ```python

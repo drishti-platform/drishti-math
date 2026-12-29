@@ -7,7 +7,7 @@ covers: math-bench
 <!-- Copyright (c) 2026 Ashutosh Sinha. Proprietary: see LICENSE. -->
 # Benchmarks
 
-The one benchmark document of drishti-math. The harness is written; **no baseline has been measured yet: the result table below is empty and `docs/benchmark-baseline.json` does not exist** until the harness is run on a quiet machine (nothing else running: no build, no drill, no browser).
+The one benchmark document of drishti-math. The harness is written; **no baseline has been measured yet: the result table below is empty and `docs/benchmark-baseline.json` does not exist** until the harness is run on a quiet machine (nothing else running: no build, no test run, no browser).
 
 ## How to run
 
