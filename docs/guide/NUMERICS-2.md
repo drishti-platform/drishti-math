@@ -129,7 +129,7 @@ the recurrence, so rounding drift is visible. A non-positive curvature `p^T A p`
 200 x 200 Laplacian (final residual below `1e-9 ||b||`, solution to 1e-6, the Laplacian's condition number being about 1.6e4) and refuses
 an indefinite `[[1,2],[2,1]]`.
 
-**Complexity.** `O(nnz)` per iteration and `O(n)` memory beyond the matrix. The matrix is held in heap arrays in this release; a mapped form
+**Complexity.** `O(nnz)` per iteration and `O(n)` memory beyond the matrix. The matrix is held in heap arrays; a mapped form
 for matrices larger than the heap follows the dense one's design (`Span`, see [MEMORY.md](../MEMORY.md)) when a consumer needs it.
 
 **Edge cases.** An index outside the shape fails in words; `b = 0` returns `x = 0` at once with `converged = true`; a zero or negative diagonal

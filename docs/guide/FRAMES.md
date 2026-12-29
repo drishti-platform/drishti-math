@@ -122,7 +122,7 @@ every answer checked equal to a relative 1e-9.
 | 1,000,000 | 82.9% | at least 30% | 60.9% | 36.6% |
 | 10,000,000 | 94.3% | at least 15% | 61.7% | 44.0% |
 
-**Verdict.** The median hop share is 82.9% at 1,000,000 rows and 94.3% at 10,000,000 rows, above both thresholds, so by the rule R2 is recommended; the owner decides, and nothing for R2 is planned until then.
+**Verdict.** The median hop share is 82.9% at 1,000,000 rows and 94.3% at 10,000,000 rows, above both thresholds, so by the rule R2 would be worth building. It is not built.
 
 **How to read it.** The figure the rule counts is an upper bound on what R2 saves, because the pool's time also holds work that any engine pays when it is given a heap frame: the Arrow write of the sources (0.5 s to 1 s for a plan's sources at 10,000,000 rows), Polars' conversion and write of the answer, and
 the decoding of an answer's text and integer columns into the heap. With both writes taken out the share is still 36.6% and 44.0% at the two sizes, above the thresholds, so the verdict does not depend on that choice. Two things the table does not say. A fresh process starts Polars' thread pool in its first collect, which makes the in-process figure a little higher than a warm library's, so the share is, if anything, understated. And no engine wins every plan: at 100,000 rows the Java engine

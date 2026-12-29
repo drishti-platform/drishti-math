@@ -150,8 +150,8 @@ Nothing below exists. The remote transport would come after the local runtime an
 | drishti-api | `java/engine-host/.../process/` new `FlightWorker.java` | the `Worker` over the control actions of section 3.1; `WorkerSet` picks local or flight by the spec |
 | drishti-api | `java/engine-host/.../process/JavaWorker.java`, `WorkerSet.java` | unchanged behaviour; the common supervisor words shared with `FlightWorker` |
 | drishti-api | `python/drishti_flight.py` | the parts-in-parallel reader is reused by the daemon (one copy) |
-| drishti-engines | `python/worker/src/drishti_engine_python/` new `serve.py` (daemon), `tickets.py` (client side of call tickets) | the Flight server of section 3; children as in `worker.py` |
-| drishti-engines | `python/engine/.../PythonPool.java`, `PoolSettings.java` | pool `transport` and the daemon list; the data-class gate |
+| drishti-platform-engines | `python/worker/src/drishti_engine_python/` new `serve.py` (daemon), `tickets.py` (client side of call tickets) | the Flight server of section 3; children as in `worker.py` |
+| drishti-platform-engines | `python/engine/.../PythonPool.java`, `PoolSettings.java` | pool `transport` and the daemon list; the data-class gate |
 | drishti | the Flight data service (`FlightBackends`, `DataOutController`) and a new `CallTickets` | issue, verify and burn single-use tickets; the remote worker named in the audit line; result `DoPut` accepted on a result descriptor |
 | drishti | `config/engines/flight.yaml` | a `workers:` block: client CA for daemons, ticket lifetime, concurrent remote calls, data classes |
 

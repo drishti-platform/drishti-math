@@ -7,7 +7,7 @@ covers: math-bench
 <!-- Copyright (c) 2026 Ashutosh Sinha. Proprietary: see LICENSE. -->
 # Benchmarks
 
-The one benchmark document of drishti-math. The harness is written; **no baseline has been measured yet: the result table below is empty and `docs/benchmark-baseline.json` does not exist** until the harness is run on a quiet machine (nothing else running: no build, no drill, no browser).
+The one benchmark document of drishti-math. The harness is written; **no baseline has been measured yet: the result table below is empty and `docs/benchmark-baseline.json` does not exist** until the harness is run on a quiet machine (nothing else running: no build, no test run, no browser).
 
 ## How to run
 
@@ -17,7 +17,7 @@ python tools/math.py bench --quiet-machine --large   # also the large-data suite
 python tools/math.py bench --quiet-machine --preview # also the preview suites: WidenedSumsSuite (Vector API) and NativeBlasSuite (FFM against JNI)
 ```
 
-The data of the large suite lives under `~/drishti-bench-scratch/math` (the folder `MATH_BENCH_DIR` names, if set; never `/tmp`) and is deleted at the end; check `df` first. Sizes above the local limits are extrapolated and labelled so.
+The data of the large suite lives in the folder `MATH_BENCH_DIR` names (without it, a scratch folder under your home folder that `tools/math.py` chooses; never `/tmp`) and is deleted at the end; check the free disk first. Sizes above the local limits are extrapolated and labelled so.
 
 ## What is measured
 

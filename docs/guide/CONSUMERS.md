@@ -7,14 +7,13 @@ needs: math-core 0.1.0, math-native-openblas 0.1.0
 <!-- Copyright (c) 2026 Ashutosh Sinha. Proprietary: see LICENSE. -->
 # Consumer notes
 
-The first two consumers are plain Java hosts that hold `double[]`: the risk kernel (Drishti Risk) and the framework's compute module (Drishti). They replaced their own copies of a BLAS seam
-(Java kernels, OpenBLAS binding, guards, self-test) with the `ArrayBlas` seam of this library. This page is what a third host needs to do the same.
+The first two consumers are plain Java hosts that hold `double[]`: the risk kernel (Drishti Risk) and the framework's compute module (Drishti). Both use the `ArrayBlas` seam of this library
+(Java kernels, OpenBLAS binding, guards, self-test) and keep no copy of their own. This page is what a third host needs to do the same.
 
 ## 1. Depend on two jars, pinned exactly
 
 `math-core` (the seam and the Java kernels) and `math-native-openblas` (OpenBLAS and the guards; it brings the `org.bytedeco` libraries). One property in the host's parent pom names the version, in
-`dependencyManagement` for both; nothing else in the host names a native library, and a guard in the host's tests can say so (no class of the host depends on `org.bytedeco`). While the library is a local
-snapshot the property is the snapshot version; **at a release the host sets the one property to the released version** (`0.3.0` at the 0.3.0 tag), rebuilds, and the golden vectors below must still pass.
+`dependencyManagement` for both; nothing else in the host names a native library, and a guard in the host's tests can say so (no class of the host depends on `org.bytedeco`). **To move to another version the host changes that one property**, rebuilds, and the golden vectors below must still pass.
 
 An engine JAR that merges its private libraries merges both jars and leaves `org.bytedeco` to the host (one copy per JVM), as it did with its own binding.
 
@@ -26,8 +25,7 @@ ArrayBlas exact = DrishtiMath.javaArrayBlas(); // Java, always: the option "forc
 la.dgemm(false, false, m, n, k, 1.0, a, 0, m, b, 0, k, 0.0, c, 0, m);   // column-major, offsets and leading dimensions
 ```
 
-A call site that holds engine views or leases (`DoubleVectors`, mapped buffers) instead of `double[]` copies to `double[]` first, exactly as the old native binding already copied, and is listed in the
-host's notes for the views migration (S10); no adapter is built for it here.
+A call site that holds engine views or leases (`DoubleVectors`, mapped buffers) instead of `double[]` copies to `double[]` first, exactly as the old native binding already copied,; no adapter is built for it here.
 
 ## 3. Bit for bit
 

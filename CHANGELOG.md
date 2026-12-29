@@ -3,6 +3,10 @@
 
 Entries are written per release; the work of the next release is listed first, under Unreleased.
 
+## Unreleased
+
+- Documentation checked against the code: repository names, what is not provided, and no release wording.
+
 ## 0.3.0 (2026-12-19)
 
 **Needs Java 25.** Every module is built for Java 25 and no longer runs on Java 21.

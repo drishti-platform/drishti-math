@@ -113,8 +113,8 @@ roots; without it, or with a `G` that is not a correlation matrix, the final arg
 
 **Reduction (`rootReduction`).** `1 - K / sum(parts)`: the fraction of the plain sum that the correlations remove; 0 for perfect correlation. The parts must be non-negative with a positive sum.
 
-## Not in this release
+## Not provided
 
-Sparse and interior-point solvers, constrained nonlinear optimisation, global optimisers, stochastic volatility paths and any pricing from the draws are out (the last by design: this library takes numbers and returns numbers). Native or SIMD versions of the dense kernels used here arrive with the native slices, with the same results.
+Sparse and interior-point solvers, constrained nonlinear optimisation, global optimisers, stochastic volatility paths and any pricing from the draws are out (the last by design: this library takes numbers and returns numbers). There are no native or SIMD versions of the dense kernels used here.
 
 See also: the [cookbook](../COOKBOOK.md) (recipes 11, 12, 13, 17), [choosing the right function](CHOOSING.md) and [pitfalls and memory](PITFALLS.md).

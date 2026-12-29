@@ -81,11 +81,11 @@ A host that must know the bundled library before loading it (to record a verdict
 ## 5. Not native, on purpose
 
 FFT, random numbers and quasi-random sequences, statistics and sparse algebra have no native path: they are as fast in Java. SuiteSparse and OR-Tools are designed
-(section 3 of the maths design plan) and arrive only if a consumer needs them. The Vector API is a preview (section 7).
+and arrive only if a consumer needs them. The Vector API is a preview (section 7).
 
 ## 6. Preview: OpenBLAS over the foreign-function API (`math-native-ffm`)
 
-A second provider of the same library, **not the default and not wired into anything in this release**. It binds the twelve functions the JavaCPP provider uses
+A second provider of the same library, **not the default and not wired into anything**. It binds the twelve functions the JavaCPP provider uses
 (`cblas_dgemm`, `dgemv`, `ddot`, `daxpy`, `LAPACKE_dpotrf`, `dgetrf`, `dgeqrf`, `dorgqr`, `dsyev`, `dgesdd`, `openblas_set_num_threads`, `openblas_get_num_threads`, plus
 `openblas_get_config` for the version) with downcall handles written by hand (`java.lang.foreign`; no generated binding, no JNI library).
 
