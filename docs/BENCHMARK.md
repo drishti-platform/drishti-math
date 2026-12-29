@@ -13,11 +13,11 @@ The one benchmark document of drishti-math. The harness is written; **no baselin
 
 ```
 python tools/math.py bench --quiet-machine           # builds with -Pbench and runs the JMH classes; the results print to the console, to be recorded below
-python tools/math.py bench --quiet-machine --large   # also the large-data suite (200,000 x 509 store and a 2.1 GiB chunked span, -Xmx256m)
-python tools/math.py bench --quiet-machine --preview # also the preview suites: WidenedSumsSuite (Vector API) and NativeBlasSuite (FFM against JNI)
+python tools/math.py bench --quiet-machine --large --data-dir DIR   # also the large-data suite (200,000 x 509 store and a 2.1 GiB chunked span, -Xmx256m)
+python tools/math.py bench --quiet-machine --preview --data-dir DIR # also the preview suites: WidenedSumsSuite (Vector API) and NativeBlasSuite (FFM against JNI)
 ```
 
-The data of the large suite lives under `~/drishti-bench-scratch/math` (the folder `MATH_BENCH_DIR` names, if set; never `/tmp`) and is deleted at the end; check `df` first. Sizes above the local limits are extrapolated and labelled so.
+The large and preview suites write their data under the folder given with `--data-dir DIR` (or named by `MATH_BENCH_DIR`; there is no default, and the command refuses without one; never `/tmp`), and delete it at the end; check `df` first. Sizes above the local limits are extrapolated and labelled so.
 
 ## What is measured
 

@@ -74,7 +74,7 @@ java/mvnw -f java/pom.xml clean install
 ```
 
 Java 25 and a Maven cache holding JUnit 6.1.3 and Apache Arrow 20.0.0 (for `math-arrow`) are enough; there is no network access at build time beyond what the cache already holds.
-Tests use fixed seeds and small sizes. The benchmarks are never part of the build (`java/mvnw -f java/pom.xml -Pbench ...`, then `python tools/math.py bench --quiet-machine`; see [BENCHMARK](docs/BENCHMARK.md)). The reference pages are checked with `python tools/math.py docs --check`.
+Tests use fixed seeds and small sizes. The benchmarks are never part of the build (`java/mvnw -f java/pom.xml -Pbench ...`, then `python tools/math.py bench --quiet-machine`; see [BENCHMARK](docs/BENCHMARK.md)). The reference pages are checked with `python tools/math.py docs --check`; the command itself with `python -m unittest tools/test_math_tool.py`.
 
 ## IDE
 

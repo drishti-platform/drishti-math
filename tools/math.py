@@ -5,10 +5,11 @@
 
   python tools/math.py docs          write docs/reference/*.md from the @MathFunction annotations and Javadoc of the sources
   python tools/math.py docs --check  fail (exit 1) when the committed reference pages differ from what the sources give
-  python tools/math.py bench --quiet-machine [--large] [--preview]
+  python tools/math.py bench --quiet-machine [--large] [--preview] [--data-dir DIR]
                                      build math-bench (-Pbench) and run the JMH classes (and the large-data suite; and the preview suites of
                                      math-simd-vector and math-native-ffm); results go to the console for docs/BENCHMARK.md. Refuses without
-                                     --quiet-machine: benchmarks need a machine with nothing else running.
+                                     --quiet-machine: benchmarks need a machine with nothing else running. --large and --preview
+                                     write their data under --data-dir (or the folder MATH_BENCH_DIR names); without either they refuse.
 
 The frame types (math-frame) are described by the Javadoc of their public methods; each type gets one page.
 
@@ -98,6 +99,15 @@ def render(fams):
     return pages
 
 
+def bench_data_dir(argv, env):
+    """The folder the large and preview suites write to: --data-dir DIR, else MATH_BENCH_DIR; None when neither is given (no default path)."""
+    if "--data-dir" in argv:
+        i = argv.index("--data-dir")
+        return Path(argv[i + 1]).expanduser().resolve() if i + 1 < len(argv) else None
+    named = env.get("MATH_BENCH_DIR", "").strip()
+    return Path(named).expanduser().resolve() if named else None
+
+
 def bench(argv):
     """Builds and runs the benchmarks; only on a quiet machine (the caller says so with --quiet-machine)."""
     import os
@@ -107,7 +117,10 @@ def bench(argv):
         return 2
     mvn = str(SRC / ("mvnw.cmd" if os.name == "nt" else "mvnw"))
     jar = SRC / "math-bench" / "target" / "math-benchmarks.jar"
-    scratch = Path(os.environ.get("MATH_BENCH_DIR", str(Path.home() / "drishti-bench-scratch" / "math")))
+    scratch = bench_data_dir(argv, os.environ)
+    if scratch is None and ("--large" in argv or "--preview" in argv):
+        print("--large and --preview need a data folder: give --data-dir DIR or set MATH_BENCH_DIR (never /tmp; check df first)")
+        return 2
     subprocess.run([mvn, "-f", str(SRC / "pom.xml"), "-Pbench", "-pl", "math-bench", "-am", "package", "-DskipTests"], check=True)
     subprocess.run(["java", "-jar", str(jar)], check=True)
     if "--large" in argv:
