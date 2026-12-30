@@ -91,7 +91,7 @@ cargo test --offline -j 1 -- --test-threads=1
 | Source | Checked |
 |---|---|
 | `rust/vectors/kernel/*.jsonl`, pinned by `rust/vectors/kernel/SHA256SUMS` | the analytics kernels: moments and minmax against `Moments.summary`; ranks against `Ranks.rank`; one-key orders against `Sorting.argsort`; rolling extremes against `Series.rollingMin` / `rollingMax`; differences against `Series.difference`; group, pivot, block, prefix and window sums against `Reduce.sum` of the terms the definition keeps; keys, gathers and multi-key orders against the stated definition; refusal words. Every row names its source |
-| `rust/vectors/*.jsonl`, pinned by `rust/vectors/SHA256SUMS` | sums, dots, all nine quantile rules, histograms, grouped sums, filter masks, position totals, bit for bit against the Java `Reduce`, `Quantiles` and `Moments`; refusal words (see `vectors/README.md`) |
+| `rust/vectors/*.jsonl`, pinned by `rust/vectors/SHA256SUMS` | sums, dots, all nine quantile rules, histograms, group sums (`group_agg`), filter masks, position totals, bit for bit against the Java `Reduce`, `Quantiles` and `Moments`; refusal words (see `vectors/README.md`) |
 | `java/math-core/src/test/resources/tables/s7.jsonl` (read in place, never written) and `rust/vectors/s7-additions.jsonl` | tail quantile and means, weighted tails, age weights, tail split by position, against the numpy formulations of `tools/math_tables.py s7` (the tail kernels have no Java twin in drishti-math), 1e-12 relative |
 
 A missing or changed vector file fails the tests; nothing is skipped.

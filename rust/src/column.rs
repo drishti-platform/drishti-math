@@ -5,7 +5,7 @@
 //! Columns and row masks in the Arrow layout: values plus an optional validity bitmap, one bit per row, least significant bit first,
 //! 1 = present. A column without a bitmap has every row present.
 
-use crate::error::{refuse, Result};
+use crate::error::{refuse, room, Result};
 
 /// The number of bytes a bitmap of `len` rows takes.
 #[inline]
@@ -295,29 +295,26 @@ impl Mask {
     /// Rows set in both masks.
     pub fn and(&self, other: &Mask) -> Result<Mask> {
         self.same_len(other)?;
-        Ok(Mask {
-            bits: self.bits.iter().zip(&other.bits).map(|(a, b)| a & b).collect(),
-            len: self.len,
-        })
+        let mut bits = room(self.bits.len())?;
+        bits.extend(self.bits.iter().zip(&other.bits).map(|(a, b)| a & b));
+        Ok(Mask { bits, len: self.len })
     }
 
     /// Rows set in either mask.
     pub fn or(&self, other: &Mask) -> Result<Mask> {
         self.same_len(other)?;
-        Ok(Mask {
-            bits: self.bits.iter().zip(&other.bits).map(|(a, b)| a | b).collect(),
-            len: self.len,
-        })
+        let mut bits = room(self.bits.len())?;
+        bits.extend(self.bits.iter().zip(&other.bits).map(|(a, b)| a | b));
+        Ok(Mask { bits, len: self.len })
     }
 
     /// Rows not set.
-    pub fn not(&self) -> Mask {
-        let mut m = Mask {
-            bits: self.bits.iter().map(|b| !b).collect(),
-            len: self.len,
-        };
+    pub fn not(&self) -> Result<Mask> {
+        let mut bits = room(self.bits.len())?;
+        bits.extend(self.bits.iter().map(|b| !b));
+        let mut m = Mask { bits, len: self.len };
         m.clear_tail();
-        m
+        Ok(m)
     }
 }
 
@@ -346,7 +343,7 @@ mod tests {
             [true, false, false, true, false, false, false, false, false, false]
         );
         assert_eq!(a.or(&b).unwrap().count(), 6);
-        let n = a.not();
+        let n = a.not().unwrap();
         assert_eq!(n.count(), 6);
         assert_eq!(n.as_bytes()[1] & !0b11, 0);
         assert_eq!(Mask::all(10).count(), 10);

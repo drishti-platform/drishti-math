@@ -13,7 +13,8 @@
 //!   so it equals the plain sum of the same terms bit for bit.
 //! - `rolling` (sum, mean, min, max; `1 ≤ window ≤ rows`): the figure over the present values among the row and the `window - 1`
 //!   rows before it in its sequence (fewer at the start); no present value, no answer. Each window is summed afresh in library
-//!   order (no running subtraction), so a window equals the plain sum of its terms bit for bit; the cost is O(rows × window).
+//!   order (no running subtraction), so a window equals the plain sum of its terms bit for bit; the cost is O(rows × window),
+//!   and rows × window above 2^30 is refused.
 //! - `lag_diff` (`lag ≥ 1`): the value `lag` places earlier in the sequence (lag), or the row's value minus it (diff); no answer when
 //!   either is missing or the sequence is too short.
 
@@ -21,6 +22,9 @@ use crate::column::{Column, Keys, Mask};
 use crate::error::{alloc, refuse, room, Result};
 use crate::moments::{java_max, java_min};
 use crate::sum::Summer;
+
+/// The most terms one `rolling` call may read (rows × window): each window is summed afresh, so the cost is bounded here.
+pub const MAX_ROLLING_TERMS: usize = 1 << 30;
 
 /// A running figure.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -147,6 +151,12 @@ pub fn rolling(
     let n = values.len();
     if window == 0 || window > n.max(1) {
         return refuse(format!("the window must be 1 to the number of rows {n}: {window}"));
+    }
+    if n.saturating_mul(window) > MAX_ROLLING_TERMS {
+        return refuse(format!(
+            "rolling over {n} rows with a window of {window} would read {} terms, more than 2^30",
+            n.saturating_mul(window)
+        ));
     }
     let (seq, runs) = sequences(n, partition, order)?;
     let mut out = alloc(n, 0.0f64)?;
@@ -284,6 +294,12 @@ mod tests {
         }
         assert!(rolling(Column::dense(&v), 0, Running::Sum, None, None).is_err());
         assert!(rolling(Column::dense(&v), 401, Running::Sum, None, None).is_err());
+        let big = vec![0.0; 40_000];
+        let e = rolling(Column::dense(&big), 30_000, Running::Sum, None, None).unwrap_err();
+        assert_eq!(
+            e.message(),
+            "rolling over 40000 rows with a window of 30000 would read 1200000000 terms, more than 2^30"
+        );
         let bits = [0b0000_0101u8];
         let r = rolling(Column::new(&v[..3], Some(&bits)).unwrap(), 1, Running::Sum, None, None).unwrap();
         assert_eq!(r.1.to_bools(), vec![true, false, true]);

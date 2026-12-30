@@ -152,7 +152,8 @@ pub fn weighted_tail(x: &[f64], w: &[f64], c: f64) -> Result<WeightedTail> {
     }
     let mut order: Vec<usize> = room(x.len())?;
     order.extend(0..x.len());
-    order.sort_by(|&a, &b| x[a].total_cmp(&x[b]));
+    // stable by value: the row number breaks ties, so the unstable sort (which allocates nothing) gives the stable order
+    order.sort_unstable_by(|&a, &b| x[a].total_cmp(&x[b]).then(a.cmp(&b)));
     let mut total = Summer::new();
     for &v in w {
         total.push(v);

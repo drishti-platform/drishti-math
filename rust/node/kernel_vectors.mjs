@@ -3,12 +3,13 @@
 //
 // The committed kernel file in Node (FD-1 section 7 as amended by GF0; FD-2b section 9, tiers 1 and 2):
 //   node rust/node/kernel_vectors.mjs            check: (a) the Java-written vectors (rust/vectors) through the file, bit for bit;
+//                                                (a2) the Java-written AN-K vectors (rust/vectors/kernel), bit for bit;
 //                                                (b) dist/kernel.bits.json against a fresh run of the file, bit for bit;
 //                                                (c) resident use: 10 000 calls leave the memory size unchanged after the first 100;
 //                                                (d) an allocation the memory cannot hold is status 2, never a trap
 //   node rust/node/kernel_vectors.mjs --write    write dist/kernel.bits.json from the file (Node is the only writer of bits)
 
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadKernel, hex, unhex, doubles, hexBytes, bytesHex, bitmapToBools } from './kernel.mjs';
@@ -274,6 +275,103 @@ for (const r of rows(join(VECTORS, 'positions.bits.jsonl'))) {
   if (expectOk(sc, `V6 ${r.name}`)) sameArray(doubles(r.scaled_total), sc.items[0], `V6 ${r.name} scaled`);
   const kp = k.call('matrix_kept', [block, { values: bitmapToBools(hexBytes(r.keep), r.columns.length) }]);
   if (expectOk(kp, `V6 ${r.name}`)) sameArray(doubles(r.kept_total), kp.items[0], `V6 ${r.name} kept`);
+}
+// ---------- (a2) the Java-written AN-K vectors (rust/vectors/kernel) through the file, bit for bit
+{
+  const dir = join(VECTORS, 'kernel');
+  if (!existsSync(join(dir, 'SHA256SUMS'))) {
+    fail('rust/vectors/kernel is not written yet (the Java generator GenK): tier 2 of the analytics functions did not run');
+  } else {
+    const E = new Float64Array(0);
+    const NONE = new Uint8Array(0);
+    const f64 = (x, vb) => ({ values: doubles(x), validity: vb ? hexBytes(vb) : undefined });
+    const u32 = (x, vb) => ({ values: Uint32Array.from(x), validity: vb ? hexBytes(vb) : undefined });
+    const i64 = (x, vb) => ({ values: BigInt64Array.from(x, (v) => BigInt(v)), validity: vb ? hexBytes(vb) : undefined });
+    const boolsOf = (vb, n) => ({ values: vb ? bitmapToBools(hexBytes(vb), n) : NONE });
+    const bitsOf = (b) => bytesHex(Uint8Array.from((function* () { for (let i = 0; i < Math.ceil(b.length / 8); i++) { let x = 0; for (let q = 0; q < 8 && 8 * i + q < b.length; q++) if (b[8 * i + q]) x |= 1 << q; yield x; } })()));
+    const len = (x) => (Array.isArray(x) ? x.length : x.n);
+    const sameInts = (want, got, what) => { checked++; if (Array.from(got, Number).join() !== want.map(Number).join()) fail(`${what}: ${Array.from(got).slice(0, 8)} vs ${want.slice(0, 8)}`); };
+    const samePresent = (want, got, what) => { checked++; if (bitsOf(got) !== want) fail(`${what}: present flags`); };
+    const someWhere = (want, got, present, what) => { for (let i = 0; i < want.length; i++) if (present[i]) sameBits(want[i], got[i], `${what}[${i}]`); };
+    const orderArgs = (keys, mask) => {
+      const n = len(keys[0].values);
+      const kinds = keys.map((k) => ({ f64: 1, i64: 2, u32: 3 })[k.kind]);
+      let flags = 0n;
+      keys.forEach((k, s) => { if (k.descending) flags |= 1n << BigInt(2 * s); if (k.nulls_first) flags |= 1n << BigInt(2 * s + 1); });
+      const a = [{ values: Uint32Array.from(kinds) }, flags];
+      for (let s = 0; s < 4; s++) {
+        const k = keys[s];
+        a.push(k && k.kind === 'f64' ? f64(k.values, k.validity) : { values: E });
+        a.push(k && k.kind === 'i64' ? i64(k.values, k.validity) : { values: new BigInt64Array(0) });
+        a.push(k && k.kind === 'u32' ? u32(k.values, k.validity) : { values: new Uint32Array(0) });
+      }
+      a.push(boolsOf(mask, n));
+      return a;
+    };
+    const files = ['moments.bits.jsonl', 'group.bits.jsonl', 'order.bits.jsonl', 'rank.bits.jsonl', 'keys.jsonl', 'window.bits.jsonl', 'refusals.jsonl'];
+    let rowsRun = 0;
+    for (const file of files) {
+      for (const r of rows(join(dir, file))) {
+        const i = r.in;
+        const e = r.expect;
+        const what = `AN-K ${r.fn} ${r.name}`;
+        const n = i.x !== undefined ? len(i.x) : 0;
+        const window = (fn, extra) => k.call(fn, [f64(i.x, i.validity), ...extra, i.partition ? { values: Uint32Array.from(i.partition) } : { values: new Uint32Array(0) }, i.order ? { values: Uint32Array.from(i.order) } : { values: new Uint32Array(0) }]);
+        let res;
+        switch (r.fn) {
+          case 'moments': res = k.call('moments', [f64(i.x, i.validity), boolsOf(i.mask, n)]); break;
+          case 'minmax': res = k.call('minmax', [f64(i.x, i.validity), i.mask_rows !== undefined ? { values: bitmapToBools(hexBytes(i.mask), i.mask_rows) } : boolsOf(i.mask, n)]); break;
+          case 'group_agg': res = k.call('group_agg', [u32(i.keys, i.key_validity), BigInt(i.groups), f64(i.x, i.validity), i.w ? f64(i.w, i.w_validity) : { values: E }, boolsOf(i.mask, n), BigInt(i.agg)]); break;
+          case 'group_pivot': res = k.call('group_pivot', [u32(i.row_keys, i.row_validity), BigInt(i.rows), u32(i.column_keys), BigInt(i.columns), f64(i.x, i.validity), boolsOf(i.mask, n)]); break;
+          case 'matrix_group_sum': res = k.call('matrix_group_sum', [{ values: doubles(i.block.values), rows: i.block.rows, width: i.block.width }, u32(i.codes, i.code_validity), BigInt(i.groups)]); break;
+          case 'argsort': res = k.call('argsort', orderArgs(i.keys, i.mask)); break;
+          case 'topk': res = k.call('topk', [...orderArgs(i.keys, i.mask), BigInt(i.k)]); break;
+          case 'rank': res = k.call('rank', [f64(i.x, i.validity), !!i.descending, BigInt(i.method ?? 0), i.partition ? { values: Uint32Array.from(i.partition) } : { values: new Uint32Array(0) }]); break;
+          case 'key_combine': {
+            const cols = i.columns.map((c, j) => u32(c, i.validity ? i.validity[j] : undefined));
+            if (cols.length > 4) { res = k.call('key_combine', [cols[0], cols[1], cols[2], cols[3], { values: Uint32Array.from(i.sizes) }]); break; }
+            while (cols.length < 4) cols.push({ values: new Uint32Array(0) });
+            res = k.call('key_combine', [...cols, { values: Uint32Array.from(i.sizes) }]);
+            break;
+          }
+          case 'key_compact': res = k.call('key_compact', [u32(i.codes, i.validity)]); break;
+          case 'gather_f64': res = k.call('gather_f64', [f64(i.x, i.validity), { values: Uint32Array.from(i.index) }]); break;
+          case 'gather_i64': res = k.call('gather_i64', [i64(i.x, i.validity), { values: Uint32Array.from(i.index) }]); break;
+          case 'gather_u32': res = k.call('gather_u32', [u32(i.x, i.validity), { values: Uint32Array.from(i.index) }]); break;
+          case 'cumulate': res = window('cumulate', [BigInt(i.op)]); break;
+          case 'rolling': res = window('rolling', [BigInt(i.window), BigInt(i.op)]); break;
+          case 'lag_diff': res = window('lag_diff', [BigInt(i.lag), i.diff !== false]); break;
+          default: fail(`${what}: no mapping`); continue;
+        }
+        rowsRun++;
+        if (r.refused !== undefined) {
+          // at the ABI, five code columns cannot be named: the wrapper refuses the sizes in its own words
+          const words = r.fn === 'key_combine' && i.columns.length > 4 ? 'sizes names the 1 to 4 code columns used: 5' : r.refused;
+          checked++;
+          if (res.status !== 4 || res.message !== words) fail(`${what}: status ${res.status} "${res.message}"`);
+          continue;
+        }
+        if (!expectOk(res, what)) continue;
+        const it = res.items;
+        switch (r.fn) {
+          case 'moments':
+            sameInts([e.count], [it[0]], what);
+            ['mean', 'min', 'max', 'var_sample', 'var_population'].forEach((key, j) => sameBits(unhex(e[key]), it[j + 1], `${what} ${key}`));
+            break;
+          case 'minmax': sameBits(unhex(e.min), it[0], what); sameBits(unhex(e.max), it[1], what); sameInts([e.count], [it[2]], what); break;
+          case 'group_agg': sameArray(doubles(e.values), it[0], what); sameInts(e.counts, it[1], what); break;
+          case 'group_pivot': sameArray(doubles(e.sums), it[0].values, what); sameInts(e.counts, it[1], what); break;
+          case 'matrix_group_sum': sameArray(doubles(e.values), it[0].values, what); break;
+          case 'argsort': case 'topk': sameInts(e.index, it[0], what); break;
+          case 'key_combine': sameInts(e.codes, it[0], what); samePresent(e.present, it[1], what); break;
+          case 'key_compact': sameInts(e.codes, it[0], what); samePresent(e.present, it[1], what); sameInts(e.first_rows, it[2], what); break;
+          case 'gather_i64': case 'gather_u32': sameInts(e.values, it[0], what); samePresent(e.present, it[1], what); break;
+          default: samePresent(e.present, it[1], what); someWhere(doubles(e.values), it[0], it[1], what);
+        }
+      }
+    }
+    console.log(`AN-K vectors: ${rowsRun} rows through the file`);
+  }
 }
 const javaChecked = checked;
 

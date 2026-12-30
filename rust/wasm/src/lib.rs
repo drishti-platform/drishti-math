@@ -257,9 +257,7 @@ fn f_filter_between(a: &[Item<'_>]) -> Answer {
 }
 
 fn f_filter_keys_in(a: &[Item<'_>]) -> Answer {
-    let Item::U32 { values: wanted, .. } = a[1] else {
-        return Err(shape());
-    };
+    let wanted = codes(&a[1], "wanted")?;
     Ok(vec![bools(&filter::keys_in(keys(&a[0])?, wanted).map_err(refusal)?)?])
 }
 
@@ -307,11 +305,18 @@ fn ints<'a>(item: &Item<'a>) -> Result<Ints<'a>, Refusal> {
     }
 }
 
-fn codes<'a>(item: &Item<'a>) -> Result<&'a [u32], Refusal> {
-    match *item {
-        Item::U32 { values, .. } => Ok(values),
-        _ => Err(shape()),
+/// A `u32[]` that may not hold a missing value (an index, an order, sizes, kinds, the wanted codes): a row its bitmap marks missing
+/// is refused (status 4), never read as code 0.
+fn codes<'a>(item: &Item<'a>, what: &str) -> Result<&'a [u32], Refusal> {
+    let Item::U32 { values, validity } = *item else {
+        return Err(shape());
+    };
+    if let Some(b) = validity {
+        if let Some(i) = (0..values.len()).find(|&i| b[i >> 3] >> (i & 7) & 1 == 0) {
+            return Err(domain(format!("{what} may not have a missing value: row {i} is missing")));
+        }
     }
+    Ok(values)
 }
 
 /// An optional code column: empty = none (with zero rows nothing differs).
@@ -322,7 +327,7 @@ fn opt_keys<'a>(item: &Item<'a>) -> Result<Option<Keys<'a>>, Refusal> {
 
 /// An optional row order: empty = row order.
 fn opt_order<'a>(item: &Item<'a>) -> Result<Option<&'a [u32]>, Refusal> {
-    let o = codes(item)?;
+    let o = codes(item, "order")?;
     Ok(if o.is_empty() { None } else { Some(o) })
 }
 
@@ -358,7 +363,7 @@ fn f_mask_or(a: &[Item<'_>]) -> Answer {
 }
 
 fn f_mask_not(a: &[Item<'_>]) -> Answer {
-    Ok(vec![bools(&whole_mask(&a[0])?.not())?])
+    Ok(vec![bools(&whole_mask(&a[0])?.not().map_err(refusal)?)?])
 }
 
 fn f_mask_count(a: &[Item<'_>]) -> Answer {
@@ -387,7 +392,7 @@ fn f_moments(a: &[Item<'_>]) -> Answer {
 }
 
 fn f_key_combine(a: &[Item<'_>]) -> Answer {
-    let sizes = codes(&a[4])?;
+    let sizes = codes(&a[4], "sizes")?;
     if sizes.is_empty() || sizes.len() > 4 {
         return Err(domain(format!("sizes names the 1 to 4 code columns used: {}", sizes.len())));
     }
@@ -428,7 +433,7 @@ fn f_group_pivot(a: &[Item<'_>]) -> Answer {
 /// The keys of an order: `kinds` (1 f64, 2 i64, 3 u32, one per key), `flags` (bit 2s descending, bit 2s+1 nulls first, for key s),
 /// then four slots of (f64[], i64[], u32[]); key s reads the array of its kind in slot s.
 fn order_keys<'a>(a: &[Item<'a>]) -> Result<Vec<SortKey<'a>>, Refusal> {
-    let kinds = codes(&a[0])?;
+    let kinds = codes(&a[0], "kinds")?;
     let flags = integer(&a[1])?;
     if kinds.is_empty() || kinds.len() > 4 {
         return Err(domain(format!("an order takes 1 to 4 keys: {}", kinds.len())));
@@ -473,17 +478,17 @@ fn f_topk(a: &[Item<'_>]) -> Answer {
 }
 
 fn f_gather_f64(a: &[Item<'_>]) -> Answer {
-    let (v, p) = gather_f64(col(&a[0])?, codes(&a[1])?).map_err(refusal)?;
+    let (v, p) = gather_f64(col(&a[0])?, codes(&a[1], "index")?).map_err(refusal)?;
     present_out(v, &p)
 }
 
 fn f_gather_i64(a: &[Item<'_>]) -> Answer {
-    let (v, p) = gather_i64(ints(&a[0])?, codes(&a[1])?).map_err(refusal)?;
+    let (v, p) = gather_i64(ints(&a[0])?, codes(&a[1], "index")?).map_err(refusal)?;
     Ok(vec![Out::I64(v), bools(&p)?])
 }
 
 fn f_gather_u32(a: &[Item<'_>]) -> Answer {
-    let (v, p) = gather_u32(keys(&a[0])?, codes(&a[1])?).map_err(refusal)?;
+    let (v, p) = gather_u32(keys(&a[0])?, codes(&a[1], "index")?).map_err(refusal)?;
     Ok(vec![Out::U32(v), bools(&p)?])
 }
 

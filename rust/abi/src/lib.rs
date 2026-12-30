@@ -779,6 +779,16 @@ mod tests {
         assert!(r.message.contains("outside the memory"), "{}", r.message);
         let r = b.call_read(&TABLE, 0, 0, 32);
         assert_eq!(r.status, STATUS_NOT_UNDERSTOOD);
+        // an oversize length alone (the offset left valid) is refused before any slice is made
+        let mut b = Bump::new(1 << 16);
+        let (req, len) = b.request(&[Value::F64(vec![1.0, 2.0], None), Value::Number(1.0)]);
+        b.poke_u32(req + HEADER + 4, u32::MAX / 8);
+        let r = b.call_read(&TABLE, 0, req, len);
+        assert_eq!(r.status, STATUS_NOT_UNDERSTOOD);
+        assert!(r.message.contains("outside the memory"), "{}", r.message);
+        b.poke_u32(req + HEADER + 4, u32::MAX);
+        let r = b.call_read(&TABLE, 0, req, len);
+        assert_eq!(r.status, STATUS_NOT_UNDERSTOOD, "{}", r.message);
     }
 
     #[test]

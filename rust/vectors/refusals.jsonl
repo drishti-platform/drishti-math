@@ -17,8 +17,8 @@
 {"kernel":"weighted_tail","x":["3ff0000000000000","4000000000000000"],"w":["0000000000000000","0000000000000000"],"c":"3feccccccccccccd","words":"the weights add up to zero: a weighted tail needs a positive total","source":"stated"}
 {"kernel":"weighted_tail","x":["3ff0000000000000","4000000000000000"],"w":["0000000000000001","0000000000000000"],"c":"3feccccccccccccd","words":"the tail mass (1 - c) times the total weight is zero: a weighted tail needs a positive mass","source":"stated"}
 {"kernel":"age_weights","n":3,"lam":"3ff0000000000000","words":"the decay must lie strictly between 0 and 1: 1.0","source":"stated"}
-{"kernel":"grouped_sum","groups":2097152,"words":"groups must be at most 1048576: 2097152","source":"stated"}
-{"kernel":"grouped_sum","groups":2,"keys":[0],"values":["3ff0000000000000","4000000000000000"],"words":"the keys have 1 rows, the values 2","source":"stated"}
+{"kernel":"group_agg","groups":2097152,"words":"groups must be at most 1048576: 2097152","source":"stated"}
+{"kernel":"group_agg","groups":2,"keys":[0],"values":["3ff0000000000000","4000000000000000"],"words":"the keys have 1 rows, the values 2","source":"stated"}
 {"kernel":"histogram","bins":2097152,"words":"bins must be at most 1048576: 2097152","source":"stated"}
 {"kernel":"positions","columns":[],"words":"there must be at least one position","source":"stated"}
 {"kernel":"positions","columns":[["3ff0000000000000","4000000000000000"],["3ff0000000000000"]],"words":"position 1 has 1 scenarios, position 0 has 2","source":"stated"}

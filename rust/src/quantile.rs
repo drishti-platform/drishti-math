@@ -162,12 +162,12 @@ pub fn quantile(x: &[f64], p: f64, rule: QuantileRule) -> Result<f64> {
 pub fn quantiles(x: &[f64], p: &[f64], rule: QuantileRule) -> Result<Vec<f64>> {
     refuse_nan(x)?;
     let s = sorted(x)?;
-    p.iter()
-        .map(|&q| {
-            let (j, h) = plan(s.len(), q, rule)?;
-            Ok(canonical(blend(j, h, s.len(), |k| s[k - 1])))
-        })
-        .collect()
+    let mut out = room(p.len())?;
+    for &q in p {
+        let (j, h) = plan(s.len(), q, rule)?;
+        out.push(canonical(blend(j, h, s.len(), |k| s[k - 1])));
+    }
+    Ok(out)
 }
 
 /// The quantile of values already sorted ascending; the order is trusted, not checked. A NaN read or made (`-inf` blended with

@@ -11,7 +11,7 @@ mod common;
 use common::{bits, doubles, hex_bytes, kernel_dir, kernel_rows, same_bits, sha256, Json};
 use drishti_math_kernel::column::{Column, Keys, Mask};
 use drishti_math_kernel::filter::{between, compare, keys_in, present, Cmp};
-use drishti_math_kernel::group::grouped_sum;
+use drishti_math_kernel::group::{group_agg, Agg, GroupSums};
 use drishti_math_kernel::histogram::histogram;
 use drishti_math_kernel::positions::Positions;
 use drishti_math_kernel::quantile::{quantile, quantiles, QuantileRule};
@@ -106,7 +106,7 @@ fn optional_bitmap(r: &Json, key: &str) -> Option<Vec<u8>> {
 }
 
 #[test]
-fn v4_grouped_sums_equal_java_reduce_per_group() {
+fn v4_group_sums_equal_java_reduce_per_group() {
     let rows = kernel_rows("group_sum.bits.jsonl");
     assert_eq!(rows.len(), 7);
     for r in &rows {
@@ -118,7 +118,7 @@ fn v4_grouped_sums_equal_java_reduce_per_group() {
         let weights = r.get("weights").map(doubles);
         let wv = optional_bitmap(r, "weight_validity");
         let mask = r.get("mask").map(|m| Mask::from_bitmap(&hex_bytes(m), values.len()).unwrap());
-        let got = grouped_sum(
+        let got = gsum(
             Keys::new(&codes, kv.as_deref()).unwrap(),
             r.at("groups").num() as usize,
             Column::new(&values, vv.as_deref()).unwrap(),
@@ -161,7 +161,7 @@ fn v5_filter_masks_equal_the_java_comparisons() {
                 "between -1 1" => btw.clone(),
                 "present" => present(col).unwrap(),
                 "keys_in 4 1 4" => kin.clone(),
-                "not between" => btw.not(),
+                "not between" => btw.not().unwrap(),
                 "between and keys_in" => btw.and(&kin).unwrap(),
                 "between or keys_in" => btw.or(&kin).unwrap(),
                 other => {
@@ -222,13 +222,13 @@ fn v8_refusals_say_the_stated_words() {
             "tail" => tail(&doubles(r.at("x")), bits(r.at("c"))).unwrap_err(),
             "weighted_tail" => weighted_tail(&doubles(r.at("x")), &doubles(r.at("w")), bits(r.at("c"))).unwrap_err(),
             "age_weights" => age_weights(r.at("n").num() as usize, bits(r.at("lam"))).unwrap_err(),
-            "grouped_sum" => {
+            "group_agg" => {
                 let codes: Vec<u32> = r
                     .get("keys")
                     .map(|k| k.arr().iter().map(|c| c.num() as u32).collect())
                     .unwrap_or_default();
                 let values = r.get("values").map(doubles).unwrap_or_default();
-                grouped_sum(
+                gsum(
                     Keys::dense(&codes),
                     r.at("groups").num() as usize,
                     Column::dense(&values),
@@ -260,4 +260,17 @@ fn v8_refusals_say_the_stated_words() {
         };
         assert_eq!(err.message(), r.at("words").str(), "{kernel} ({})", r.at("source").str());
     }
+}
+
+/// The sum (or weighted sum) per group with the term counts, as `group_agg` answers them (V4 and its refusals).
+fn gsum(
+    keys: Keys<'_>,
+    groups: usize,
+    values: Column<'_>,
+    weights: Option<Column<'_>>,
+    mask: Option<&Mask>,
+) -> drishti_math_kernel::Result<GroupSums> {
+    let agg = if weights.is_some() { Agg::Wsum } else { Agg::Sum };
+    let (sums, counts) = group_agg(keys, groups, values, weights, mask, agg)?;
+    Ok(GroupSums { sums, counts })
 }

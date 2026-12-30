@@ -2,16 +2,16 @@
  * Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved.
  * Drishti Math. Proprietary: see the LICENSE file at the root of this repository.
  */
-//! Sums per group: each row carries a group code `0..groups`; the sum of a group is the library-order sum ([`crate::sum`]) of its
-//! terms in row order, so it equals the plain sum of the same terms bit for bit. Rows with a missing code, value or weight, or a row
-//! the mask clears, add nothing.
+//! Aggregates per group: each row carries a group code `0..groups`; the sum of a group is the library-order sum ([`crate::sum`]) of
+//! its terms in row order, so it equals the plain sum of the same terms bit for bit. Rows with a missing code, value or weight, or a
+//! row the mask clears, add nothing. Also sums over two codes (pivot cells).
 
 use crate::column::{Column, Keys, Mask};
 use crate::error::{alloc, refuse, room, Result};
 use crate::moments::{java_max, java_min};
 use crate::sum::Summer;
 
-/// The most groups a grouped sum may ask for; more is refused before anything is allocated (about 40 bytes a group).
+/// The most groups (or cells) an aggregate may ask for; more is refused before anything is allocated (about 40 bytes a group).
 pub const MAX_GROUPS: usize = 1 << 20;
 
 /// The sums and term counts of every group.
@@ -21,60 +21,6 @@ pub struct GroupSums {
     pub sums: Vec<f64>,
     /// The number of terms of each group.
     pub counts: Vec<u64>,
-}
-
-/// The sum per group of `v` (or of `w * v` when weights are given). A code at or above `groups` is refused, as are columns of
-/// different lengths.
-pub fn grouped_sum(
-    keys: Keys<'_>,
-    groups: usize,
-    values: Column<'_>,
-    weights: Option<Column<'_>>,
-    mask: Option<&Mask>,
-) -> Result<GroupSums> {
-    let n = values.len();
-    if keys.len() != n {
-        return refuse(format!("the keys have {} rows, the values {n}", keys.len()));
-    }
-    if let Some(w) = weights {
-        if w.len() != n {
-            return refuse(format!("the weights have {} rows, the values {n}", w.len()));
-        }
-    }
-    if let Some(m) = mask {
-        if m.len() != n {
-            return refuse(format!("the mask has {} rows, the values {n}", m.len()));
-        }
-    }
-    if groups > MAX_GROUPS {
-        return refuse(format!("groups must be at most {MAX_GROUPS}: {groups}"));
-    }
-    let mut acc = alloc(groups, Summer::new())?;
-    let mut counts = alloc(groups, 0u64)?;
-    for i in 0..n {
-        if mask.is_some_and(|m| !m.get(i)) {
-            continue;
-        }
-        let Some(k) = keys.get(i) else { continue };
-        let k = k as usize;
-        if k >= groups {
-            return refuse(format!("the group code {k} at row {i} is not below the number of groups {groups}"));
-        }
-        let Some(v) = values.get(i) else { continue };
-        let term = match weights {
-            None => v,
-            Some(w) => match w.get(i) {
-                Some(wv) => wv * v,
-                None => continue,
-            },
-        };
-        acc[k].push(term);
-        counts[k] += 1;
-    }
-    Ok(GroupSums {
-        sums: acc.iter().map(Summer::value).collect(),
-        counts,
-    })
 }
 
 /// An aggregate of [`group_agg`].
@@ -132,31 +78,34 @@ pub fn group_agg(
                 }
             };
             let g = grouped_terms(keys, groups, values, weights, mask, &terms, |_, v| v)?;
+            let per_group = |f: &dyn Fn(usize) -> f64| -> Result<Vec<f64>> {
+                let mut v = room(groups)?;
+                v.extend((0..groups).map(f));
+                Ok(v)
+            };
             let out: Vec<f64> = match agg {
-                Agg::Count => g.counts.iter().map(|&c| c as f64).collect(),
+                Agg::Count => per_group(&|k| g.counts[k] as f64)?,
                 Agg::Sum | Agg::Wsum => g.sums,
-                Agg::Mean => g
-                    .sums
-                    .iter()
-                    .zip(&g.counts)
-                    .map(|(&s, &c)| if c == 0 { f64::NAN } else { s / c as f64 })
-                    .collect(),
+                Agg::Mean => per_group(&|k| {
+                    if g.counts[k] == 0 {
+                        f64::NAN
+                    } else {
+                        g.sums[k] / g.counts[k] as f64
+                    }
+                })?,
                 _ => {
-                    let means: Vec<f64> = g
-                        .sums
-                        .iter()
-                        .zip(&g.counts)
-                        .map(|(&s, &c)| if c == 0 { 0.0 } else { s / c as f64 })
-                        .collect();
+                    let means = per_group(&|k| if g.counts[k] == 0 { 0.0 } else { g.sums[k] / g.counts[k] as f64 })?;
                     let m2 = grouped_terms(keys, groups, values, weights, mask, &terms, |k, v| {
                         let d = v - means[k];
                         d * d
                     })?;
-                    m2.sums
-                        .iter()
-                        .zip(&g.counts)
-                        .map(|(&s, &c)| if c < 2 { f64::NAN } else { s / (c - 1) as f64 })
-                        .collect()
+                    per_group(&|k| {
+                        if g.counts[k] < 2 {
+                            f64::NAN
+                        } else {
+                            m2.sums[k] / (g.counts[k] - 1) as f64
+                        }
+                    })?
                 }
             };
             Ok((out, g.counts))
@@ -299,12 +248,19 @@ mod tests {
     use super::*;
     use crate::sum::sum;
 
+    /// The sum (or weighted sum) per group with the term counts, as `group_agg` answers them.
+    fn gsum(keys: Keys<'_>, groups: usize, values: Column<'_>, weights: Option<Column<'_>>, mask: Option<&Mask>) -> Result<GroupSums> {
+        let agg = if weights.is_some() { Agg::Wsum } else { Agg::Sum };
+        let (sums, counts) = group_agg(keys, groups, values, weights, mask, agg)?;
+        Ok(GroupSums { sums, counts })
+    }
+
     #[test]
     fn each_group_equals_the_plain_sum_of_its_terms() {
         let n = 5000;
         let codes: Vec<u32> = (0..n).map(|i| ((i * 31 + 7) % 13) as u32).collect();
         let v: Vec<f64> = (0..n).map(|i| ((i as f64) * 0.754_877_666).fract() * 1e3 - 400.0).collect();
-        let g = grouped_sum(Keys::dense(&codes), 13, Column::dense(&v), None, None).unwrap();
+        let g = gsum(Keys::dense(&codes), 13, Column::dense(&v), None, None).unwrap();
         for k in 0..13u32 {
             let terms: Vec<f64> = (0..n).filter(|&i| codes[i] == k).map(|i| v[i]).collect();
             assert_eq!(g.sums[k as usize].to_bits(), sum(&terms).to_bits(), "group {k}");
@@ -320,7 +276,7 @@ mod tests {
         let vbits = [0b11_1011u8]; // value of row 2 missing
         let kbits = [0b01_1111u8]; // code of row 5 missing
         let m = Mask::from_bools(&[true, true, true, true, false, true]);
-        let g = grouped_sum(
+        let g = gsum(
             Keys::new(&codes, Some(&kbits)).unwrap(),
             4,
             Column::new(&v, Some(&vbits)).unwrap(),
@@ -335,12 +291,12 @@ mod tests {
     #[test]
     fn refusals() {
         let v = [1.0, 2.0];
-        assert!(grouped_sum(Keys::dense(&[0, 5]), 2, Column::dense(&v), None, None)
+        assert!(gsum(Keys::dense(&[0, 5]), 2, Column::dense(&v), None, None)
             .unwrap_err()
             .message()
             .contains("group code 5"));
-        assert!(grouped_sum(Keys::dense(&[0]), 2, Column::dense(&v), None, None).is_err());
-        assert!(grouped_sum(Keys::dense(&[0, 1]), 2, Column::dense(&v), Some(Column::dense(&[1.0])), None).is_err());
+        assert!(gsum(Keys::dense(&[0]), 2, Column::dense(&v), None, None).is_err());
+        assert!(gsum(Keys::dense(&[0, 1]), 2, Column::dense(&v), Some(Column::dense(&[1.0])), None).is_err());
     }
 
     #[test]
@@ -379,14 +335,14 @@ mod tests {
     }
 
     #[test]
-    fn pivot_equals_grouped_sum_of_the_combined_code() {
+    fn pivot_equals_the_group_sums_of_the_combined_code() {
         let n = 1000;
         let r: Vec<u32> = (0..n).map(|i| (i % 7) as u32).collect();
         let c: Vec<u32> = (0..n).map(|i| ((i / 3) % 4) as u32).collect();
         let v: Vec<f64> = (0..n).map(|i| ((i as f64) * 0.2718).fract() - 0.5).collect();
         let p = group_pivot(Keys::dense(&r), 7, Keys::dense(&c), 4, Column::dense(&v), None).unwrap();
         let combined: Vec<u32> = (0..n).map(|i| r[i] * 4 + c[i]).collect();
-        let g = grouped_sum(Keys::dense(&combined), 28, Column::dense(&v), None, None).unwrap();
+        let g = gsum(Keys::dense(&combined), 28, Column::dense(&v), None, None).unwrap();
         assert_eq!(p, g);
         assert!(group_pivot(Keys::dense(&r), 1 << 11, Keys::dense(&c), 1 << 10, Column::dense(&v), None).is_err());
         assert!(group_pivot(Keys::dense(&r), 7, Keys::dense(&c), 3, Column::dense(&v), None)

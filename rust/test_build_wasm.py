@@ -49,7 +49,7 @@ def functype(params, results):
     return b"\x60" + leb(len(params)) + params + leb(len(results)) + results
 
 
-def module(imports=b"", memory=None, exports=None, start=False, abi=None, bodies="plain", types=(0, 1, 2)):
+def module(imports=b"", memory=None, exports=None, start=False, abi=None, bodies="plain", types=(0, 1, 2), globals_=False):
     """A module with the three ABI functions (their bodies swapped to make the opcode refusals) and one memory."""
     out = b"\0asm\x01\0\0\0"
     out += section(1, leb(len(TYPES)) + b"".join(functype(p, r) for p, r in TYPES))
@@ -58,6 +58,8 @@ def module(imports=b"", memory=None, exports=None, start=False, abi=None, bodies
     out += section(3, leb(3) + b"".join(leb(t) for t in types))
     mem = memory if memory is not None else b"\x01" + leb(17) + leb(16384)
     out += section(5, leb(1) + mem)
+    if globals_:
+        out += section(6, leb(1) + b"\x7f\x00\x41\x00\x0b")     # one immutable i32 global = 0
     exports = exports or (("memory", 2, 0), ("dr_alloc", 0, 0), ("dr_free", 0, 1), ("dr_call", 0, 2))
     out += section(7, leb(len(exports)) + b"".join(name(e) + bytes([k]) + leb(x) for e, k, x in exports))
     if start:
@@ -84,6 +86,7 @@ def make_fixtures():
         "memory64.wasm": module(memory=b"\x05" + leb(17) + leb(16384)),
         "foreign-export.wasm": module(exports=STD + (("spin", 0, 0),)),
         "export-wrong-kind.wasm": module(exports=(("memory", 0, 0), ("dr_alloc", 0, 0), ("dr_free", 0, 1), ("dr_call", 0, 2))),
+        "export-function-as-global.wasm": module(exports=(("memory", 2, 0), ("dr_alloc", 0, 0), ("dr_free", 0, 1), ("dr_call", 3, 0)), globals_=True),
         "export-wrong-signature.wasm": module(types=(3, 1, 2), bodies="first-empty"),
         "simd-opcode.wasm": module(bodies="simd"),
         "atomics-opcode.wasm": module(bodies="atomics"),
@@ -102,6 +105,7 @@ EXPECT = {
     "foreign-export.wasm": "foreign ['spin']",
     "export-wrong-kind.wasm": "the export memory is of kind 0, not a memory",
     "export-wrong-signature.wasm": "the export dr_alloc has the signature",
+    "export-function-as-global.wasm": "the export dr_call is of kind 3, not a function",
     "simd-opcode.wasm": "function 1 uses SIMD",
     "atomics-opcode.wasm": "function 1 uses threads (atomics)",
     "no-abi-section.wasm": "no drishti.abi section",

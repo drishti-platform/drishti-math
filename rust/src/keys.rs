@@ -27,8 +27,9 @@ pub fn key_combine(columns: &[Keys<'_>], sizes: &[u32]) -> Result<(Vec<u32>, Mas
     if sizes.len() != columns.len() {
         return refuse(format!("{} code columns and {} sizes", columns.len(), sizes.len()));
     }
-    let product: u64 = sizes.iter().map(|&s| u64::from(s)).product();
-    if product > 1u64 << 32 {
+    // four sizes below 2^32 multiply to less than 2^128: exact in u128, no wrap
+    let product: u128 = sizes.iter().map(|&s| u128::from(s)).product();
+    if product > 1u128 << 32 {
         return refuse(format!("the product of the sizes is {product}, above 2^32"));
     }
     let n = columns[0].len();
@@ -138,6 +139,11 @@ mod tests {
             .message()
             .contains("above 2^32"));
         assert!(key_combine(&[Keys::dense(&z), Keys::dense(&z)], &[65536, 65536]).is_ok());
+        // sizes whose product wraps a u64 to 0 are refused, not merged
+        let four = [Keys::dense(&z), Keys::dense(&z), Keys::dense(&z), Keys::dense(&z)];
+        let e = key_combine(&four, &[65536; 4]).unwrap_err();
+        assert_eq!(e.message(), "the product of the sizes is 18446744073709551616, above 2^32");
+        assert!(key_combine(&four, &[u32::MAX; 4]).is_err());
         assert!(key_combine(&[], &[]).is_err());
     }
 

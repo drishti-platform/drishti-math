@@ -305,3 +305,28 @@ fn orders_gathers_and_windows() {
         STATUS_DOMAIN
     );
 }
+
+#[test]
+fn codes_that_may_not_be_missing_are_refused() {
+    let holey = Value::U32(vec![0, 1], Some(vec![0b01]));
+    let r = call("gather_f64", &[f64v(&[1.0, 2.0]), holey.clone()]);
+    assert_eq!(
+        (r.status, r.message.as_str()),
+        (STATUS_DOMAIN, "index may not have a missing value: row 1 is missing")
+    );
+    let r = call("mask_in", &[u32v(&[0, 1]), holey.clone()]);
+    assert_eq!(r.message, "wanted may not have a missing value: row 1 is missing");
+    let r = call("cumulate", &[f64v(&[1.0, 2.0]), Value::Integer(0), u32v(&[]), holey.clone()]);
+    assert_eq!(r.message, "order may not have a missing value: row 1 is missing");
+    let e = u32v(&[]);
+    let r = call("key_combine", &[u32v(&[0]), u32v(&[0]), e.clone(), e.clone(), holey.clone()]);
+    assert_eq!(r.message, "sizes may not have a missing value: row 1 is missing");
+    let mut a = order_args(&[1, 1], 0, &[f64v(&[1.0]), f64v(&[2.0])], &[]);
+    a[0] = Value::U32(vec![1, 1], Some(vec![0b10]));
+    assert_eq!(call("argsort", &a).message, "kinds may not have a missing value: row 0 is missing");
+    // a bitmap with every row present is no hole
+    assert_eq!(
+        call("gather_f64", &[f64v(&[1.0, 2.0]), Value::U32(vec![1], Some(vec![0b1]))]).status,
+        STATUS_OK
+    );
+}
