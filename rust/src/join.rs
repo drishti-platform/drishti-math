@@ -14,7 +14,8 @@
 //! **Equi-join** ([`hash_join`], [`merge_join`]): the pairs in the Java order: left rows ascending; for each, its matching right rows
 //! ascending. `Inner` keeps the left rows with a match; `Left` keeps every left row, with the right index missing (and 0) where
 //! nothing matches. Both functions give the same pairs: `hash_join` by an open-addressed table over the right keys (fixed hash, no
-//! seed; chains in row order), `merge_join` by sorting both sides on the keys. The number of pairs is counted before any pair is
+//! seed; chains in row order), `merge_join` by sorting both sides on the keys. The hash path has a bound on its probe steps
+//! (16 a row): keys crafted to crowd the slots end it, and the call is answered by `merge_join` (same pairs, O(n log n)). The number of pairs is counted before any pair is
 //! written; above the caller's cap (at most [`MAX_JOIN_PAIRS`]) the join is refused with a cap refusal
 //! ([`KernelError::is_over_cap`]) naming the cap and the figure.
 //!
@@ -33,6 +34,13 @@ pub use crate::keys::MAX_KEY_COLUMNS;
 
 /// The most pairs one equi-join may answer, whatever cap the caller asks for (2²⁶ pairs are 512 MiB of indexes and flags).
 pub const MAX_JOIN_PAIRS: usize = 1 << 26;
+
+/// Probe steps a row may cost the hash path on average before the call moves to `merge_join` (a table at most half full takes
+/// about 1.5 a lookup on ordinary keys).
+const PROBE_STEPS_PER_ROW: u64 = 16;
+
+/// Probe steps every call may take whatever its size.
+const PROBE_STEPS_FREE: u64 = 1024;
 
 /// The marker of an empty slot and of the end of a chain (never a row: a side has at most `u32::MAX` rows).
 const NONE: u32 = u32::MAX;
@@ -245,7 +253,8 @@ struct Table {
 }
 
 impl Table {
-    fn build(right: &[JoinKey<'_>], nr: usize) -> Result<Table> {
+    /// The table, or `None` when the probes pass the budget (keys crowded into one run of slots).
+    fn build(right: &[JoinKey<'_>], nr: usize, budget: &mut u64) -> Result<Option<Table>> {
         // at most half full: at least twice the rows, a power of two
         let slots = nr
             .max(8)
@@ -265,23 +274,26 @@ impl Table {
             if !key_of(right, j, &mut k) {
                 continue;
             }
-            let s = t.slot(right, &k[..w]);
+            let Some(s) = t.slot(right, &k[..w], budget) else {
+                return Ok(None);
+            };
             t.next[j] = t.heads[s];
             t.heads[s] = j as u32;
             t.counts[s] += 1;
         }
-        Ok(t)
+        Ok(Some(t))
     }
 
-    /// The slot of the key: its own, or the empty slot where it would go.
+    /// The slot of the key: its own, or the empty slot where it would go; `None` when the budget of probe steps is spent.
     #[inline]
-    fn slot(&self, right: &[JoinKey<'_>], key: &[u64]) -> usize {
+    fn slot(&self, right: &[JoinKey<'_>], key: &[u64], budget: &mut u64) -> Option<usize> {
         let mut s = hash(key) as usize & self.mask;
         loop {
             let r = self.heads[s];
             if r == NONE || right.iter().zip(key).all(|(c, &v)| c.norm(r as usize) == Some(v)) {
-                return s;
+                return Some(s);
             }
+            *budget = budget.checked_sub(1)?;
             s = (s + 1) & self.mask;
         }
     }
@@ -290,27 +302,35 @@ impl Table {
 /// Equi-join by a hash table over the right keys; the pairs in the Java order (module comment).
 pub fn hash_join(left: &[JoinKey<'_>], right: &[JoinKey<'_>], how: JoinHow, max_pairs: usize) -> Result<JoinPairs> {
     let (nl, nr) = check_equi(left, right, max_pairs)?;
-    let t = Table::build(right, nr)?;
+    // a bound on the probe steps of the build and the count (the write repeats the count's probes): crafted keys that crowd the
+    // slots end the hash path and the call is answered by `merge_join`, the same pairs in the same order, in O(n log n)
+    let mut budget = PROBE_STEPS_PER_ROW * (nl as u64 + nr as u64) + PROBE_STEPS_FREE;
+    let Some(t) = Table::build(right, nr, &mut budget)? else {
+        return merge_join(left, right, how, max_pairs);
+    };
     let w = left.len();
     let mut k = [0u64; MAX_KEY_COLUMNS];
-    let find = |i: usize, k: &mut [u64; MAX_KEY_COLUMNS]| -> Option<usize> {
+    // Ok(slot of a key with rows) / Ok(None) no match / Err(()) budget spent
+    let find = |i: usize, k: &mut [u64; MAX_KEY_COLUMNS], budget: &mut u64| -> std::result::Result<Option<usize>, ()> {
         if !key_of(left, i, k) {
-            return None;
+            return Ok(None);
         }
-        let s = t.slot(right, &k[..w]);
-        (t.heads[s] != NONE).then_some(s)
+        let s = t.slot(right, &k[..w], budget).ok_or(())?;
+        Ok((t.heads[s] != NONE).then_some(s))
     };
     let mut total: u64 = 0;
     for i in 0..nl {
-        total += match find(i, &mut k) {
-            Some(s) => u64::from(t.counts[s]),
-            None => u64::from(how == JoinHow::Left),
+        total += match find(i, &mut k, &mut budget) {
+            Ok(Some(s)) => u64::from(t.counts[s]),
+            Ok(None) => u64::from(how == JoinHow::Left),
+            Err(()) => return merge_join(left, right, how, max_pairs),
         };
     }
     let total = within_cap(total, max_pairs)?;
     let mut out = pairs_room(total)?;
+    let mut unbounded = u64::MAX;
     for i in 0..nl {
-        match find(i, &mut k) {
+        match find(i, &mut k, &mut unbounded).unwrap_or(None) {
             Some(s) => {
                 let mut r = t.heads[s];
                 while r != NONE {
@@ -412,20 +432,20 @@ impl OnValues<'_> {
     }
 
     /// Java's `checkSorted`: a value in every row, no NaN, ascending.
-    fn check_sorted(&self, side: &str) -> Result<()> {
+    fn check_sorted(&self, name: &str, side: &str) -> Result<()> {
         let mut before = f64::NEG_INFINITY;
         for i in 0..self.len() {
             let x = match self.get(i) {
                 Some(x) if !x.is_nan() => x,
                 _ => {
                     return refuse(format!(
-                        "join_asof needs a value in every row of the on column on the {side} side (null or NaN at row {i})"
+                        "join_asof needs a value in every row of '{name}' on the {side} side (null or NaN at row {i})"
                     ))
                 }
             };
             if i > 0 && x < before {
                 return refuse(format!(
-                    "join_asof needs the {side} side sorted ascending by the on column (row {i} is lower than the row before)"
+                    "join_asof needs the {side} side sorted ascending by '{name}' (row {i} is lower than the row before)"
                 ));
             }
             before = x;
@@ -434,13 +454,15 @@ impl OnValues<'_> {
     }
 }
 
-/// As-of join (module comment): one entry per left row. Pass `f64::INFINITY` as the tolerance for none.
+/// As-of join (module comment): one entry per left row. Pass `f64::INFINITY` as the tolerance for none; `on_name` is the column's
+/// name, for the refusal words only (Java's words name it).
 pub fn asof_join(
     left_on: OnValues<'_>,
     right_on: OnValues<'_>,
     left_by: &[JoinKey<'_>],
     right_by: &[JoinKey<'_>],
     tolerance: f64,
+    on_name: &str,
 ) -> Result<AsofMatch> {
     let nl = left_on.len();
     let nr = right_on.len();
@@ -454,8 +476,8 @@ pub fn asof_join(
         }
     }
     same_kinds(left_by, right_by)?;
-    left_on.check_sorted("left")?;
-    right_on.check_sorted("right")?;
+    left_on.check_sorted(on_name, "left")?;
+    right_on.check_sorted(on_name, "right")?;
     // the right rows by key then row: a key's rows are one run, ascending in row order and so in `on`
     let ri = sorted_rows(right_by, nr)?;
     let ro = |r: u32| right_on.get(r as usize).unwrap_or(f64::NAN);
@@ -610,14 +632,14 @@ mod tests {
         let lby = [JoinKey::U32(Keys::dense(&lk))];
         let rby = [JoinKey::U32(Keys::dense(&rk))];
         let on = |v| OnValues::F64(Column::dense(v));
-        let m = asof_join(on(&lt), on(&rt), &lby, &rby, f64::INFINITY).unwrap();
+        let m = asof_join(on(&lt), on(&rt), &lby, &rby, f64::INFINITY, "on").unwrap();
         // ties at 2.0 take the later row; key 8 at 3.0 takes row 3
         assert_eq!(asof(&m), vec![Some(0), Some(2), Some(3), Some(2), Some(2)]);
-        let m = asof_join(on(&lt), on(&rt), &lby, &rby, 0.5).unwrap();
+        let m = asof_join(on(&lt), on(&rt), &lby, &rby, 0.5, "on").unwrap();
         assert_eq!(asof(&m), vec![Some(0), Some(2), Some(3), None, None]);
-        let m = asof_join(on(&lt), on(&rt), &[], &[], f64::INFINITY).unwrap();
+        let m = asof_join(on(&lt), on(&rt), &[], &[], f64::INFINITY, "on").unwrap();
         assert_eq!(asof(&m), vec![Some(0), Some(2), Some(3), Some(3), Some(4)]);
-        let m = asof_join(on(&lt), on(&rt), &[], &[], f64::NAN).unwrap();
+        let m = asof_join(on(&lt), on(&rt), &[], &[], f64::NAN, "on").unwrap();
         assert_eq!(asof(&m), vec![None; 5]);
     }
 
@@ -627,7 +649,7 @@ mod tests {
         let rt = [f64::NEG_INFINITY, -0.0, f64::INFINITY];
         let on = |v| OnValues::F64(Column::dense(v));
         // -inf - -inf and inf - inf are NaN: no match, as in Java
-        let m = asof_join(on(&lt), on(&rt), &[], &[], f64::INFINITY).unwrap();
+        let m = asof_join(on(&lt), on(&rt), &[], &[], f64::INFINITY, "on").unwrap();
         assert_eq!(asof(&m), vec![None, Some(1), None]);
         let li = [10i64, 20];
         let ri = [5i64, 20];
@@ -635,26 +657,42 @@ mod tests {
         let bits = [0b01u8];
         let lby = [JoinKey::U32(Keys::new(&lk, Some(&bits)).unwrap())];
         let rby = [JoinKey::U32(Keys::dense(&lk))];
-        let m = asof_join(OnValues::I64(Ints::dense(&li)), OnValues::I64(Ints::dense(&ri)), &lby, &rby, 100.0).unwrap();
+        let m = asof_join(
+            OnValues::I64(Ints::dense(&li)),
+            OnValues::I64(Ints::dense(&ri)),
+            &lby,
+            &rby,
+            100.0,
+            "on",
+        )
+        .unwrap();
         assert_eq!(asof(&m), vec![Some(0), None]);
     }
 
     #[test]
     fn asof_refusals_in_java_words() {
         let on = |v| OnValues::F64(Column::dense(v));
-        let e = asof_join(on(&[1.0, f64::NAN]), on(&[1.0]), &[], &[], 1.0).unwrap_err();
+        let e = asof_join(on(&[1.0, f64::NAN]), on(&[1.0]), &[], &[], 1.0, "on").unwrap_err();
         assert_eq!(
             e.message(),
-            "join_asof needs a value in every row of the on column on the left side (null or NaN at row 1)"
+            "join_asof needs a value in every row of 'on' on the left side (null or NaN at row 1)"
         );
-        let e = asof_join(on(&[1.0]), on(&[2.0, 1.0]), &[], &[], 1.0).unwrap_err();
+        let e = asof_join(on(&[1.0]), on(&[2.0, 1.0]), &[], &[], 1.0, "on").unwrap_err();
         assert_eq!(
             e.message(),
-            "join_asof needs the right side sorted ascending by the on column (row 1 is lower than the row before)"
+            "join_asof needs the right side sorted ascending by 'on' (row 1 is lower than the row before)"
         );
         let v = [1.0, 2.0];
         let bits = [0b10u8];
-        let e = asof_join(OnValues::F64(Column::new(&v, Some(&bits)).unwrap()), on(&[1.0]), &[], &[], 1.0).unwrap_err();
+        let e = asof_join(
+            OnValues::F64(Column::new(&v, Some(&bits)).unwrap()),
+            on(&[1.0]),
+            &[],
+            &[],
+            1.0,
+            "on",
+        )
+        .unwrap_err();
         assert!(e.message().contains("null or NaN at row 0"));
         let k = [1u32];
         let e = asof_join(
@@ -663,10 +701,67 @@ mod tests {
             &[JoinKey::U32(Keys::dense(&k))],
             &[JoinKey::U32(Keys::dense(&k))],
             1.0,
+            "on",
         )
         .unwrap_err();
         assert_eq!(e.message(), "the by columns on the left have 1 rows, the on column 2");
         // 0.0 then -0.0 is not a descent (Java compares with <)
-        assert!(asof_join(on(&[0.0, -0.0]), on(&[0.0]), &[], &[], 1.0).is_ok());
+        assert!(asof_join(on(&[0.0, -0.0]), on(&[0.0]), &[], &[], 1.0, "on").is_ok());
+    }
+
+    /// The inverse of [`mix`] (each step of SplitMix64's finaliser undone), to craft keys that all fall in slot 0.
+    fn unmix(z: u64) -> u64 {
+        fn inv(c: u64) -> u64 {
+            let mut x = c;
+            for _ in 0..6 {
+                x = x.wrapping_mul(2u64.wrapping_sub(c.wrapping_mul(x)));
+            }
+            x
+        }
+        let z = z ^ (z >> 31) ^ (z >> 62);
+        let z = z.wrapping_mul(inv(0x94d0_49bb_1331_11eb));
+        let z = z ^ (z >> 27) ^ (z >> 54);
+        let z = z.wrapping_mul(inv(0xbf58_476d_1ce4_e5b9));
+        let z = z ^ (z >> 30) ^ (z >> 60);
+        z.wrapping_sub(0x9e37_79b9_7f4a_7c15)
+    }
+
+    #[test]
+    fn crafted_colliding_keys_end_the_hash_path_and_merge_answers_the_same() {
+        let n = 3000usize;
+        let r: Vec<i64> = (1..=n as u64)
+            .map(|k| {
+                let v = unmix(k << 32);
+                assert_eq!(hash(&[v]), k << 32, "every crafted key lands in slot 0");
+                v as i64
+            })
+            .collect();
+        let mut l: Vec<i64> = r.iter().rev().copied().collect();
+        l.extend([1, 2, 3]);
+        let left = [JoinKey::I64(Ints::dense(&l))];
+        let right = [JoinKey::I64(Ints::dense(&r))];
+        // the build alone passes the budget a join of these sizes may spend
+        let mut budget = PROBE_STEPS_PER_ROW * (l.len() + r.len()) as u64 + PROBE_STEPS_FREE;
+        assert!(Table::build(&right, n, &mut budget).unwrap().is_none());
+        for how in [JoinHow::Inner, JoinHow::Left] {
+            let h = hash_join(&left, &right, how, MAX_JOIN_PAIRS).unwrap();
+            assert_eq!(h, merge_join(&left, &right, how, MAX_JOIN_PAIRS).unwrap());
+            let want: Vec<(u32, Option<u32>)> = (0..l.len())
+                .filter_map(|i| match (i < n, how) {
+                    (true, _) => Some((i as u32, Some((n - 1 - i) as u32))),
+                    (false, JoinHow::Left) => Some((i as u32, None)),
+                    (false, JoinHow::Inner) => None,
+                })
+                .collect();
+            assert_eq!(pairs(&h), want);
+        }
+        // the cap still holds on the fallback path
+        assert!(hash_join(&left, &right, JoinHow::Inner, n - 1).unwrap_err().is_over_cap());
+        // ordinary keys stay on the hash path
+        let plain: Vec<i64> = (0..n as i64).collect();
+        let mut budget = PROBE_STEPS_PER_ROW * 2 * n as u64 + PROBE_STEPS_FREE;
+        assert!(Table::build(&[JoinKey::I64(Ints::dense(&plain))], n, &mut budget)
+            .unwrap()
+            .is_some());
     }
 }

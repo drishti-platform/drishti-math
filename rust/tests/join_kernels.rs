@@ -255,7 +255,15 @@ fn asof_joins_equal_the_java_restatement() {
                     let (lk, rk) = (keys(&l, kinds), keys(&r, kinds));
                     for tol in [f64::INFINITY, 0.0, 2.5, f64::NAN] {
                         let want = java_asof(&lo, &ro, &l, &r, kinds, tol);
-                        let m = asof_join(OnValues::F64(Column::dense(&lo)), OnValues::F64(Column::dense(&ro)), &lk, &rk, tol).unwrap();
+                        let m = asof_join(
+                            OnValues::F64(Column::dense(&lo)),
+                            OnValues::F64(Column::dense(&ro)),
+                            &lk,
+                            &rk,
+                            tol,
+                            "on",
+                        )
+                        .unwrap();
                         let got: Vec<Option<u32>> = (0..nl).map(|i| m.present.get(i).then_some(m.right[i])).collect();
                         assert_eq!(got, want, "asof {nl}x{nr} {} keys tol {tol}", kinds.len());
                         cases += 1;
