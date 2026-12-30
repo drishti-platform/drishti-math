@@ -66,6 +66,7 @@ python -m unittest rust/test_build_wasm.py           # the static checks against
 | `group` (aggregates) | count, sum, min, max, mean, sample variance (two passes) and weighted sum per group; sums over two codes (pivot cells) |
 | `order` | stable multi-key orders (at most 4 keys of f64, i64 or u32; direction and null placement per key) in the Java total order, top-k equal to the order cut, ranks (min, max, dense, ordinal, average; ties by `==`, as the Java `Ranks`), gathers |
 | `window` | running sum, min, max; rolling sum, mean, min, max (each window summed afresh); lag and difference; each by partition and in a given row order |
+| `join` | equi-joins of 1 to 4 key columns (u32, i64, f64: `±0.0` one key, NaN matches NaN, a missing key matches nothing) by hash or by sort-merge, inner and left, as index pairs in the Java `Tables.join` order, counted first and refused above the caller's cap (at most 2²⁶ pairs); the as-of join of `Tables.joinAsof` (last right row at or below, by keys, tolerance). Native only: not exported to the browser file yet |
 
 Columns are values plus an optional validity bitmap in the Arrow layout (one bit per row, least significant bit first). A missing row
 adds nothing to a sum and is never kept by a mask. Refusals are `KernelError` values with the reason in words.
@@ -91,6 +92,7 @@ cargo test --offline -j 1 -- --test-threads=1
 | Source | Checked |
 |---|---|
 | `rust/vectors/kernel/*.jsonl`, pinned by `rust/vectors/kernel/SHA256SUMS` | the analytics kernels: moments and minmax against `Moments.summary`; ranks against `Ranks.rank`; one-key orders against `Sorting.argsort`; rolling extremes against `Series.rollingMin` / `rollingMax`; differences against `Series.difference`; group, pivot, block, prefix and window sums against `Reduce.sum` of the terms the definition keeps; keys, gathers and multi-key orders against the stated definition; refusal words. Every row names its source |
+| `rust/tests/join_kernels.rs` | the joins against a nested-loop restatement of `Tables.join` / `Tables.joinAsof` on generated tables (hash and merge pair for pair); the Java twin file `vectors/kernel/join.bits.jsonl` is still to be written (its test is ignored until then) |
 | `rust/vectors/*.jsonl`, pinned by `rust/vectors/SHA256SUMS` | sums, dots, all nine quantile rules, histograms, group sums (`group_agg`), filter masks, position totals, bit for bit against the Java `Reduce`, `Quantiles` and `Moments`; refusal words (see `vectors/README.md`) |
 | `java/math-core/src/test/resources/tables/s7.jsonl` (read in place, never written) and `rust/vectors/s7-additions.jsonl` | tail quantile and means, weighted tails, age weights, tail split by position, against the numpy formulations of `tools/math_tables.py s7` (the tail kernels have no Java twin in drishti-math), 1e-12 relative |
 
