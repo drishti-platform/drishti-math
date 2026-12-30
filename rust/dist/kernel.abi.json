@@ -4,6 +4,154 @@
  "version": "0.1.0",
  "functions": [
   {
+   "name": "mask_compare",
+   "in": [
+    {
+     "name": "x",
+     "type": "f64[]"
+    },
+    {
+     "name": "op",
+     "type": "integer"
+    },
+    {
+     "name": "value",
+     "type": "number"
+    }
+   ],
+   "out": [
+    {
+     "name": "mask",
+     "type": "bool[]"
+    }
+   ]
+  },
+  {
+   "name": "mask_between",
+   "in": [
+    {
+     "name": "x",
+     "type": "f64[]"
+    },
+    {
+     "name": "lo",
+     "type": "number"
+    },
+    {
+     "name": "hi",
+     "type": "number"
+    }
+   ],
+   "out": [
+    {
+     "name": "mask",
+     "type": "bool[]"
+    }
+   ]
+  },
+  {
+   "name": "mask_in",
+   "in": [
+    {
+     "name": "codes",
+     "type": "u32[]"
+    },
+    {
+     "name": "wanted",
+     "type": "u32[]"
+    }
+   ],
+   "out": [
+    {
+     "name": "mask",
+     "type": "bool[]"
+    }
+   ]
+  },
+  {
+   "name": "mask_present",
+   "in": [
+    {
+     "name": "x",
+     "type": "f64[]"
+    }
+   ],
+   "out": [
+    {
+     "name": "mask",
+     "type": "bool[]"
+    }
+   ]
+  },
+  {
+   "name": "mask_and",
+   "in": [
+    {
+     "name": "a",
+     "type": "bool[]"
+    },
+    {
+     "name": "b",
+     "type": "bool[]"
+    }
+   ],
+   "out": [
+    {
+     "name": "mask",
+     "type": "bool[]"
+    }
+   ]
+  },
+  {
+   "name": "mask_or",
+   "in": [
+    {
+     "name": "a",
+     "type": "bool[]"
+    },
+    {
+     "name": "b",
+     "type": "bool[]"
+    }
+   ],
+   "out": [
+    {
+     "name": "mask",
+     "type": "bool[]"
+    }
+   ]
+  },
+  {
+   "name": "mask_not",
+   "in": [
+    {
+     "name": "a",
+     "type": "bool[]"
+    }
+   ],
+   "out": [
+    {
+     "name": "mask",
+     "type": "bool[]"
+    }
+   ]
+  },
+  {
+   "name": "mask_count",
+   "in": [
+    {
+     "name": "a",
+     "type": "bool[]"
+    }
+   ],
+   "out": [
+    {
+     "name": "count",
+     "type": "integer"
+    }
+   ]
+  },
+  {
    "name": "sum",
    "in": [
     {
@@ -69,6 +217,423 @@
    ]
   },
   {
+   "name": "minmax",
+   "in": [
+    {
+     "name": "x",
+     "type": "f64[]"
+    },
+    {
+     "name": "mask",
+     "type": "bool[]"
+    }
+   ],
+   "out": [
+    {
+     "name": "min",
+     "type": "number"
+    },
+    {
+     "name": "max",
+     "type": "number"
+    },
+    {
+     "name": "count",
+     "type": "integer"
+    }
+   ]
+  },
+  {
+   "name": "moments",
+   "in": [
+    {
+     "name": "x",
+     "type": "f64[]"
+    },
+    {
+     "name": "mask",
+     "type": "bool[]"
+    }
+   ],
+   "out": [
+    {
+     "name": "count",
+     "type": "integer"
+    },
+    {
+     "name": "mean",
+     "type": "number"
+    },
+    {
+     "name": "min",
+     "type": "number"
+    },
+    {
+     "name": "max",
+     "type": "number"
+    },
+    {
+     "name": "var_sample",
+     "type": "number"
+    },
+    {
+     "name": "var_population",
+     "type": "number"
+    }
+   ]
+  },
+  {
+   "name": "key_combine",
+   "in": [
+    {
+     "name": "c0",
+     "type": "u32[]"
+    },
+    {
+     "name": "c1",
+     "type": "u32[]"
+    },
+    {
+     "name": "c2",
+     "type": "u32[]"
+    },
+    {
+     "name": "c3",
+     "type": "u32[]"
+    },
+    {
+     "name": "sizes",
+     "type": "u32[]"
+    }
+   ],
+   "out": [
+    {
+     "name": "codes",
+     "type": "u32[]"
+    },
+    {
+     "name": "present",
+     "type": "bool[]"
+    }
+   ]
+  },
+  {
+   "name": "key_compact",
+   "in": [
+    {
+     "name": "codes",
+     "type": "u32[]"
+    }
+   ],
+   "out": [
+    {
+     "name": "codes",
+     "type": "u32[]"
+    },
+    {
+     "name": "present",
+     "type": "bool[]"
+    },
+    {
+     "name": "first_rows",
+     "type": "u32[]"
+    }
+   ]
+  },
+  {
+   "name": "group_agg",
+   "in": [
+    {
+     "name": "keys",
+     "type": "u32[]"
+    },
+    {
+     "name": "groups",
+     "type": "integer"
+    },
+    {
+     "name": "values",
+     "type": "f64[]"
+    },
+    {
+     "name": "weights",
+     "type": "f64[]"
+    },
+    {
+     "name": "mask",
+     "type": "bool[]"
+    },
+    {
+     "name": "agg",
+     "type": "integer"
+    }
+   ],
+   "out": [
+    {
+     "name": "values",
+     "type": "f64[]"
+    },
+    {
+     "name": "counts",
+     "type": "i64[]"
+    }
+   ]
+  },
+  {
+   "name": "group_pivot",
+   "in": [
+    {
+     "name": "row_keys",
+     "type": "u32[]"
+    },
+    {
+     "name": "rows",
+     "type": "integer"
+    },
+    {
+     "name": "column_keys",
+     "type": "u32[]"
+    },
+    {
+     "name": "columns",
+     "type": "integer"
+    },
+    {
+     "name": "values",
+     "type": "f64[]"
+    },
+    {
+     "name": "mask",
+     "type": "bool[]"
+    }
+   ],
+   "out": [
+    {
+     "name": "sums",
+     "type": "f64[][]"
+    },
+    {
+     "name": "counts",
+     "type": "i64[]"
+    }
+   ]
+  },
+  {
+   "name": "argsort",
+   "in": [
+    {
+     "name": "kinds",
+     "type": "u32[]"
+    },
+    {
+     "name": "flags",
+     "type": "integer"
+    },
+    {
+     "name": "f0",
+     "type": "f64[]"
+    },
+    {
+     "name": "i0",
+     "type": "i64[]"
+    },
+    {
+     "name": "u0",
+     "type": "u32[]"
+    },
+    {
+     "name": "f1",
+     "type": "f64[]"
+    },
+    {
+     "name": "i1",
+     "type": "i64[]"
+    },
+    {
+     "name": "u1",
+     "type": "u32[]"
+    },
+    {
+     "name": "f2",
+     "type": "f64[]"
+    },
+    {
+     "name": "i2",
+     "type": "i64[]"
+    },
+    {
+     "name": "u2",
+     "type": "u32[]"
+    },
+    {
+     "name": "f3",
+     "type": "f64[]"
+    },
+    {
+     "name": "i3",
+     "type": "i64[]"
+    },
+    {
+     "name": "u3",
+     "type": "u32[]"
+    },
+    {
+     "name": "mask",
+     "type": "bool[]"
+    }
+   ],
+   "out": [
+    {
+     "name": "index",
+     "type": "u32[]"
+    }
+   ]
+  },
+  {
+   "name": "topk",
+   "in": [
+    {
+     "name": "kinds",
+     "type": "u32[]"
+    },
+    {
+     "name": "flags",
+     "type": "integer"
+    },
+    {
+     "name": "f0",
+     "type": "f64[]"
+    },
+    {
+     "name": "i0",
+     "type": "i64[]"
+    },
+    {
+     "name": "u0",
+     "type": "u32[]"
+    },
+    {
+     "name": "f1",
+     "type": "f64[]"
+    },
+    {
+     "name": "i1",
+     "type": "i64[]"
+    },
+    {
+     "name": "u1",
+     "type": "u32[]"
+    },
+    {
+     "name": "f2",
+     "type": "f64[]"
+    },
+    {
+     "name": "i2",
+     "type": "i64[]"
+    },
+    {
+     "name": "u2",
+     "type": "u32[]"
+    },
+    {
+     "name": "f3",
+     "type": "f64[]"
+    },
+    {
+     "name": "i3",
+     "type": "i64[]"
+    },
+    {
+     "name": "u3",
+     "type": "u32[]"
+    },
+    {
+     "name": "mask",
+     "type": "bool[]"
+    },
+    {
+     "name": "k",
+     "type": "integer"
+    }
+   ],
+   "out": [
+    {
+     "name": "index",
+     "type": "u32[]"
+    }
+   ]
+  },
+  {
+   "name": "gather_f64",
+   "in": [
+    {
+     "name": "x",
+     "type": "f64[]"
+    },
+    {
+     "name": "index",
+     "type": "u32[]"
+    }
+   ],
+   "out": [
+    {
+     "name": "values",
+     "type": "f64[]"
+    },
+    {
+     "name": "present",
+     "type": "bool[]"
+    }
+   ]
+  },
+  {
+   "name": "gather_i64",
+   "in": [
+    {
+     "name": "x",
+     "type": "i64[]"
+    },
+    {
+     "name": "index",
+     "type": "u32[]"
+    }
+   ],
+   "out": [
+    {
+     "name": "values",
+     "type": "i64[]"
+    },
+    {
+     "name": "present",
+     "type": "bool[]"
+    }
+   ]
+  },
+  {
+   "name": "gather_u32",
+   "in": [
+    {
+     "name": "x",
+     "type": "u32[]"
+    },
+    {
+     "name": "index",
+     "type": "u32[]"
+    }
+   ],
+   "out": [
+    {
+     "name": "values",
+     "type": "u32[]"
+    },
+    {
+     "name": "present",
+     "type": "bool[]"
+    }
+   ]
+  },
+  {
    "name": "quantiles",
    "in": [
     {
@@ -92,6 +657,41 @@
    ]
   },
   {
+   "name": "histogram",
+   "in": [
+    {
+     "name": "x",
+     "type": "f64[]"
+    },
+    {
+     "name": "bins",
+     "type": "integer"
+    },
+    {
+     "name": "lo",
+     "type": "number"
+    },
+    {
+     "name": "hi",
+     "type": "number"
+    }
+   ],
+   "out": [
+    {
+     "name": "edges",
+     "type": "f64[]"
+    },
+    {
+     "name": "counts",
+     "type": "i64[]"
+    },
+    {
+     "name": "outside",
+     "type": "integer"
+    }
+   ]
+  },
+  {
    "name": "tail",
    "in": [
     {
@@ -109,7 +709,7 @@
      "type": "number"
     },
     {
-     "name": "interp",
+     "name": "interpolated",
      "type": "number"
     },
     {
@@ -157,7 +757,7 @@
      "type": "integer"
     },
     {
-     "name": "decay",
+     "name": "lambda",
      "type": "number"
     }
    ],
@@ -165,141 +765,6 @@
     {
      "name": "weights",
      "type": "f64[]"
-    }
-   ]
-  },
-  {
-   "name": "histogram",
-   "in": [
-    {
-     "name": "x",
-     "type": "f64[]"
-    },
-    {
-     "name": "bins",
-     "type": "integer"
-    },
-    {
-     "name": "lo",
-     "type": "number"
-    },
-    {
-     "name": "hi",
-     "type": "number"
-    }
-   ],
-   "out": [
-    {
-     "name": "edges",
-     "type": "f64[]"
-    },
-    {
-     "name": "counts",
-     "type": "i64[]"
-    },
-    {
-     "name": "outside",
-     "type": "integer"
-    }
-   ]
-  },
-  {
-   "name": "grouped_sum",
-   "in": [
-    {
-     "name": "keys",
-     "type": "u32[]"
-    },
-    {
-     "name": "groups",
-     "type": "integer"
-    },
-    {
-     "name": "values",
-     "type": "f64[]"
-    },
-    {
-     "name": "weights",
-     "type": "f64[]"
-    },
-    {
-     "name": "mask",
-     "type": "bool[]"
-    }
-   ],
-   "out": [
-    {
-     "name": "sums",
-     "type": "f64[]"
-    },
-    {
-     "name": "counts",
-     "type": "i64[]"
-    }
-   ]
-  },
-  {
-   "name": "mask_compare",
-   "in": [
-    {
-     "name": "values",
-     "type": "f64[]"
-    },
-    {
-     "name": "op",
-     "type": "integer"
-    },
-    {
-     "name": "x",
-     "type": "number"
-    }
-   ],
-   "out": [
-    {
-     "name": "mask",
-     "type": "bool[]"
-    }
-   ]
-  },
-  {
-   "name": "mask_between",
-   "in": [
-    {
-     "name": "values",
-     "type": "f64[]"
-    },
-    {
-     "name": "lo",
-     "type": "number"
-    },
-    {
-     "name": "hi",
-     "type": "number"
-    }
-   ],
-   "out": [
-    {
-     "name": "mask",
-     "type": "bool[]"
-    }
-   ]
-  },
-  {
-   "name": "mask_in",
-   "in": [
-    {
-     "name": "keys",
-     "type": "u32[]"
-    },
-    {
-     "name": "wanted",
-     "type": "u32[]"
-    }
-   ],
-   "out": [
-    {
-     "name": "mask",
-     "type": "bool[]"
     }
    ]
   },
@@ -357,6 +822,29 @@
    ]
   },
   {
+   "name": "matrix_group_sum",
+   "in": [
+    {
+     "name": "pnl",
+     "type": "f64[][]"
+    },
+    {
+     "name": "codes",
+     "type": "u32[]"
+    },
+    {
+     "name": "groups",
+     "type": "integer"
+    }
+   ],
+   "out": [
+    {
+     "name": "totals",
+     "type": "f64[][]"
+    }
+   ]
+  },
+  {
    "name": "component_tail",
    "in": [
     {
@@ -374,7 +862,7 @@
      "type": "f64[]"
     },
     {
-     "name": "interp",
+     "name": "interpolated",
      "type": "f64[]"
     },
     {
@@ -384,6 +872,138 @@
     {
      "name": "mean_fractional",
      "type": "f64[]"
+    }
+   ]
+  },
+  {
+   "name": "cumulate",
+   "in": [
+    {
+     "name": "x",
+     "type": "f64[]"
+    },
+    {
+     "name": "op",
+     "type": "integer"
+    },
+    {
+     "name": "partition",
+     "type": "u32[]"
+    },
+    {
+     "name": "order",
+     "type": "u32[]"
+    }
+   ],
+   "out": [
+    {
+     "name": "values",
+     "type": "f64[]"
+    },
+    {
+     "name": "present",
+     "type": "bool[]"
+    }
+   ]
+  },
+  {
+   "name": "rolling",
+   "in": [
+    {
+     "name": "x",
+     "type": "f64[]"
+    },
+    {
+     "name": "window",
+     "type": "integer"
+    },
+    {
+     "name": "op",
+     "type": "integer"
+    },
+    {
+     "name": "partition",
+     "type": "u32[]"
+    },
+    {
+     "name": "order",
+     "type": "u32[]"
+    }
+   ],
+   "out": [
+    {
+     "name": "values",
+     "type": "f64[]"
+    },
+    {
+     "name": "present",
+     "type": "bool[]"
+    }
+   ]
+  },
+  {
+   "name": "lag_diff",
+   "in": [
+    {
+     "name": "x",
+     "type": "f64[]"
+    },
+    {
+     "name": "lag",
+     "type": "integer"
+    },
+    {
+     "name": "diff",
+     "type": "boolean"
+    },
+    {
+     "name": "partition",
+     "type": "u32[]"
+    },
+    {
+     "name": "order",
+     "type": "u32[]"
+    }
+   ],
+   "out": [
+    {
+     "name": "values",
+     "type": "f64[]"
+    },
+    {
+     "name": "present",
+     "type": "bool[]"
+    }
+   ]
+  },
+  {
+   "name": "rank",
+   "in": [
+    {
+     "name": "x",
+     "type": "f64[]"
+    },
+    {
+     "name": "descending",
+     "type": "boolean"
+    },
+    {
+     "name": "method",
+     "type": "integer"
+    },
+    {
+     "name": "partition",
+     "type": "u32[]"
+    }
+   ],
+   "out": [
+    {
+     "name": "values",
+     "type": "f64[]"
+    },
+    {
+     "name": "present",
+     "type": "bool[]"
     }
    ]
   }

@@ -56,10 +56,10 @@ function cases() {
   }
   for (const r of rows(join(VECTORS, 'group_sum.bits.jsonl'))) {
     const n = Array.isArray(r.values) ? r.values.length : r.values.n;
-    out.push({ fn: 'grouped_sum', args: [
+    out.push({ fn: 'group_agg', args: [
       { values: r.keys, validity: r.key_validity }, String(r.groups), { values: r.values, validity: r.value_validity },
       r.weights ? { values: r.weights, validity: r.weight_validity } : { values: [] },
-      { values: r.mask ? bytesHex(bitmapToBools(hexBytes(r.mask), n)) : '' }] });
+      { values: r.mask ? bytesHex(bitmapToBools(hexBytes(r.mask), n)) : '' }, r.weights ? '6' : '1'] });
   }
   for (const r of rows(join(VECTORS, 'filter.jsonl'))) {
     const v = { values: r.values, validity: r.validity };
@@ -96,10 +96,70 @@ function cases() {
   out.push({ fn: 'quantiles', args: [{ values: [] }, { values: [hex(0.5)] }, '7'] });
   out.push({ fn: 'quantiles', args: [{ values: [hex(1)] }, { values: [hex(0.5)] }, '10'] });
   out.push({ fn: 'histogram', args: [{ values: [hex(1)] }, String(2 ** 21), hex(0), hex(1)] });
-  out.push({ fn: 'grouped_sum', args: [{ values: [] }, String(2 ** 21), { values: [] }, { values: [] }, { values: '' }] });
+  out.push({ fn: 'group_agg', args: [{ values: [] }, String(2 ** 21), { values: [] }, { values: [] }, { values: '' }, '1'] });
+  out.push(...anCases());
   out.push({ fn: 'mask_compare', args: [{ values: [hex(1)] }, '9', hex(0)] });
   out.push({ fn: 'matrix_total', args: [{ values: [], rows: 0, width: 4 }] });
   out.push({ fn: 'age_weights', args: ['-1', hex(0.5)] });
+  return out;
+}
+
+// small hand-made cases of the analytics functions (the Java-written AN-K vectors are run in tier 2 below when present)
+function anCases() {
+  const H = (a) => a.map(hex);
+  const x = H([3, -1, 2, Number.NaN, -0, 0, 7.5, 2]);
+  const xv = 'bf'; // row 6 missing
+  const e = { values: [] };
+  const eb = { values: '' };
+  const order = (kinds, flags, slots, mask = '') => {
+    const a = [{ values: kinds }, String(flags)];
+    for (let s = 0; s < 4; s++) {
+      const slot = [e, e, e];
+      if (slots[s]) slot[slots[s][0]] = slots[s][1];
+      a.push(...slot);
+    }
+    a.push({ values: mask });
+    return a;
+  };
+  const codes = [1, 0, 2, 0, 1, 1, 2, 0];
+  const out = [
+    { fn: 'mask_present', args: [{ values: x, validity: xv }] },
+    { fn: 'mask_and', args: [{ values: '0101010001' }, { values: '0001010100' }] },
+    { fn: 'mask_or', args: [{ values: '0101010001' }, { values: '0001010100' }] },
+    { fn: 'mask_not', args: [{ values: '0101010001' }] },
+    { fn: 'mask_count', args: [{ values: '0101010001' }] },
+    { fn: 'minmax', args: [{ values: x, validity: xv }, eb] },
+    { fn: 'minmax', args: [{ values: H([0, -0, 4]) }, { values: '010100' }] },
+    { fn: 'moments', args: [{ values: H([2, 4, 4, 4, 5, 5, 7, 9]) }, eb] },
+    { fn: 'moments', args: [{ values: { seed: 11, n: 300 } }, eb] },
+    { fn: 'key_combine', args: [{ values: codes }, { values: [3, 1, 0, 2, 3, 1, 0, 2], validity: 'ef' }, e, e, { values: [3, 4] }] },
+    { fn: 'key_compact', args: [{ values: [70, 5, 70, 9, 5, 1000, 9], validity: '5f' }] },
+    { fn: 'group_agg', args: [{ values: codes }, '3', { values: x, validity: xv }, e, eb, '5'] },
+    { fn: 'group_agg', args: [{ values: codes }, '3', { values: x, validity: xv }, { values: H([1, 2, 3, 4, 5, 6, 7, 8]) }, eb, '6'] },
+    { fn: 'group_agg', args: [{ values: codes }, '3', { values: x, validity: xv }, e, eb, '2'] },
+    { fn: 'group_pivot', args: [{ values: codes }, '3', { values: [0, 1, 0, 1, 0, 1, 0, 1] }, '2', { values: x, validity: xv }, eb] },
+    { fn: 'argsort', args: order([1], 0, [[0, { values: x, validity: xv }]]) },
+    { fn: 'argsort', args: order([3, 1], 0b0110, [[2, { values: codes }], [0, { values: x, validity: xv }]], '0101010101010101') },
+    { fn: 'argsort', args: order([2], 1, [[1, { values: ['5', '-9', '5', '0'] }]]) },
+    { fn: 'topk', args: [...order([1], 1, [[0, { values: x, validity: xv }]]), '3'] },
+    { fn: 'gather_f64', args: [{ values: x, validity: xv }, { values: [6, 0, 3, 3] }] },
+    { fn: 'gather_i64', args: [{ values: ['5', '-9', '5', '0'] }, { values: [1, 3] }] },
+    { fn: 'gather_u32', args: [{ values: codes }, { values: [7, 2] }] },
+    { fn: 'matrix_group_sum', args: [{ values: { seed: 5, n: 7 * 129 }, rows: 7, width: 129 }, { values: [2, 0, 2, 1, 0, 2, 1], validity: '3f' }, '3'] },
+    { fn: 'cumulate', args: [{ values: { seed: 6, n: 300 } }, '0', e, e] },
+    { fn: 'cumulate', args: [{ values: x, validity: xv }, '1', { values: codes }, { values: [7, 6, 5, 4, 3, 2, 1, 0] }] },
+    { fn: 'rolling', args: [{ values: { seed: 7, n: 300 } }, '129', '3', e, e] },
+    { fn: 'rolling', args: [{ values: x, validity: xv }, '2', '2', { values: codes }, e] },
+    { fn: 'lag_diff', args: [{ values: x, validity: xv }, '1', true, { values: codes }, e] },
+    { fn: 'lag_diff', args: [{ values: x, validity: xv }, '2', false, e, e] },
+    { fn: 'rank', args: [{ values: H([10, 20, 10, 30, 20, 10]) }, false, '4', e] },
+    { fn: 'rank', args: [{ values: x, validity: xv }, true, '2', { values: codes }] },
+    // refusals in words
+    { fn: 'argsort', args: order([5], 0, []) },
+    { fn: 'rolling', args: [{ values: H([1, 2]) }, '3', '0', e, e] },
+    { fn: 'key_combine', args: [{ values: [70000] }, { values: [70000] }, e, e, { values: [70000, 70000] }] },
+    { fn: 'mask_and', args: [{ values: '01' }, { values: '0100' }] },
+  ];
   return out;
 }
 
@@ -111,6 +171,7 @@ function decodeArgs(fn, args) {
     switch (t) {
       case 'f64[]': return f64arg(doubles(a.values), a.validity ? hexBytes(a.validity) : undefined);
       case 'u32[]': return { values: Uint32Array.from(a.values), validity: a.validity ? hexBytes(a.validity) : undefined };
+      case 'i64[]': return { values: BigInt64Array.from(a.values, (x) => BigInt(x)), validity: a.validity ? hexBytes(a.validity) : undefined };
       case 'bool[]': return { values: hexBytes(a.values), validity: a.validity ? hexBytes(a.validity) : undefined };
       case 'f64[][]': return { values: doubles(a.values), rows: a.rows, width: a.width };
       case 'number': return unhex(a);
@@ -177,11 +238,11 @@ for (const r of rows(join(VECTORS, 'histogram.bits.jsonl'))) {
 for (const r of rows(join(VECTORS, 'group_sum.bits.jsonl'))) {
   const values = doubles(r.values);
   const n = values.length;
-  const res = k.call('grouped_sum', [
+  const res = k.call('group_agg', [
     { values: Uint32Array.from(r.keys), validity: r.key_validity && hexBytes(r.key_validity) }, BigInt(r.groups),
     { values, validity: r.value_validity && hexBytes(r.value_validity) },
     r.weights ? { values: doubles(r.weights), validity: r.weight_validity && hexBytes(r.weight_validity) } : { values: new Float64Array(0) },
-    { values: r.mask ? bitmapToBools(hexBytes(r.mask), n) : new Uint8Array(0) }]);
+    { values: r.mask ? bitmapToBools(hexBytes(r.mask), n) : new Uint8Array(0) }, r.weights ? 6n : 1n]);
   if (r.refused !== undefined) { checked++; if (res.status !== 4 || res.message !== r.refused) fail(`V4 ${r.name}: ${res.message}`); continue; }
   if (!expectOk(res, `V4 ${r.name}`)) continue;
   sameArray(doubles(r.sums), res.items[0], `V4 ${r.name} sums`);
@@ -236,7 +297,7 @@ for (const f of k.abi.functions) if (!doc.cases.some((c) => c.fn === f.name && c
       ? k.call('quantiles', [{ ptr: col.ptr, length: 100000 }, { values: [0.01, 0.5, 0.99] }, 7n])
       : i % 3 === 1
         ? k.call('sum', [{ ptr: col.ptr, length: 100000 }])
-        : k.call('grouped_sum', [{ ptr: codes.ptr, length: 100000 }, 1000n, { ptr: col.ptr, length: 100000 }, { values: [] }, { values: [] }]);
+        : k.call('group_agg', [{ ptr: codes.ptr, length: 100000 }, 1000n, { ptr: col.ptr, length: 100000 }, { values: [] }, { values: [] }, 1n]);
     if (res.status !== 0) { fail(`resident call ${i}: ${res.message}`); break; }
     if (i === 100) after100 = k.memoryBytes;
   }

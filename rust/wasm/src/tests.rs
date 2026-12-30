@@ -110,13 +110,14 @@ fn histograms_groups_and_filters() {
     );
     assert_eq!(r.message, "bins must not be negative: -1");
     let v = ok(
-        "grouped_sum",
+        "group_agg",
         &[
             Value::U32(vec![0, 1, 0, 2], None),
             Value::Integer(3),
             f64v(&[1.0, 2.0, 3.0, 4.0]),
             f64v(&[]),
             Value::Bool(vec![1, 1, 1, 0], None),
+            Value::Integer(1),
         ],
     );
     assert_eq!(v, [f64v(&[4.0, 2.0, 0.0]), Value::I64(vec![2, 1, 0], None)]);
@@ -168,4 +169,139 @@ fn a_wrong_request_is_not_understood() {
     assert_eq!(r.status, STATUS_NOT_UNDERSTOOD);
     let r = call("sum", &[]);
     assert_eq!(r.status, STATUS_NOT_UNDERSTOOD);
+}
+
+fn u32v(x: &[u32]) -> Value {
+    Value::U32(x.to_vec(), None)
+}
+
+fn boolv(x: &[u8]) -> Value {
+    Value::Bool(x.to_vec(), None)
+}
+
+#[test]
+fn masks_figures_and_keys() {
+    assert_eq!(
+        ok("mask_present", &[Value::F64(vec![1.0, 2.0, 3.0], Some(vec![0b101]))])[0],
+        boolv(&[1, 0, 1])
+    );
+    assert_eq!(ok("mask_and", &[boolv(&[1, 1, 0]), boolv(&[1, 0, 0])])[0], boolv(&[1, 0, 0]));
+    assert_eq!(ok("mask_or", &[boolv(&[1, 1, 0]), boolv(&[1, 0, 0])])[0], boolv(&[1, 1, 0]));
+    assert_eq!(ok("mask_not", &[boolv(&[1, 0, 0])])[0], boolv(&[0, 1, 1]));
+    assert_eq!(ok("mask_count", &[boolv(&[1, 0, 1, 1])])[0], Value::Integer(3));
+    assert_eq!(call("mask_and", &[boolv(&[1]), boolv(&[1, 0])]).status, STATUS_DOMAIN);
+    let v = ok("minmax", &[f64v(&[3.0, -1.0, 2.0]), boolv(&[])]);
+    assert_eq!(v, [Value::Number(-1.0), Value::Number(3.0), Value::Integer(3)]);
+    let v = ok("moments", &[f64v(&[2.0, 4.0, 4.0, 4.0, 5.0, 5.0, 7.0, 9.0]), boolv(&[])]);
+    assert_eq!(v[0], Value::Integer(8));
+    assert_eq!((num(&v[1]), num(&v[5])), (5.0, 4.0));
+    let e = u32v(&[]);
+    let v = ok(
+        "key_combine",
+        &[u32v(&[0, 1, 2]), u32v(&[1, 0, 1]), e.clone(), e.clone(), u32v(&[3, 2])],
+    );
+    assert_eq!(v, [u32v(&[1, 2, 5]), boolv(&[1, 1, 1])]);
+    assert_eq!(
+        call("key_combine", &[e.clone(), e.clone(), e.clone(), e.clone(), e.clone()]).status,
+        STATUS_DOMAIN
+    );
+    let v = ok("key_compact", &[u32v(&[9, 4, 9, 7])]);
+    assert_eq!(v, [u32v(&[0, 1, 0, 2]), boolv(&[1, 1, 1, 1]), u32v(&[0, 1, 3])]);
+    let v = ok(
+        "group_pivot",
+        &[
+            u32v(&[0, 1, 0, 1]),
+            Value::Integer(2),
+            u32v(&[0, 0, 1, 1]),
+            Value::Integer(2),
+            f64v(&[1.0, 2.0, 3.0, 4.0]),
+            boolv(&[]),
+        ],
+    );
+    assert_eq!(
+        v,
+        [Value::Matrix(vec![1.0, 3.0, 2.0, 4.0], 2, 2), Value::I64(vec![1, 1, 1, 1], None)]
+    );
+    assert_eq!(
+        call(
+            "group_agg",
+            &[
+                u32v(&[0]),
+                Value::Integer(1),
+                f64v(&[1.0]),
+                f64v(&[]),
+                boolv(&[]),
+                Value::Integer(7)
+            ]
+        )
+        .status,
+        STATUS_DOMAIN
+    );
+}
+
+fn order_args(kinds: &[u32], flags: i64, slots: &[Value], mask: &[u8]) -> Vec<Value> {
+    let mut a = vec![u32v(kinds), Value::Integer(flags)];
+    for s in 0..4 {
+        let (f, i, u) = (f64v(&[]), Value::I64(vec![], None), u32v(&[]));
+        let mut slot = [f, i, u];
+        if let Some(v) = slots.get(s) {
+            let at = match v {
+                Value::F64(..) => 0,
+                Value::I64(..) => 1,
+                _ => 2,
+            };
+            slot[at] = v.clone();
+        }
+        a.extend(slot);
+    }
+    a.push(boolv(mask));
+    a
+}
+
+#[test]
+fn orders_gathers_and_windows() {
+    let a = order_args(&[3, 1], 0b0100, &[u32v(&[1, 0, 1, 0]), f64v(&[0.5, 0.1, 0.9, 0.3])], &[]);
+    assert_eq!(ok("argsort", &a)[0], u32v(&[3, 1, 2, 0]));
+    let a2 = order_args(&[3, 1], 0b0001, &[u32v(&[1, 0, 1, 0]), f64v(&[0.5, 0.1, 0.9, 0.3])], &[]);
+    assert_eq!(ok("argsort", &a2)[0], u32v(&[0, 2, 1, 3]));
+    let mut t = a.clone();
+    t.push(Value::Integer(2));
+    assert_eq!(ok("topk", &t)[0], u32v(&[3, 1]));
+    assert_eq!(call("argsort", &order_args(&[4], 0, &[], &[])).status, STATUS_DOMAIN);
+    let v = ok("gather_f64", &[Value::F64(vec![1.5, 2.5], Some(vec![0b01])), u32v(&[1, 0, 0])]);
+    assert_eq!(v, [f64v(&[0.0, 1.5, 1.5]), boolv(&[0, 1, 1])]);
+    assert_eq!(
+        ok("gather_i64", &[Value::I64(vec![4, 5], None), u32v(&[1])])[0],
+        Value::I64(vec![5], None)
+    );
+    assert_eq!(ok("gather_u32", &[u32v(&[4, 5]), u32v(&[0])])[0], u32v(&[4]));
+    let block = Value::Matrix(vec![1.0, 2.0, 10.0, 20.0, 100.0, 200.0], 3, 2);
+    assert_eq!(
+        ok("matrix_group_sum", &[block, u32v(&[1, 0, 1]), Value::Integer(2)])[0],
+        Value::Matrix(vec![10.0, 20.0, 101.0, 202.0], 2, 2)
+    );
+    let x = f64v(&[1.0, 2.0, 3.0, 4.0]);
+    assert_eq!(
+        ok("cumulate", &[x.clone(), Value::Integer(0), u32v(&[]), u32v(&[])])[0],
+        f64v(&[1.0, 3.0, 6.0, 10.0])
+    );
+    let v = ok(
+        "rolling",
+        &[x.clone(), Value::Integer(2), Value::Integer(3), u32v(&[]), u32v(&[3, 2, 1, 0])],
+    );
+    assert_eq!(v[0], f64v(&[1.5, 2.5, 3.5, 4.0]));
+    let v = ok(
+        "lag_diff",
+        &[x.clone(), Value::Integer(1), Value::Boolean(true), u32v(&[0, 1, 0, 1]), u32v(&[])],
+    );
+    assert_eq!(v, [f64v(&[0.0, 0.0, 2.0, 2.0]), boolv(&[0, 0, 1, 1])]);
+    let v = ok(
+        "rank",
+        &[f64v(&[3.0, 1.0, 3.0]), Value::Boolean(false), Value::Integer(4), u32v(&[])],
+    );
+    assert_eq!(v[0], f64v(&[2.5, 1.0, 2.5]));
+    assert_eq!(
+        call("rolling", &[x, Value::Integer(5), Value::Integer(0), u32v(&[]), u32v(&[])]).status,
+        STATUS_DOMAIN
+    );
 }
