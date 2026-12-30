@@ -100,6 +100,40 @@ impl<'a> Positions<'a> {
     }
 
     /// The total of every scenario over the positions the mask keeps (one bit per position).
+    /// The total per group of positions for every scenario: `codes` gives the group of each position (`0..groups`; a missing code
+    /// leaves the position out); the answer is row-major, one row of `scenarios` totals per group, each the library-order sum of the
+    /// group's positions in position order (a group with no position is all `0.0`). `groups * scenarios` above
+    /// [`crate::group::MAX_GROUPS`] is refused.
+    pub fn group_sum(&self, codes: crate::column::Keys<'_>, groups: usize) -> Result<Vec<f64>> {
+        if codes.len() != self.columns.len() {
+            return refuse(format!("there are {} codes for {} positions", codes.len(), self.columns.len()));
+        }
+        let cells = groups.saturating_mul(self.scenarios);
+        if cells > crate::group::MAX_GROUPS {
+            return refuse(format!(
+                "{groups} groups of {} scenarios are more than {} cells",
+                self.scenarios,
+                crate::group::MAX_GROUPS
+            ));
+        }
+        let mut acc = crate::error::alloc(cells, Summer::new())?;
+        for (j, col) in self.columns.iter().enumerate() {
+            let Some(g) = codes.get(j) else { continue };
+            let g = g as usize;
+            if g >= groups {
+                return refuse(format!(
+                    "the group code {g} of position {j} is not below the number of groups {groups}"
+                ));
+            }
+            for (cell, &v) in acc[g * self.scenarios..(g + 1) * self.scenarios].iter_mut().zip(col.iter()) {
+                cell.push(v);
+            }
+        }
+        let mut out = room(cells)?;
+        out.extend(acc.iter().map(Summer::value));
+        Ok(out)
+    }
+
     pub fn kept_total(&self, keep: &Mask) -> Result<Vec<f64>> {
         if keep.len() != self.columns.len() {
             return refuse(format!("the mask has {} positions, there are {}", keep.len(), self.columns.len()));
@@ -251,5 +285,34 @@ mod tests {
         assert!(p.scaled_total(&[f64::NAN]).is_err());
         assert!(p.kept_total(&Mask::all(2)).is_err());
         assert!(p.component_tail(1.5).is_err());
+    }
+
+    #[test]
+    fn group_sum_equals_the_kept_total_of_each_group() {
+        let width = 130;
+        let block: Vec<f64> = (0..7 * width)
+            .map(|i| ((i as f64) * 0.618_033_988_7).fract() * 200.0 - 90.0)
+            .collect();
+        let p = Positions::from_block(&block, 7, width).unwrap();
+        let codes = [2u32, 0, 2, 1, 0, 2, 9];
+        let bits = [0b011_1111u8];
+        let k = crate::column::Keys::new(&codes, Some(&bits)).unwrap();
+        let g = p.group_sum(k, 4).unwrap();
+        for grp in 0..4u32 {
+            let keep = Mask::from_bools(&(0..7).map(|j| j < 6 && codes[j] == grp).collect::<Vec<_>>());
+            let want: Vec<f64> = if keep.count() == 0 {
+                vec![0.0; width]
+            } else {
+                p.kept_total(&keep).unwrap()
+            };
+            let got = &g[grp as usize * width..(grp as usize + 1) * width];
+            assert!(want.iter().zip(got).all(|(a, b)| a.to_bits() == b.to_bits()), "group {grp}");
+        }
+        assert!(p.group_sum(crate::column::Keys::dense(&[0; 7]), 1 << 20).is_err());
+        assert!(p
+            .group_sum(crate::column::Keys::dense(&codes), 4)
+            .unwrap_err()
+            .message()
+            .contains("code 9 of position 6"));
     }
 }

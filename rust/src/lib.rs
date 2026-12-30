@@ -27,10 +27,14 @@ pub mod error;
 pub mod filter;
 pub mod group;
 pub mod histogram;
+pub mod keys;
+pub mod moments;
+pub mod order;
 pub mod positions;
 pub mod quantile;
 pub mod sum;
 pub mod tail;
+pub mod window;
 
 pub use column::{Column, Mask};
 pub use error::{KernelError, Result};

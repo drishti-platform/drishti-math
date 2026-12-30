@@ -19,7 +19,7 @@ pub fn bit(bitmap: &[u8], i: usize) -> bool {
     (bitmap[i >> 3] >> (i & 7)) & 1 == 1
 }
 
-fn check_bitmap(bitmap: Option<&[u8]>, len: usize, what: &str) -> Result<()> {
+pub(crate) fn check_bitmap(bitmap: Option<&[u8]>, len: usize, what: &str) -> Result<()> {
     if let Some(b) = bitmap {
         if b.len() < bitmap_bytes(len) {
             return refuse(format!(
@@ -132,6 +132,47 @@ impl<'a> Keys<'a> {
         match self.validity {
             Some(b) if !bit(b, i) => None,
             _ => Some(self.codes[i]),
+        }
+    }
+}
+
+/// An `i64` column (Arrow `Int64`): values plus an optional validity bitmap.
+#[derive(Debug, Clone, Copy)]
+pub struct Ints<'a> {
+    values: &'a [i64],
+    validity: Option<&'a [u8]>,
+}
+
+impl<'a> Ints<'a> {
+    /// A column; refused when the bitmap is too short.
+    pub fn new(values: &'a [i64], validity: Option<&'a [u8]>) -> Result<Self> {
+        check_bitmap(validity, values.len(), "validity")?;
+        Ok(Ints { values, validity })
+    }
+
+    /// A column with every row present.
+    pub fn dense(values: &'a [i64]) -> Self {
+        Ints { values, validity: None }
+    }
+
+    /// The number of rows.
+    #[inline]
+    pub fn len(&self) -> usize {
+        self.values.len()
+    }
+
+    /// Whether there is no row.
+    #[inline]
+    pub fn is_empty(&self) -> bool {
+        self.values.is_empty()
+    }
+
+    /// The value of row `i`, `None` when it is missing.
+    #[inline]
+    pub fn get(&self, i: usize) -> Option<i64> {
+        match self.validity {
+            Some(b) if !bit(b, i) => None,
+            _ => Some(self.values[i]),
         }
     }
 }
