@@ -4,8 +4,9 @@
  */
 //! Row orders: `argsort`, `topk`, `rank` and the gathers that apply an order.
 //!
-//! **The order of one key.** Numbers ascend by value, with `-0.0` equal to `0.0` and every NaN equal to every other NaN and above
-//! `+inf`; `descending` reverses that order (NaN first). A missing value is placed before every value (`nulls_first`) or after every
+//! **The order of one key.** Numbers ascend in the total order of the Java `TotalOrder` / `Sorting` (Rust `total_cmp` after every
+//! NaN is made the canonical NaN): `-inf < … < -0.0 < 0.0 < … < +inf < NaN`, every NaN equal to every other; `descending` reverses
+//! that order (NaN first). A missing value is placed before every value (`nulls_first`) or after every
 //! value, whatever the direction. **Several keys** (at most 4) are compared in turn; rows equal on every key keep their row order
 //! (the sort is stable). The sort allocates nothing beyond the answer (an unstable sort with the row number as the last key).
 
@@ -58,20 +59,7 @@ impl KeyValues<'_> {
 /// The ascending order of numbers named in the module comment.
 #[inline]
 pub fn cmp_f64(a: f64, b: f64) -> Ordering {
-    match (a.is_nan(), b.is_nan()) {
-        (true, true) => Ordering::Equal,
-        (true, false) => Ordering::Greater,
-        (false, true) => Ordering::Less,
-        _ => {
-            if a < b {
-                Ordering::Less
-            } else if a > b {
-                Ordering::Greater
-            } else {
-                Ordering::Equal
-            }
-        }
-    }
+    crate::canonical(a).total_cmp(&crate::canonical(b))
 }
 
 /// One key of an order.
@@ -202,7 +190,8 @@ impl RankMethod {
     ];
 }
 
-/// The rank of each present value (1 = first in the order of the key; ties as `method`), within its partition when partition codes
+/// The rank of each present value (1 = first in the order of the key; values equal by `==`, or both NaN, are tied and share ranks
+/// as `method`; `ordinal` numbers tied rows in the order of the key, then of the rows: the Java `Ranks.rank` for one partition), within its partition when partition codes
 /// are given. A missing value, or a missing partition code, has no rank (the second answer is the present flag per row).
 pub fn rank(values: Column<'_>, descending: bool, method: RankMethod, partition: Option<Keys<'_>>) -> Result<(Vec<f64>, Mask)> {
     let n = values.len();
@@ -240,7 +229,7 @@ pub fn rank(values: Column<'_>, descending: bool, method: RankMethod, partition:
         let mut t = start;
         while t < end {
             let mut u = t + 1;
-            while u < end && key.cmp(idx[t] as usize, idx[u] as usize) == Ordering::Equal {
+            while u < end && tied(values.values()[idx[t] as usize], values.values()[idx[u] as usize]) {
                 u += 1;
             }
             dense += 1.0;
@@ -261,6 +250,10 @@ pub fn rank(values: Column<'_>, descending: bool, method: RankMethod, partition:
         start = end;
     }
     Ok((out, present))
+}
+
+fn tied(a: f64, b: f64) -> bool {
+    a == b || (a.is_nan() && b.is_nan())
 }
 
 fn check_index(index: &[u32], n: usize) -> Result<()> {
@@ -316,8 +309,18 @@ mod tests {
         let bits = [0b101_1111u8]; // row 5 missing
         let c = Column::new(&v, Some(&bits)).unwrap();
         assert_eq!(argsort(&[f(c, false, false)], None).unwrap(), vec![4, 2, 3, 0, 6, 1, 5]);
+        let z = [0.0, -0.0, 0.0];
+        assert_eq!(argsort(&[f(Column::dense(&z), false, false)], None).unwrap(), vec![1, 0, 2]);
+        assert_eq!(
+            rank(Column::dense(&z), false, RankMethod::Min, None).unwrap().0,
+            vec![1.0, 1.0, 1.0]
+        );
+        assert_eq!(
+            rank(Column::dense(&z), false, RankMethod::Ordinal, None).unwrap().0,
+            vec![2.0, 1.0, 3.0]
+        );
         assert_eq!(argsort(&[f(c, false, true)], None).unwrap(), vec![5, 4, 2, 3, 0, 6, 1]);
-        assert_eq!(argsort(&[f(c, true, false)], None).unwrap(), vec![1, 6, 0, 2, 3, 4, 5]);
+        assert_eq!(argsort(&[f(c, true, false)], None).unwrap(), vec![1, 6, 0, 3, 2, 4, 5]);
         let m = Mask::from_bools(&[true, false, true, true, false, true, true]);
         assert_eq!(argsort(&[f(c, false, false)], Some(&m)).unwrap(), vec![2, 3, 0, 6, 5]);
     }
