@@ -3,10 +3,10 @@
 //
 // The committed kernel file in Node (FD-1 section 7 as amended by GF0; FD-2b section 9, tiers 1 and 2):
 //   node rust/node/kernel_vectors.mjs            check: (a) the Java-written vectors (rust/vectors) through the file, bit for bit;
-//                                                (b) kernel/kernel.bits.json against a fresh run of the file, bit for bit;
+//                                                (b) dist/kernel.bits.json against a fresh run of the file, bit for bit;
 //                                                (c) resident use: 10 000 calls leave the memory size unchanged after the first 100;
 //                                                (d) an allocation the memory cannot hold is status 2, never a trap
-//   node rust/node/kernel_vectors.mjs --write    write kernel/kernel.bits.json from the file (Node is the only writer of bits)
+//   node rust/node/kernel_vectors.mjs --write    write dist/kernel.bits.json from the file (Node is the only writer of bits)
 
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -16,7 +16,7 @@ import { loadKernel, hex, unhex, doubles, hexBytes, bytesHex, bitmapToBools } fr
 const RUST = join(dirname(fileURLToPath(import.meta.url)), '..');
 const VECTORS = join(RUST, 'vectors');
 const S7 = join(RUST, '..', 'java/math-core/src/test/resources/tables/s7.jsonl');
-const BITS = join(RUST, 'kernel', 'kernel.bits.json');
+const BITS = join(RUST, 'dist', 'kernel.bits.json');
 
 const rows = (file) => readFileSync(file, 'utf8').split('\n').filter((l) => l.trim()).map((l) => JSON.parse(l));
 let failures = 0;
@@ -32,8 +32,8 @@ function sameArray(want, got, what) {
 }
 function expectOk(r, what) { if (r.status !== 0) { fail(`${what}: status ${r.status} ${r.message}`); return false; } return true; }
 
-const k = await loadKernel(join(RUST, 'kernel', 'kernel.wasm'));
-const committed = readFileSync(join(RUST, 'kernel', 'kernel.wasm.sha256'), 'utf8').split(/\s+/)[0];
+const k = await loadKernel(join(RUST, 'dist', 'drishti_kernel.wasm'));
+const committed = readFileSync(join(RUST, 'dist', 'drishti_kernel.wasm.sha256'), 'utf8').split(/\s+/)[0];
 if (k.sha256 !== committed) fail(`kernel.wasm is ${k.sha256}, kernel.wasm.sha256 says ${committed}`);
 
 // ---------- the cases of kernel.bits.json: inputs given by the Java vector files and the s7 tables
@@ -148,7 +148,7 @@ if (process.argv.includes('--write')) {
   const doc = { abi: 1, wasm: k.sha256, writtenBy: 'node rust/node/kernel_vectors.mjs --write', functions: k.abi.functions.map((f) => f.name), cases: all };
   writeFileSync(BITS, JSON.stringify(doc) + '\n');
   const missing = k.abi.functions.map((f) => f.name).filter((n) => !all.some((c) => c.fn === n && c.status === 0));
-  console.log(`wrote ${all.length} cases to kernel/kernel.bits.json` + (missing.length ? `; functions without an answered case: ${missing}` : ''));
+  console.log(`wrote ${all.length} cases to dist/kernel.bits.json` + (missing.length ? `; functions without an answered case: ${missing}` : ''));
   if (missing.length) process.exit(1);
   process.exit(0);
 }

@@ -3,12 +3,12 @@
 # Drishti Math. Proprietary: see the LICENSE file at the root of this repository.
 """Builds the browser kernel file and checks it (standard library only; runs cargo, never rustup).
 
-  python rust/build_wasm.py build --target-dir DIR     build kernel/kernel.wasm (+ .sha256, kernel.abi.json) with the one command
+  python rust/build_wasm.py build --target-dir DIR     build dist/drishti_kernel.wasm (+ .sha256, kernel.abi.json) with the one command
                                                        of FD-1 section 4 and check the file
-  python rust/build_wasm.py verify --target-dir DIR    rebuild in DIR and fail unless the bytes equal the committed kernel/kernel.wasm
+  python rust/build_wasm.py verify --target-dir DIR    rebuild in DIR and fail unless the bytes equal the committed dist/drishti_kernel.wasm
   python rust/build_wasm.py twice --target-dir DIR     build from two copies of the sources in two folders under DIR; fail unless
                                                        both give the committed bytes (reproducible bytes)
-  python rust/build_wasm.py check [FILE]               the static checks alone (default kernel/kernel.wasm)
+  python rust/build_wasm.py check [FILE]               the static checks alone (default dist/drishti_kernel.wasm)
 
 The toolchain is the one rust-toolchain.toml pins (1.98.1 with wasm32-unknown-unknown); nothing is installed or fetched. The target
 folder is always named by the caller.
@@ -22,7 +22,7 @@ import sys
 from pathlib import Path
 
 RUST = Path(__file__).resolve().parent
-KERNEL = RUST / "kernel"
+KERNEL = RUST / "dist"
 MAX_MEMORY = 1024 * 1024 * 1024  # 1 024 MiB, FD-2b section 4
 PAGE = 65536
 EXPORTS = {"memory", "dr_alloc", "dr_free", "dr_call"}
@@ -127,9 +127,9 @@ def write(built):
     data = Path(built).read_bytes()
     abi, info = check(data)
     KERNEL.mkdir(exist_ok=True)
-    (KERNEL / "kernel.wasm").write_bytes(data)
+    (KERNEL / "drishti_kernel.wasm").write_bytes(data)
     digest = hashlib.sha256(data).hexdigest()
-    (KERNEL / "kernel.wasm.sha256").write_text(f"{digest}  kernel.wasm\n", encoding="utf-8", newline="\n")
+    (KERNEL / "drishti_kernel.wasm.sha256").write_text(f"{digest}  drishti_kernel.wasm\n", encoding="utf-8", newline="\n")
     (KERNEL / "kernel.abi.json").write_text(json.dumps(json.loads(abi), indent=1) + "\n", encoding="utf-8", newline="\n")
     print(f"kernel.wasm {len(data)} bytes sha256 {digest}; memory {info['initialPages']}..{info['maximumPages']} pages; "
           f"sections {info['customSections']}")
@@ -140,7 +140,7 @@ def main(argv):
         raise SystemExit(__doc__)
     cmd, rest = argv[0], argv[1:]
     if cmd == "check":
-        f = Path(rest[0]) if rest else KERNEL / "kernel.wasm"
+        f = Path(rest[0]) if rest else KERNEL / "drishti_kernel.wasm"
         _, info = check(f.read_bytes())
         print(f"{f}: passes; {info}")
         return
@@ -151,17 +151,17 @@ def main(argv):
         write(cargo_build(RUST, target / "a"))
     elif cmd == "verify":
         built = cargo_build(RUST, target / "a").read_bytes()
-        if built != (KERNEL / "kernel.wasm").read_bytes():
+        if built != (KERNEL / "drishti_kernel.wasm").read_bytes():
             raise SystemExit("kernel.wasm is not what its source builds")
         print("verified: the sources build the committed kernel.wasm")
     elif cmd == "twice":
-        committed = (KERNEL / "kernel.wasm").read_bytes()
+        committed = (KERNEL / "drishti_kernel.wasm").read_bytes()
         hashes = []
         for k in ("one", "two"):
             src = target / f"src-{k}" / "rust"
             if src.parent.exists():
                 shutil.rmtree(src.parent)
-            shutil.copytree(RUST, src, ignore=shutil.ignore_patterns("target", "kernel", "node_modules"))
+            shutil.copytree(RUST, src, ignore=shutil.ignore_patterns("target", "dist", "node_modules"))
             shutil.copy(RUST.parent / "LICENSE", src.parent / "LICENSE")
             hashes.append(hashlib.sha256(cargo_build(src, target / f"build-{k}").read_bytes()).hexdigest())
         want = hashlib.sha256(committed).hexdigest()

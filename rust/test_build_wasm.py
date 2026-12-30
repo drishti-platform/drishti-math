@@ -94,8 +94,8 @@ class StaticChecks(unittest.TestCase):
             self.assertIn(words, str(e.exception), fname)
 
     def test_the_committed_kernel_passes(self):
-        abi, info = build_wasm.check((HERE / "kernel" / "kernel.wasm").read_bytes())
-        self.assertEqual(json.loads(abi), json.loads((HERE / "kernel" / "kernel.abi.json").read_text()))
+        abi, info = build_wasm.check((HERE / "dist" / "drishti_kernel.wasm").read_bytes())
+        self.assertEqual(json.loads(abi), json.loads((HERE / "dist" / "kernel.abi.json").read_text()))
         self.assertEqual(info["maximumPages"] * 65536, 1024 * 1024 * 1024)
 
 

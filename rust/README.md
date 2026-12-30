@@ -6,7 +6,7 @@ tested against vector files written by the Java reference (and, for the tail ker
 randomness, no threads and no global state.
 
 **Status: preview.** The kernels are built into one WebAssembly file for the browser
-(`kernel/kernel.wasm`), which the Elements library `drishti-analytics` will vendor by hash. The server keeps its Java maths.
+(`dist/drishti_kernel.wasm`), which the Elements library `drishti-analytics` will vendor by hash. The server keeps its Java maths.
 
 ## The workspace
 
@@ -14,13 +14,13 @@ randomness, no threads and no global state.
 |---|---|---|---|
 | `drishti-math-kernel` | `.` | rlib, `unsafe` forbidden | the kernels (this file's tables) |
 | `drishti-wasm-abi` | `abi/` | rlib, the only hand-written `unsafe` | ABI 1: request and response blocks, `dr_alloc`, `dr_free`, `dr_call`, the `drishti.abi` section, the `dr_export!` macro; a native host (`abi::host`) so every block path runs under `cargo test` |
-| `drishti-math-wasm` | `wasm/` | cdylib | the function table over the kernels, exported with `dr_export!`; built into `kernel/kernel.wasm` |
+| `drishti-math-wasm` | `wasm/` | cdylib | the function table over the kernels, exported with `dr_export!`; built into `dist/drishti_kernel.wasm` |
 
 The ABI crate is a library rather than the file itself so that other browser kernels (a module's own crate) use the same blocks.
 
 ## The browser file
 
-`kernel/kernel.wasm` (+ `kernel.wasm.sha256`, `kernel.abi.json` = its `drishti.abi` section, `kernel.bits.json`) is committed.
+`dist/drishti_kernel.wasm` (+ `drishti_kernel.wasm.sha256`, `kernel.abi.json` = its `drishti.abi` section, `kernel.bits.json`) is committed.
 
 ```
 python rust/build_wasm.py build  --target-dir DIR    # the one build command (FD-1 section 4) on the pinned 1.98.1, then the static checks
