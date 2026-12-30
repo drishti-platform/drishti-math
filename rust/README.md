@@ -60,7 +60,12 @@ python -m unittest rust/test_build_wasm.py           # the static checks against
 | `group` | sums per group code, with optional weights and a row mask; each group equals the plain sum of its terms |
 | `filter` | row masks from comparisons, ranges and code sets; masks combined and applied |
 | `histogram` | equal-width histograms, as the Java `Moments.histogram` computes them |
-| `positions` | what-if totals with positions scaled or dropped, and the tail of the total split by position |
+| `positions` | what-if totals with positions scaled or dropped, group totals of a P&L block, and the tail of the total split by position |
+| `moments` | count, mean, minimum, maximum and the two variances, as the Java `MomentsAccumulator` computes them (blocks of 128 about the first value, Pébay merges), equal to `Moments.summary` bit for bit; `minmax` as `Math.min` / `Math.max` fold |
+| `keys` | several code columns combined into one mixed-radix code (at most 4, product at most 2³²); codes made dense in first-seen order with the first row of each |
+| `group` (aggregates) | count, sum, min, max, mean, sample variance (two passes) and weighted sum per group; sums over two codes (pivot cells) |
+| `order` | stable multi-key orders (at most 4 keys of f64, i64 or u32; direction and null placement per key) in the Java total order, top-k equal to the order cut, ranks (min, max, dense, ordinal, average; ties by `==`, as the Java `Ranks`), gathers |
+| `window` | running sum, min, max; rolling sum, mean, min, max (each window summed afresh); lag and difference; each by partition and in a given row order |
 
 Columns are values plus an optional validity bitmap in the Arrow layout (one bit per row, least significant bit first). A missing row
 adds nothing to a sum and is never kept by a mask. Refusals are `KernelError` values with the reason in words.
@@ -85,6 +90,7 @@ cargo test --offline -j 1 -- --test-threads=1
 
 | Source | Checked |
 |---|---|
+| `rust/vectors/kernel/*.jsonl`, pinned by `rust/vectors/kernel/SHA256SUMS` | the analytics kernels: moments and minmax against `Moments.summary`; ranks against `Ranks.rank`; one-key orders against `Sorting.argsort`; rolling extremes against `Series.rollingMin` / `rollingMax`; differences against `Series.difference`; group, pivot, block, prefix and window sums against `Reduce.sum` of the terms the definition keeps; keys, gathers and multi-key orders against the stated definition; refusal words. Every row names its source |
 | `rust/vectors/*.jsonl`, pinned by `rust/vectors/SHA256SUMS` | sums, dots, all nine quantile rules, histograms, grouped sums, filter masks, position totals, bit for bit against the Java `Reduce`, `Quantiles` and `Moments`; refusal words (see `vectors/README.md`) |
 | `java/math-core/src/test/resources/tables/s7.jsonl` (read in place, never written) and `rust/vectors/s7-additions.jsonl` | tail quantile and means, weighted tails, age weights, tail split by position, against the numpy formulations of `tools/math_tables.py s7` (the tail kernels have no Java twin in drishti-math), 1e-12 relative |
 

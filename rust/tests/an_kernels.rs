@@ -68,7 +68,7 @@ fn every_kernel_vector_file_matches_its_digest() {
         assert_eq!(sha256(&bytes), digest, "{file} differs from its pinned digest");
         checked += 1;
     }
-    assert_eq!(checked, 6, "files pinned in vectors/kernel/SHA256SUMS");
+    assert_eq!(checked, 7, "files pinned in vectors/kernel/SHA256SUMS");
 }
 
 #[test]
@@ -347,4 +347,50 @@ fn running_figures_equal_their_java_definitions() {
         }
     }
     assert_eq!(seen, [4 * 3 * 3, 3 * 4 * (1 + 2 + 3 + 5 + 5), 4 * 3 * 6]);
+}
+
+#[test]
+fn refusals_are_the_stated_words() {
+    let all = rows("refusals.jsonl");
+    for r in &all {
+        let what = name(r);
+        let i = r.at("in");
+        let x = i.get("x").map(doubles).unwrap_or_default();
+        let col = Column::dense(&x);
+        let num = |k: &str| i.at(k).num() as usize;
+        let err = match r.at("fn").str() {
+            "group_agg" => {
+                let k = u32s(i.at("keys"));
+                group_agg(Keys::dense(&k), num("groups"), col, None, None, Agg::ALL[num("agg")]).map(|_| ())
+            }
+            "group_pivot" => {
+                let (rk, ck) = (u32s(i.at("row_keys")), u32s(i.at("column_keys")));
+                group_pivot(Keys::dense(&rk), num("rows"), Keys::dense(&ck), num("columns"), col, None).map(|_| ())
+            }
+            "key_combine" => {
+                let cols: Vec<Vec<u32>> = i.at("columns").arr().iter().map(u32s).collect();
+                let keys: Vec<Keys<'_>> = cols.iter().map(|c| Keys::dense(c)).collect();
+                key_combine(&keys, &u32s(i.at("sizes"))).map(|_| ())
+            }
+            "gather_f64" => gather_f64(col, &u32s(i.at("index"))).map(|_| ()),
+            "rolling" => rolling(col, num("window"), Running::ALL[num("op")], None, None).map(|_| ()),
+            "lag_diff" => lag_diff(col, num("lag"), true, None, None).map(|_| ()),
+            "cumulate" => {
+                let ord = i.get("order").map(u32s);
+                cumulate(col, Running::ALL[num("op")], None, ord.as_deref()).map(|_| ())
+            }
+            "matrix_group_sum" => {
+                let b = i.at("block");
+                let block = doubles(b.at("values"));
+                let p = Positions::from_block(&block, b.at("rows").num() as usize, b.at("width").num() as usize).unwrap();
+                p.group_sum(Keys::dense(&u32s(i.at("codes"))), num("groups")).map(|_| ())
+            }
+            "minmax" => minmax(col, Some(&Mask::from_bitmap(&hex_bytes(i.at("mask")), num("mask_rows")).unwrap())).map(|_| ()),
+            "rank" => rank(col, false, RankMethod::Min, Some(Keys::dense(&u32s(i.at("partition"))))).map(|_| ()),
+            f => panic!("{f}: no refusal case"),
+        };
+        let e = err.expect_err(&what);
+        assert_eq!(e.message(), r.at("refused").str(), "{what}");
+    }
+    assert_eq!(all.len(), 16);
 }
