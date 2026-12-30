@@ -15,14 +15,15 @@
 //! ascending. `Inner` keeps the left rows with a match; `Left` keeps every left row, with the right index missing (and 0) where
 //! nothing matches. Both functions give the same pairs: `hash_join` by an open-addressed table over the right keys (fixed hash, no
 //! seed; chains in row order), `merge_join` by sorting both sides on the keys. The hash path has a bound on its probe steps
-//! (16 a row): keys crafted to crowd the slots end it, and the call is answered by `merge_join` (same pairs, O(n log n)). The number of pairs is counted before any pair is
+//! (8 a row): keys crafted to crowd the slots end it, and the call is answered by `merge_join` (same pairs, O(n log n)). The number of pairs is counted before any pair is
 //! written; above the caller's cap (at most [`MAX_JOIN_PAIRS`]) the join is refused with a cap refusal
 //! ([`KernelError::is_over_cap`]) naming the cap and the figure.
 //!
 //! **As-of join** ([`asof_join`]): for each left row, the last right row (in row order) with the same `by` keys whose `on` value is
 //! at or below the left row's, kept only when `left - right <= tolerance` in `f64` (so infinite minus infinite, NaN, is no match,
 //! and a NaN tolerance matches nothing). Both `on` columns must have a value in every row, no NaN, and be sorted ascending (Java's
-//! words). An `i64` `on` value is read as the nearest `f64`, as `Column.getDouble`. The answer has one entry per left row.
+//! words, naming the column). Both `on` columns are of one kind (Java's plan check). An `i64` `on` value is read as the nearest
+//! `f64`, as `Column.getDouble`, so values above 2^53 that round to one double are one time. The answer has one entry per left row.
 //!
 //! No hash map of the standard library (its seed is random), no `unsafe`; every caller-sized buffer through the fallible allocator.
 
@@ -37,7 +38,7 @@ pub const MAX_JOIN_PAIRS: usize = 1 << 26;
 
 /// Probe steps a row may cost the hash path on average before the call moves to `merge_join` (a table at most half full takes
 /// about 1.5 a lookup on ordinary keys).
-const PROBE_STEPS_PER_ROW: u64 = 16;
+const PROBE_STEPS_PER_ROW: u64 = 8;
 
 /// Probe steps every call may take whatever its size.
 const PROBE_STEPS_FREE: u64 = 1024;
@@ -416,6 +417,13 @@ pub enum OnValues<'a> {
 }
 
 impl OnValues<'_> {
+    fn kind(&self) -> &'static str {
+        match self {
+            OnValues::F64(_) => "f64",
+            OnValues::I64(_) => "i64",
+        }
+    }
+
     fn len(&self) -> usize {
         match self {
             OnValues::F64(c) => c.len(),
@@ -474,6 +482,11 @@ pub fn asof_join(
                 return refuse(format!("the by columns on the {side} have {m} rows, the on column {n}"));
             }
         }
+    }
+    if left_on.kind() != right_on.kind() {
+        return refuse(format!(
+            "join_asof 'on' column '{on_name}' must be a number of the same type on both sides"
+        ));
     }
     same_kinds(left_by, right_by)?;
     left_on.check_sorted(on_name, "left")?;
@@ -705,6 +718,12 @@ mod tests {
         )
         .unwrap_err();
         assert_eq!(e.message(), "the by columns on the left have 1 rows, the on column 2");
+        let i = [1i64];
+        let e = asof_join(on(&[1.0]), OnValues::I64(Ints::dense(&i)), &[], &[], 1.0, "ts").unwrap_err();
+        assert_eq!(
+            e.message(),
+            "join_asof 'on' column 'ts' must be a number of the same type on both sides"
+        );
         // 0.0 then -0.0 is not a descent (Java compares with <)
         assert!(asof_join(on(&[0.0, -0.0]), on(&[0.0]), &[], &[], 1.0, "on").is_ok());
     }

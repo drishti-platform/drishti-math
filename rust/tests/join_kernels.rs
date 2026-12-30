@@ -7,9 +7,12 @@
 //! `u32`, `i64` and composite keys. `hash_join` and `merge_join` must give the same pairs as the restatement, pair for pair.
 //!
 //! **Waiting for the Java twin vectors (no JVM in this lane):** `join_pairs_equal_the_java_twin_vectors` reads
-//! `vectors/kernel/join.bits.jsonl` (to be written by the GenK generator from `JavaFrameEngine` with the same tables) and is ignored
-//! until that file and its `SHA256SUMS` line exist. Everything else here runs now.
+//! `vectors/join/join.bits.jsonl`, pinned by `vectors/join/SHA256SUMS`, both written by `JoinVectorsGen` (math-frame test scope)
+//! from `JavaFrameEngine`, and is ignored until they exist. Everything else here runs now.
 
+mod common;
+
+use common::{doubles, hex_bytes, kernel_dir, kernel_rows, sha256, Json};
 use drishti_math_kernel::column::{Column, Ints, Keys};
 use drishti_math_kernel::join::{asof_join, hash_join, merge_join, JoinHow, JoinKey, JoinPairs, OnValues, MAX_JOIN_PAIRS};
 
@@ -275,12 +278,149 @@ fn asof_joins_equal_the_java_restatement() {
     assert_eq!(cases, 4 * 9 * 4 * 3 * 4);
 }
 
+/// The key columns of one side of a vector row, owned.
+struct TwinSide {
+    u: Vec<Vec<u32>>,
+    i: Vec<Vec<i64>>,
+    f: Vec<Vec<f64>>,
+    valid: Vec<Option<Vec<u8>>>,
+}
+
+fn twin_side(j: &Json, kinds: &[String]) -> TwinSide {
+    let mut s = TwinSide {
+        u: vec![],
+        i: vec![],
+        f: vec![],
+        valid: vec![],
+    };
+    let cols = j.at("cols").arr();
+    let valid = j.at("valid").arr();
+    assert_eq!(cols.len(), kinds.len());
+    for (c, k) in cols.iter().zip(kinds) {
+        let (mut u, mut i, mut f) = (vec![], vec![], vec![]);
+        match k.as_str() {
+            "u32" => u = c.nums().into_iter().map(|v| v as u32).collect(),
+            "i64" => i = c.arr().iter().map(|v| v.str().parse::<i64>().unwrap()).collect(),
+            "f64" => f = doubles(c),
+            other => panic!("unknown kind {other}"),
+        }
+        s.u.push(u);
+        s.i.push(i);
+        s.f.push(f);
+    }
+    for v in valid {
+        s.valid.push(match v {
+            Json::Null => None,
+            b => Some(hex_bytes(b)),
+        });
+    }
+    s
+}
+
+fn twin_keys<'a>(s: &'a TwinSide, kinds: &[String]) -> Vec<JoinKey<'a>> {
+    kinds
+        .iter()
+        .enumerate()
+        .map(|(j, k)| {
+            let b = s.valid[j].as_deref();
+            match k.as_str() {
+                "u32" => JoinKey::U32(Keys::new(&s.u[j], b).unwrap()),
+                "i64" => JoinKey::I64(Ints::new(&s.i[j], b).unwrap()),
+                _ => JoinKey::F64(Column::new(&s.f[j], b).unwrap()),
+            }
+        })
+        .collect()
+}
+
+fn twin_pairs(e: &Json) -> Vec<(u32, Option<u32>)> {
+    let l = e.at("left").nums();
+    let r = e.at("right").nums();
+    let present = hex_bytes(e.at("present"));
+    (0..l.len())
+        .map(|t| (l[t] as u32, ((present[t >> 3] >> (t & 7)) & 1 == 1).then_some(r[t] as u32)))
+        .collect()
+}
+
+/// The `on` column of one side: f64 bits or i64 strings, with its bitmap (owned).
+enum TwinOn {
+    F(Vec<f64>, Option<Vec<u8>>),
+    I(Vec<i64>, Option<Vec<u8>>),
+}
+
+fn twin_on(j: &Json, kind: &str) -> TwinOn {
+    let valid = match j.at("on_valid") {
+        Json::Null => None,
+        b => Some(hex_bytes(b)),
+    };
+    let on = j.at("on");
+    match kind {
+        "f64" => TwinOn::F(doubles(on), valid),
+        _ => TwinOn::I(on.arr().iter().map(|v| v.str().parse::<i64>().unwrap()).collect(), valid),
+    }
+}
+
+fn on_values(t: &TwinOn) -> OnValues<'_> {
+    match t {
+        TwinOn::F(v, b) => OnValues::F64(Column::new(v, b.as_deref()).unwrap()),
+        TwinOn::I(v, b) => OnValues::I64(Ints::new(v, b.as_deref()).unwrap()),
+    }
+}
+
 #[test]
-#[ignore = "needs vectors/kernel/join.bits.jsonl from the Java twin (GenK over JavaFrameEngine); no JVM in this lane"]
+#[ignore = "needs rust/vectors/join/join.bits.jsonl from the Java twin (JoinVectorsGen in math-frame test scope, a JVM run); no JVM in this lane"]
 fn join_pairs_equal_the_java_twin_vectors() {
-    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("vectors/kernel/join.bits.jsonl");
-    let text = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("cannot read {}: {e}", path.display()));
-    assert!(text.lines().any(|l| !l.trim().is_empty()), "{} has no rows", path.display());
-    // the reader of the rows comes with the file (its layout is the generator's: tables as in this file, pairs as left/right/-1)
-    panic!("the Java twin rows are not compared yet: write the reader with the generator");
+    let dir = kernel_dir().join("join");
+    let sums = std::fs::read_to_string(dir.join("SHA256SUMS")).expect("vectors/join/SHA256SUMS");
+    let (digest, file) = sums.trim().split_once("  ").expect("<digest>  <file>");
+    assert_eq!(file, "join.bits.jsonl");
+    let bytes = std::fs::read(dir.join(file)).unwrap_or_else(|e| panic!("{file}: {e}"));
+    assert_eq!(sha256(&bytes), digest, "join.bits.jsonl differs from its pinned digest");
+    let (mut joins, mut asofs, mut refused) = (0, 0, 0);
+    for r in kernel_rows("join/join.bits.jsonl") {
+        let name = format!("{} {}", r.at("fn").str(), r.at("name").str());
+        let kinds: Vec<String> = r.at("kinds").arr().iter().map(|k| k.str().to_string()).collect();
+        let l = twin_side(r.at("left"), &kinds);
+        let rt = twin_side(r.at("right"), &kinds);
+        let (lk, rk) = (twin_keys(&l, &kinds), twin_keys(&rt, &kinds));
+        match r.at("fn").str() {
+            "join" => {
+                let how = match r.at("how").str() {
+                    "inner" => JoinHow::Inner,
+                    "left" => JoinHow::Left,
+                    other => panic!("{name}: how {other}"),
+                };
+                let want = twin_pairs(r.at("expect"));
+                let h = hash_join(&lk, &rk, how, MAX_JOIN_PAIRS).unwrap();
+                assert_eq!(pairs(&h), want, "{name} (hash)");
+                assert_eq!(merge_join(&lk, &rk, how, MAX_JOIN_PAIRS).unwrap(), h, "{name} (merge)");
+                joins += 1;
+            }
+            "asof_join" => {
+                let side_on = |j: &Json| twin_on(j, j.at("on_kind").str());
+                let (lo, ro) = (side_on(r.at("left")), side_on(r.at("right")));
+                let tol = match r.at("tolerance") {
+                    Json::Null => f64::INFINITY,
+                    t => common::bits(t),
+                };
+                let got = asof_join(on_values(&lo), on_values(&ro), &lk, &rk, tol, r.at("on_name").str());
+                match r.get("refused") {
+                    Some(words) => {
+                        assert_eq!(got.unwrap_err().message(), words.str(), "{name}");
+                        refused += 1;
+                    }
+                    None => {
+                        let m = got.unwrap_or_else(|e| panic!("{name}: {e}"));
+                        let want: Vec<Option<u32>> = twin_pairs(r.at("expect")).into_iter().map(|(_, r)| r).collect();
+                        let have: Vec<Option<u32>> = (0..m.right.len()).map(|i| m.present.get(i).then_some(m.right[i])).collect();
+                        assert_eq!(have, want, "{name}");
+                        asofs += 1;
+                    }
+                }
+            }
+            other => panic!("unknown fn {other}"),
+        }
+    }
+    assert_eq!(joins, 4 * 5 * 3 * 2 * 2, "join rows");
+    assert!(asofs >= 3 * 4 * 4 * 2 * 3 + 3, "as-of rows: {asofs}");
+    assert_eq!(refused, 5, "Java refusals");
 }
