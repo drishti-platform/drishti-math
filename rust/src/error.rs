@@ -11,6 +11,7 @@ use std::fmt;
 pub struct KernelError {
     message: String,
     out_of_memory: bool,
+    over_cap: bool,
 }
 
 impl KernelError {
@@ -19,6 +20,7 @@ impl KernelError {
         KernelError {
             message: message.into(),
             out_of_memory: false,
+            over_cap: false,
         }
     }
 
@@ -27,7 +29,22 @@ impl KernelError {
         KernelError {
             message: message.into(),
             out_of_memory: true,
+            over_cap: false,
         }
+    }
+
+    /// A refusal because the answer would pass a stated cap; the words name the cap and the figure (the analytics layer's `AN-413`).
+    pub fn over_cap(message: impl Into<String>) -> Self {
+        KernelError {
+            message: message.into(),
+            out_of_memory: false,
+            over_cap: true,
+        }
+    }
+
+    /// Whether the refusal is for an answer above a stated cap.
+    pub fn is_over_cap(&self) -> bool {
+        self.over_cap
     }
 
     /// Whether the refusal is for want of memory.

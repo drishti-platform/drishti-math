@@ -15,6 +15,7 @@
 //! - [`group`]: sums per group key, with optional weights and row mask;
 //! - [`filter`]: row masks from comparisons and key sets, combined and applied;
 //! - [`histogram`]: equal-width histograms;
+//! - [`join`]: equi-joins (hash and sort-merge, inner and left) and the as-of join, answered as index pairs;
 //! - [`positions`]: what-if totals with positions scaled or dropped, and the tail split by position.
 //!
 //! Columns pass as values plus an optional validity bitmap in the Arrow layout ([`column::Column`]). The exported ABI is not part of
@@ -27,6 +28,7 @@ pub mod error;
 pub mod filter;
 pub mod group;
 pub mod histogram;
+pub mod join;
 pub mod keys;
 pub mod moments;
 pub mod order;
