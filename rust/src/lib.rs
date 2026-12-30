@@ -20,6 +20,8 @@
 //! Columns pass as values plus an optional validity bitmap in the Arrow layout ([`column::Column`]). The exported ABI is not part of
 //! this crate yet.
 
+#![forbid(unsafe_code)]
+
 pub mod column;
 pub mod error;
 pub mod filter;

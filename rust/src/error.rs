@@ -39,3 +39,22 @@ pub type Result<T> = std::result::Result<T, KernelError>;
 pub(crate) fn refuse<T>(message: impl Into<String>) -> Result<T> {
     Err(KernelError::new(message))
 }
+
+/// A vector of `len` copies of `fill`, or a refusal in words when the memory cannot be had (never an abort).
+pub(crate) fn alloc<T: Clone>(len: usize, fill: T) -> Result<Vec<T>> {
+    let mut v = Vec::new();
+    if v.try_reserve_exact(len).is_err() {
+        return refuse(format!("not enough memory for {len} values"));
+    }
+    v.resize(len, fill);
+    Ok(v)
+}
+
+/// An empty vector with room for `len` values, or a refusal in words when the memory cannot be had.
+pub(crate) fn room<T>(len: usize) -> Result<Vec<T>> {
+    let mut v = Vec::new();
+    if v.try_reserve_exact(len).is_err() {
+        return refuse(format!("not enough memory for {len} values"));
+    }
+    Ok(v)
+}

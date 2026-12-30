@@ -6,7 +6,8 @@
 //! the same fuzz, the same blend, the same refusals. Values are ordered by the IEEE total order (`-0.0` before `0.0`); a NaN among the
 //! values is refused.
 
-use crate::error::{refuse, Result};
+use crate::canonical;
+use crate::error::{refuse, room, Result};
 
 const FUZZ: f64 = 4.0 * f64::EPSILON;
 
@@ -129,37 +130,51 @@ fn refuse_nan(x: &[f64]) -> Result<()> {
     Ok(())
 }
 
-/// A copy of the values sorted ascending in the IEEE total order.
-pub fn sorted(x: &[f64]) -> Vec<f64> {
-    let mut s = x.to_vec();
+/// A copy of the values sorted ascending in the IEEE total order, every NaN made canonical first (so NaNs, last, never differ by
+/// payload). The quantile functions refuse NaN; this sort keeps them.
+pub fn sorted(x: &[f64]) -> Result<Vec<f64>> {
+    let mut s = room(x.len())?;
+    s.extend(x.iter().map(|&v| canonical(v)));
     s.sort_unstable_by(f64::total_cmp);
-    s
+    Ok(s)
 }
 
-/// The quantile of `p` (0..1) of the values under the rule.
+/// The quantile of `p` (0..1) of the values under the rule. Selects the one or two order statistics it needs (O(n) expected), with
+/// the same bits a full sort gives: values equal in the total order have equal bits.
 pub fn quantile(x: &[f64], p: f64, rule: QuantileRule) -> Result<f64> {
-    let (j, h) = plan(x.len(), p, rule)?;
+    let n = x.len();
+    let (j, h) = plan(n, p, rule)?;
     refuse_nan(x)?;
-    let s = sorted(x);
-    Ok(blend(j, h, s.len(), |k| s[k - 1]))
+    let lo = j.clamp(1, n as i64) as usize;
+    let hi = (j + 1).clamp(1, n as i64) as usize;
+    let mut s = room(n)?;
+    s.extend_from_slice(x);
+    let (_, &mut a, right) = s.select_nth_unstable_by(lo - 1, f64::total_cmp);
+    let b = if hi > lo {
+        right.iter().copied().min_by(f64::total_cmp).unwrap_or(a)
+    } else {
+        a
+    };
+    Ok(canonical(blend(j, h, n, |k| if k == lo { a } else { b })))
 }
 
 /// Several quantiles of the same values, from one sort.
 pub fn quantiles(x: &[f64], p: &[f64], rule: QuantileRule) -> Result<Vec<f64>> {
     refuse_nan(x)?;
-    let s = sorted(x);
+    let s = sorted(x)?;
     p.iter()
         .map(|&q| {
             let (j, h) = plan(s.len(), q, rule)?;
-            Ok(blend(j, h, s.len(), |k| s[k - 1]))
+            Ok(canonical(blend(j, h, s.len(), |k| s[k - 1])))
         })
         .collect()
 }
 
-/// The quantile of values already sorted ascending; the order is trusted, not checked.
+/// The quantile of values already sorted ascending; the order is trusted, not checked. A NaN read or made (`-inf` blended with
+/// `+inf`) comes out canonical.
 pub fn quantile_sorted(sorted: &[f64], p: f64, rule: QuantileRule) -> Result<f64> {
     let (j, h) = plan(sorted.len(), p, rule)?;
-    Ok(blend(j, h, sorted.len(), |k| sorted[k - 1]))
+    Ok(canonical(blend(j, h, sorted.len(), |k| sorted[k - 1])))
 }
 
 /// The median: the quantile of 0.5 under R7.
@@ -167,16 +182,49 @@ pub fn median(x: &[f64]) -> Result<f64> {
     quantile(x, 0.5, QuantileRule::R7)
 }
 
-/// A double written as Java writes it in messages, for the few cases a message carries a value (NaN, infinities, plain numbers).
+/// A double written as Java's `Double.toString` writes it (shortest digits that read back to the same double; plain decimal for
+/// `1e-3 <= |v| < 1e7`, else `d.dddE±n`), so refusal words carry the value as the Java twin's words do.
 pub(crate) fn java_double(v: f64) -> String {
     if v.is_nan() {
-        "NaN".into()
-    } else if v == f64::INFINITY {
-        "Infinity".into()
-    } else if v == f64::NEG_INFINITY {
-        "-Infinity".into()
+        return "NaN".into();
+    }
+    if v.is_infinite() {
+        return if v > 0.0 { "Infinity".into() } else { "-Infinity".into() };
+    }
+    if v == 0.0 {
+        return if v.is_sign_negative() { "-0.0".into() } else { "0.0".into() };
+    }
+    let sign = if v < 0.0 { "-" } else { "" };
+    let mut sci = format!("{:e}", v.abs()); // shortest round-trip digits: d[.ddd]e[-]n
+    if !sci.contains('.') {
+        // Java writes at least two digits, the two-digit decimal nearest the exact value (4.9E-324, not 5.0E-324)
+        let two = format!("{:.1e}", v.abs());
+        if two.parse::<f64>() == Ok(v.abs()) {
+            sci = two;
+        }
+    }
+    let (mant, exp) = sci.split_once('e').expect("LowerExp writes an exponent");
+    let exp: i32 = exp.parse().expect("a decimal exponent");
+    let mut digits: String = mant.chars().filter(|c| *c != '.').collect();
+    while digits.len() > 1 && digits.ends_with('0') {
+        digits.pop(); // "1.0" from the two-digit form is the digit 1; the layout below adds ".0" where Java does
+    }
+    let a = v.abs();
+    if (1e-3..1e7).contains(&a) {
+        if exp >= 0 {
+            let int_len = exp as usize + 1;
+            let (int_part, frac) = if digits.len() > int_len {
+                (digits[..int_len].to_string(), digits[int_len..].to_string())
+            } else {
+                (format!("{digits:0<int_len$}"), "0".to_string())
+            };
+            format!("{sign}{int_part}.{frac}")
+        } else {
+            format!("{sign}0.{}{digits}", "0".repeat((-exp - 1) as usize))
+        }
     } else {
-        format!("{v:?}")
+        let frac = if digits.len() > 1 { &digits[1..] } else { "0" };
+        format!("{sign}{}.{frac}E{exp}", &digits[..1])
     }
 }
 
@@ -206,7 +254,7 @@ mod tests {
     fn several_and_sorted_agree_with_one() {
         let x: Vec<f64> = (0..501).map(|i| ((i * 7919) % 1009) as f64 * 0.37 - 150.0).collect();
         let p = [0.0, 0.001, 0.01, 0.25, 0.5, 0.975, 0.999, 1.0];
-        let s = sorted(&x);
+        let s = sorted(&x).unwrap();
         for rule in QuantileRule::ALL {
             let many = quantiles(&x, &p, rule).unwrap();
             for (i, &q) in p.iter().enumerate() {
@@ -224,6 +272,28 @@ mod tests {
             (-0.0f64).to_bits()
         );
         assert_eq!(quantile(&[0.0, -0.0], 1.0, QuantileRule::R1).unwrap().to_bits(), 0.0f64.to_bits());
+    }
+
+    #[test]
+    fn doubles_are_written_as_java_writes_them() {
+        for (v, w) in [
+            (1e-7, "1.0E-7"),
+            (-1e16, "-1.0E16"),
+            (1.5, "1.5"),
+            (100.0, "100.0"),
+            (1e7, "1.0E7"),
+            (9999999.0, "9999999.0"),
+            (0.001, "0.001"),
+            (0.0001, "1.0E-4"),
+            (12345678.9, "1.23456789E7"),
+            (-0.0, "-0.0"),
+            (f64::NAN, "NaN"),
+            (f64::NEG_INFINITY, "-Infinity"),
+            (1.7976931348623157e308, "1.7976931348623157E308"),
+            (4.9e-324, "4.9E-324"),
+        ] {
+            assert_eq!(java_double(v), w);
+        }
     }
 
     #[test]

@@ -17,9 +17,10 @@
 //!
 //! Weighted samples: the values sorted ascending (stable), cumulative weights summed left to right, the tail mass `m = (1-c) W`; the
 //! quantile is the first value whose cumulative weight reaches `m (1 - 1e-12)`, the tail mean takes the whole weight of the values
-//! before it and the rest of the mass from it. Sums follow the library order ([`crate::sum`]).
+//! before it and the rest of the mass from it. Sums follow the library order ([`crate::sum`]), with one stated exception: the
+//! cumulative weights are a plain running sum in sorted order (the s7 definition, numpy `cumsum`), deterministic like every sum here.
 
-use crate::error::{refuse, Result};
+use crate::error::{refuse, room, Result};
 use crate::quantile::java_double;
 use crate::sum::Summer;
 
@@ -72,6 +73,11 @@ pub(crate) fn ranks(n: usize, t: f64) -> (usize, usize, f64) {
 pub fn tail_sorted(s: &[f64], c: f64) -> Result<Tail> {
     check_values(s)?;
     let n = s.len();
+    figures(s, n, c)
+}
+
+/// The four figures from the first values of the ascending order of `n` values: `s` must hold positions `0..=max(k-1, min(fl, n-1))`.
+fn figures(s: &[f64], n: usize, c: f64) -> Result<Tail> {
     let t = tail_size(n, c)?;
     let (k, fl, f) = ranks(n, t);
     let kth = -s[k - 1];
@@ -108,10 +114,18 @@ pub fn tail_sorted(s: &[f64], c: f64) -> Result<Tail> {
 }
 
 /// The four tail figures of the values at confidence `c`; empty, non-finite values and a confidence outside (0, 1) are refused.
+/// Only the worst values are ordered: the last position the figures read is selected (O(n) expected) and the part before it sorted,
+/// which gives the bits a full sort gives (values equal in the total order have equal bits).
 pub fn tail(x: &[f64], c: f64) -> Result<Tail> {
     check_values(x)?;
-    check_confidence(c)?;
-    tail_sorted(&crate::quantile::sorted(x), c)
+    let n = x.len();
+    let (k, fl, _) = ranks(n, tail_size(n, c)?);
+    let last = (k - 1).max(fl.min(n - 1));
+    let mut s = room(n)?;
+    s.extend_from_slice(x);
+    let (prefix, _, _) = s.select_nth_unstable_by(last, f64::total_cmp);
+    prefix.sort_unstable_by(f64::total_cmp);
+    figures(&s[..=last], n, c)
 }
 
 /// The quantile and tail mean of a weighted sample.
@@ -136,7 +150,8 @@ pub fn weighted_tail(x: &[f64], w: &[f64], c: f64) -> Result<WeightedTail> {
             java_double(w[i])
         ));
     }
-    let mut order: Vec<usize> = (0..x.len()).collect();
+    let mut order: Vec<usize> = room(x.len())?;
+    order.extend(0..x.len());
     order.sort_by(|&a, &b| x[a].total_cmp(&x[b]));
     let mut total = Summer::new();
     for &v in w {
@@ -147,9 +162,12 @@ pub fn weighted_tail(x: &[f64], w: &[f64], c: f64) -> Result<WeightedTail> {
         return refuse("the weights add up to zero: a weighted tail needs a positive total");
     }
     let mass = (1.0 - c) * total;
+    if mass == 0.0 {
+        return refuse("the tail mass (1 - c) times the total weight is zero: a weighted tail needs a positive mass");
+    }
     let target = mass * (1.0 - 1e-12);
     // cumulative weights left to right; the first that reaches the mass (less a hair) marks the quantile
-    let mut cums = Vec::with_capacity(order.len());
+    let mut cums = room(order.len())?;
     let mut cum = 0.0;
     for &i in &order {
         cum += w[i];
@@ -169,12 +187,18 @@ pub fn weighted_tail(x: &[f64], w: &[f64], c: f64) -> Result<WeightedTail> {
 }
 
 /// Exponential age weights for `n` scenarios, the newest last: `w_i = lam^(n-1-i) (1 - lam) / (1 - lam^n)`, adding up to one.
+///
+/// `powf` is the crate's only call into a maths library. Inside a `.wasm` file it is the file's own code (the same bits on every
+/// host); on the native target it is the system's libm, so native results are compared within a tolerance, never bit for bit, and
+/// bit files are never written from the native target.
 pub fn age_weights(n: usize, lam: f64) -> Result<Vec<f64>> {
     if !(lam > 0.0 && lam < 1.0) {
         return refuse(format!("the decay must lie strictly between 0 and 1: {}", java_double(lam)));
     }
     let norm = (1.0 - lam) / (1.0 - lam.powf(n as f64));
-    Ok((0..n).map(|i| lam.powf((n - 1 - i) as f64) * norm).collect())
+    let mut w = room(n)?;
+    w.extend((0..n).map(|i| lam.powf((n - 1 - i) as f64) * norm));
+    Ok(w)
 }
 
 #[cfg(test)]

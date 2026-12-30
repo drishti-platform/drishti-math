@@ -152,6 +152,14 @@ impl Mask {
         }
     }
 
+    /// A mask of `len` rows, all cleared, or a refusal in words when the memory cannot be had.
+    pub fn try_none(len: usize) -> Result<Self> {
+        Ok(Mask {
+            bits: crate::error::alloc(bitmap_bytes(len), 0u8)?,
+            len,
+        })
+    }
+
     /// A mask of `len` rows, all set.
     pub fn all(len: usize) -> Self {
         let mut m = Mask {

@@ -62,17 +62,21 @@ impl Summer {
     /// The sum of the terms pushed so far (`0.0` for none). The running sum is left unchanged.
     #[allow(clippy::assign_op_pattern)] // `older + acc` is written in the Java order on purpose
     pub fn value(&self) -> f64 {
-        // the open block closes as one more level-0 entry, merged as the counter merges it; the running sum itself is not touched
-        let closed;
-        let stack = if self.in_block > 0 {
-            let mut copy = self.clone();
-            copy.close_block();
-            closed = copy;
-            &closed.stack
-        } else {
-            &self.stack
-        };
-        match stack.split_last() {
+        // the open block closes as one more level-0 entry, merged as the counter merges it, on a copy of the few entries (levels
+        // strictly fall from the bottom, so at most 64 entries plus the open block); the running sum itself is not touched
+        let mut buf = [(0.0f64, 0u32); 65];
+        let mut top = self.stack.len();
+        buf[..top].copy_from_slice(&self.stack);
+        if self.in_block > 0 {
+            buf[top] = (self.block, 0);
+            top += 1;
+            while top >= 2 && buf[top - 1].1 == buf[top - 2].1 {
+                buf[top - 2].0 = buf[top - 2].0 + buf[top - 1].0;
+                buf[top - 2].1 += 1;
+                top -= 1;
+            }
+        }
+        match buf[..top].split_last() {
             None => 0.0,
             Some((&(last, _), rest)) => {
                 let mut acc = last;

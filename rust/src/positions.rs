@@ -9,7 +9,7 @@
 //! components of the shared table `s7.jsonl`).
 
 use crate::column::Mask;
-use crate::error::{refuse, Result};
+use crate::error::{refuse, room, Result};
 use crate::sum::Summer;
 use crate::tail::{check_confidence, ranks, tail_size};
 
@@ -46,22 +46,22 @@ impl<'a> Positions<'a> {
         self.scenarios
     }
 
-    fn totals_with(&self, scale: impl Fn(usize) -> Option<f64>) -> Vec<f64> {
+    fn totals_with(&self, scale: impl Fn(usize) -> Option<f64>) -> Result<Vec<f64>> {
         let factors: Vec<(usize, f64)> = (0..self.columns.len()).filter_map(|j| scale(j).map(|f| (j, f))).collect();
-        (0..self.scenarios)
-            .map(|i| {
-                let mut s = Summer::new();
-                for &(j, f) in &factors {
-                    let v = self.columns[j][i];
-                    s.push(if f == 1.0 { v } else { f * v });
-                }
-                s.value()
-            })
-            .collect()
+        let mut out = room(self.scenarios)?;
+        out.extend((0..self.scenarios).map(|i| {
+            let mut s = Summer::new();
+            for &(j, f) in &factors {
+                let v = self.columns[j][i];
+                s.push(if f == 1.0 { v } else { f * v });
+            }
+            s.value()
+        }));
+        Ok(out)
     }
 
     /// The total of every scenario.
-    pub fn total(&self) -> Vec<f64> {
+    pub fn total(&self) -> Result<Vec<f64>> {
         self.totals_with(|_| Some(1.0))
     }
 
@@ -74,7 +74,7 @@ impl<'a> Positions<'a> {
         if let Some(j) = scale.iter().position(|f| !f.is_finite()) {
             return refuse(format!("the scale of position {j} must be finite"));
         }
-        Ok(self.totals_with(|j| if scale[j] == 0.0 { None } else { Some(scale[j]) }))
+        self.totals_with(|j| if scale[j] == 0.0 { None } else { Some(scale[j]) })
     }
 
     /// The total of every scenario over the positions the mask keeps (one bit per position).
@@ -82,7 +82,7 @@ impl<'a> Positions<'a> {
         if keep.len() != self.columns.len() {
             return refuse(format!("the mask has {} positions, there are {}", keep.len(), self.columns.len()));
         }
-        Ok(self.totals_with(|j| if keep.get(j) { Some(1.0) } else { None }))
+        self.totals_with(|j| if keep.get(j) { Some(1.0) } else { None })
     }
 
     /// The tail of the total split by position at confidence `c`. The scenarios are ordered by total, worst first (stable).
@@ -92,14 +92,19 @@ impl<'a> Positions<'a> {
         if n == 0 {
             return refuse("a tail needs at least one scenario");
         }
-        let total = self.total();
+        let total = self.total()?;
         if let Some(i) = total.iter().position(|v| !v.is_finite()) {
             return refuse(format!("the total of scenario {i} is not finite"));
         }
-        let mut order: Vec<usize> = (0..n).collect();
-        order.sort_by(|&a, &b| total[a].total_cmp(&total[b]));
         let t = tail_size(n, c)?;
         let (k, fl, f) = ranks(n, t);
+        // worst first, ties by scenario number (a stable order); only the scenarios up to the last one read are put in order
+        let last = (k - 1).max(fl.min(n - 1));
+        let mut order: Vec<usize> = room(n)?;
+        order.extend(0..n);
+        let key = |a: &usize, b: &usize| total[*a].total_cmp(&total[*b]).then(a.cmp(b));
+        let (prefix, _, _) = order.select_nth_unstable_by(last, key);
+        prefix.sort_unstable_by(key);
         let m = self.columns.len();
         let mut out = ComponentTail {
             kth: vec![0.0; m],
@@ -168,7 +173,7 @@ mod tests {
     fn scaling_by_one_and_keeping_all_give_the_total() {
         let (a, b, c) = book();
         let p = Positions::new(vec![&a, &b, &c]).unwrap();
-        let total = p.total();
+        let total = p.total().unwrap();
         assert_eq!(p.scaled_total(&[1.0, 1.0, 1.0]).unwrap(), total);
         assert_eq!(p.kept_total(&Mask::all(3)).unwrap(), total);
         let dropped = p.scaled_total(&[1.0, 0.0, 1.0]).unwrap();
@@ -192,7 +197,7 @@ mod tests {
         let p = Positions::new(vec![&a, &b, &c]).unwrap();
         for conf in [0.99, 0.975, 0.95] {
             let ct = p.component_tail(conf).unwrap();
-            let t = tail(&p.total(), conf).unwrap();
+            let t = tail(&p.total().unwrap(), conf).unwrap();
             let add = |v: &[f64]| v.iter().sum::<f64>();
             assert!((add(&ct.kth) - t.kth).abs() < 1e-9);
             assert!((add(&ct.interp) - t.interp).abs() < 1e-9);

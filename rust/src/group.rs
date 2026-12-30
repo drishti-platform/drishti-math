@@ -7,8 +7,11 @@
 //! the mask clears, add nothing.
 
 use crate::column::{Column, Keys, Mask};
-use crate::error::{refuse, Result};
+use crate::error::{alloc, refuse, Result};
 use crate::sum::Summer;
+
+/// The most groups a grouped sum may ask for; more is refused before anything is allocated (about 40 bytes a group).
+pub const MAX_GROUPS: usize = 1 << 20;
 
 /// The sums and term counts of every group.
 #[derive(Debug, Clone, PartialEq)]
@@ -42,8 +45,11 @@ pub fn grouped_sum(
             return refuse(format!("the mask has {} rows, the values {n}", m.len()));
         }
     }
-    let mut acc: Vec<Summer> = vec![Summer::new(); groups];
-    let mut counts = vec![0u64; groups];
+    if groups > MAX_GROUPS {
+        return refuse(format!("groups must be at most {MAX_GROUPS}: {groups}"));
+    }
+    let mut acc = alloc(groups, Summer::new())?;
+    let mut counts = alloc(groups, 0u64)?;
     for i in 0..n {
         if mask.is_some_and(|m| !m.get(i)) {
             continue;
