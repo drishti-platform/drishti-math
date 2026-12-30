@@ -3,7 +3,7 @@
 
 Entries are written per release; the work of the next release is listed first, under Unreleased.
 
-## 0.3.1 (unreleased)
+## 0.3.1 (2026-12-29)
 
 - **The benchmark data folder is always named by you.** `python tools/math.py bench --large` and `--preview` write their data under
   `--data-dir DIR` or the folder `MATH_BENCH_DIR` names, and refuse without one; there is no default folder in a home directory.
