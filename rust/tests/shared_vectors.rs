@@ -2,29 +2,34 @@
  * Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved.
  * Drishti Math. Proprietary: see the LICENSE file at the root of this repository.
  */
-//! The Rust kernels against the vector files the Java reference is tested against, read in place from `java/`:
-//! - `tables/s7.jsonl` (tail quantile and mean, weighted tail, age weights, tail split by position);
-//! - `vectors/additions.json` (histograms), when the checkout has it.
+//! The tail kernels against the shared s7 table (written by numpy from the definitions in `tools/math_tables.py s7`; the tail
+//! kernels have no Java twin in drishti-math), read in place from `java/math-core/src/test/resources/tables/s7.jsonl`, plus the edge
+//! rows of `rust/vectors/s7-additions.jsonl` from the same formulations.
 //!
 //! Tolerance: 1e-12 relative (scaled by `max(1, |expected|)`), as the Java table tests use; the selected order statistics are exact.
+//! Native results are never compared bit for bit here (`age_weights` calls the system's `powf`).
 
 mod common;
 
-use common::{near, table, vectors, Json};
-use drishti_math_kernel::histogram::histogram;
+use common::{kernel_rows, near, table, Json};
 use drishti_math_kernel::positions::Positions;
 use drishti_math_kernel::tail::{age_weights, tail, weighted_tail};
 
 const REL: f64 = 1e-12;
 
+/// The rows of one kind from the shared s7 table and from the edge rows in `rust/vectors/s7-additions.jsonl` (same numpy formulations).
 fn rows(kind: &str) -> Vec<Json> {
-    table("s7.jsonl").into_iter().filter(|r| r.at("k").str() == kind).collect()
+    table("s7.jsonl")
+        .into_iter()
+        .chain(kernel_rows("s7-additions.jsonl"))
+        .filter(|r| r.at("k").str() == kind)
+        .collect()
 }
 
 #[test]
 fn tail_of_a_sample_matches_s7() {
     let rows = rows("var");
-    assert_eq!(rows.len(), 16);
+    assert_eq!(rows.len(), 16 + 8);
     for r in &rows {
         let pnl = r.at("pnl").nums();
         let c = r.at("c").num();
@@ -40,7 +45,7 @@ fn tail_of_a_sample_matches_s7() {
 #[test]
 fn weighted_tail_matches_s7() {
     let rows = rows("wvar");
-    assert_eq!(rows.len(), 6);
+    assert_eq!(rows.len(), 6 + 4);
     for r in &rows {
         let what = format!("{} c={}", r.at("name").str(), r.at("c").num());
         let t = weighted_tail(&r.at("pnl").nums(), &r.at("w").nums(), r.at("c").num()).unwrap();
@@ -65,7 +70,7 @@ fn age_weights_match_s7() {
 #[test]
 fn tail_split_by_position_matches_s7() {
     let rows = rows("comp");
-    assert_eq!(rows.len(), 3);
+    assert_eq!(rows.len(), 3 + 2);
     for r in &rows {
         let n = r.at("n").num() as usize;
         let m = r.at("m").num() as usize;
@@ -86,38 +91,4 @@ fn tail_split_by_position_matches_s7() {
             }
         }
     }
-}
-
-#[test]
-fn histograms_match_the_shared_vectors_when_present() {
-    let Some(file) = vectors("additions.json") else {
-        eprintln!("vectors/additions.json is not in this checkout (it comes with Drishti Math 0.4.0): histogram vectors skipped");
-        return;
-    };
-    let tol = file.at("tolerance").at("rel").num();
-    let mut checked = 0;
-    for case in file.at("cases").arr() {
-        if case.at("fn").str() != "histogram" {
-            continue;
-        }
-        let name = case.at("name").str();
-        let a = case.at("args").arr();
-        let got = histogram(&a[0].nums(), a[1].num() as usize, a[2].num(), a[3].num());
-        if case.get("throws").is_some() {
-            assert!(got.is_err(), "{name}: expected a refusal");
-        } else {
-            let h = got.unwrap_or_else(|e| panic!("{name}: {e}"));
-            let want = case.at("expect");
-            let edges = want.at("edges").nums();
-            assert_eq!(edges.len(), h.edges.len(), "{name}: edges");
-            for (i, (e, g)) in edges.iter().zip(&h.edges).enumerate() {
-                near(*e, *g, tol, &format!("{name}: edge {i}"));
-            }
-            let counts: Vec<u64> = want.at("counts").nums().iter().map(|&c| c as u64).collect();
-            assert_eq!(counts, h.counts, "{name}: counts");
-            assert_eq!(want.at("outside").num() as u64, h.outside, "{name}: outside");
-        }
-        checked += 1;
-    }
-    assert_eq!(checked, 5, "histogram cases in additions.json");
 }

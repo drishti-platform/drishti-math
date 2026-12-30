@@ -228,12 +228,6 @@ pub fn table(name: &str) -> Vec<Json> {
     text.lines().filter(|l| !l.trim().is_empty()).map(parse).collect()
 }
 
-/// A JSON vector file of the Java reference (`java/math-core/src/test/resources/vectors/<name>`), if the checkout has it.
-pub fn vectors(name: &str) -> Option<Json> {
-    let path = repo_root().join("java/math-core/src/test/resources/vectors").join(name);
-    std::fs::read_to_string(path).ok().map(|t| parse(&t))
-}
-
 /// Checks `actual` against `expected` within `rel * max(1, |expected|)`, as the Java table tests do.
 pub fn near(expected: f64, actual: f64, rel: f64, what: &str) {
     let tol = rel * expected.abs().max(1.0);
@@ -241,6 +235,118 @@ pub fn near(expected: f64, actual: f64, rel: f64, what: &str) {
         (expected - actual).abs() <= tol,
         "{what}: expected {expected:?}, got {actual:?} (tolerance {tol:e})"
     );
+}
+
+/// The folder of the kernel vector files (`rust/vectors/`), written by the Java generator from the real drishti-math functions.
+pub fn kernel_dir() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("vectors")
+}
+
+/// The rows of a kernel vector file; a missing file fails the test (nothing is skipped).
+pub fn kernel_rows(name: &str) -> Vec<Json> {
+    let path = kernel_dir().join(name);
+    let text = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("cannot read {}: {e}", path.display()));
+    text.lines().filter(|l| !l.trim().is_empty()).map(parse).collect()
+}
+
+/// A double from 16 hex digits of its IEEE bits.
+pub fn bits(j: &Json) -> f64 {
+    f64::from_bits(u64::from_str_radix(j.str(), 16).unwrap_or_else(|_| panic!("not 16 hex digits: {j:?}")))
+}
+
+/// A vector of doubles: an array of 16-hex-digit bit strings, or `{"seed": s, "n": n}` for the shared generator ([`gen`]).
+pub fn doubles(j: &Json) -> Vec<f64> {
+    match j {
+        Json::Arr(a) => a.iter().map(bits).collect(),
+        Json::Obj(_) => gen(j.at("seed").num() as i64, j.at("n").num() as usize),
+        other => panic!("not a vector: {other:?}"),
+    }
+}
+
+/// Bytes from a hex string (bitmaps and masks).
+pub fn hex_bytes(j: &Json) -> Vec<u8> {
+    let s = j.str();
+    (0..s.len())
+        .step_by(2)
+        .map(|i| u8::from_str_radix(&s[i..i + 2], 16).unwrap())
+        .collect()
+}
+
+/// The shared input generator of the Java vector writer: SplitMix64, then `(u - 0.4) * 2^((z & 63) - 32)` with `u` the top 53 bits.
+pub fn gen(seed: i64, n: usize) -> Vec<f64> {
+    let mut s = seed as u64;
+    (0..n)
+        .map(|_| {
+            s = s.wrapping_add(0x9E37_79B9_7F4A_7C15);
+            let mut z = s;
+            z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+            z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+            z ^= z >> 31;
+            let u = (z >> 11) as f64 * (1.0 / (1u64 << 53) as f64);
+            let e = (z & 63) as i64 - 32;
+            (u - 0.4) * f64::from_bits(((e + 1023) as u64) << 52)
+        })
+        .collect()
+}
+
+/// Bit equality, where any NaN equals any NaN (the generator writes NaN canonical; a host may not).
+pub fn same_bits(expected: f64, actual: f64, what: &str) {
+    if expected.is_nan() {
+        assert!(actual.is_nan(), "{what}: expected NaN, got {actual:?}");
+    } else {
+        assert_eq!(
+            expected.to_bits(),
+            actual.to_bits(),
+            "{what}: expected {expected:?}, got {actual:?}"
+        );
+    }
+}
+
+/// SHA-256 of bytes, as lowercase hex (FIPS 180-4; the crate has no dependencies).
+pub fn sha256(data: &[u8]) -> String {
+    const K: [u32; 64] = [
+        0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5, 0xd807aa98, 0x12835b01, 0x243185be,
+        0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174, 0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa,
+        0x5cb0a9dc, 0x76f988da, 0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967, 0x27b70a85,
+        0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85, 0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3,
+        0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070, 0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f,
+        0x682e6ff3, 0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
+    ];
+    let mut h: [u32; 8] = [
+        0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19,
+    ];
+    let mut msg = data.to_vec();
+    let bit_len = (data.len() as u64).wrapping_mul(8);
+    msg.push(0x80);
+    while msg.len() % 64 != 56 {
+        msg.push(0);
+    }
+    msg.extend_from_slice(&bit_len.to_be_bytes());
+    for chunk in msg.chunks(64) {
+        let mut w = [0u32; 64];
+        for i in 0..16 {
+            w[i] = u32::from_be_bytes([chunk[4 * i], chunk[4 * i + 1], chunk[4 * i + 2], chunk[4 * i + 3]]);
+        }
+        for i in 16..64 {
+            let s0 = w[i - 15].rotate_right(7) ^ w[i - 15].rotate_right(18) ^ (w[i - 15] >> 3);
+            let s1 = w[i - 2].rotate_right(17) ^ w[i - 2].rotate_right(19) ^ (w[i - 2] >> 10);
+            w[i] = w[i - 16].wrapping_add(s0).wrapping_add(w[i - 7]).wrapping_add(s1);
+        }
+        let mut v = h;
+        for i in 0..64 {
+            let s1 = v[4].rotate_right(6) ^ v[4].rotate_right(11) ^ v[4].rotate_right(25);
+            let ch = (v[4] & v[5]) ^ (!v[4] & v[6]);
+            let t1 = v[7].wrapping_add(s1).wrapping_add(ch).wrapping_add(K[i]).wrapping_add(w[i]);
+            let s0 = v[0].rotate_right(2) ^ v[0].rotate_right(13) ^ v[0].rotate_right(22);
+            let maj = (v[0] & v[1]) ^ (v[0] & v[2]) ^ (v[1] & v[2]);
+            let t2 = s0.wrapping_add(maj);
+            v = [t1.wrapping_add(t2), v[0], v[1], v[2], v[3].wrapping_add(t1), v[4], v[5], v[6]];
+        }
+        for i in 0..8 {
+            h[i] = h[i].wrapping_add(v[i]);
+        }
+    }
+    h.iter().map(|x| format!("{x:08x}")).collect()
 }
 
 #[cfg(test)]
@@ -255,5 +361,13 @@ mod tests {
         assert!(a[2].is_nan());
         assert_eq!(v.at("b").at("c"), &Json::Bool(true));
         assert_eq!(v.at("s").str(), "x\"yé");
+    }
+
+    #[test]
+    fn sha256_known_answers() {
+        assert_eq!(sha256(b""), "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855");
+        assert_eq!(sha256(b"abc"), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+        let long = vec![b'a'; 1000];
+        assert_eq!(sha256(&long), "41edece42d63e8d9bf515a9ba6932e1c20cbc9f5a5d134645adb5db1b9737ea3");
     }
 }

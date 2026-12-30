@@ -1,0 +1,9 @@
+# SHA-256 of the kernel vector files (sha256sum format; lines starting with # are comments)
+9335458faad5c4d04893be00e50e3b90657729c32a221fd7bf86d689ad6c5fa3  filter.jsonl
+2766779b51cfd779b20a8c848415bdf1ed5216ade9f0929db713f264fd88c5d8  group_sum.bits.jsonl
+35d05158fdbc6372473f61654f6224b6fa1097095848a4383b9d0cac3a364c08  histogram.bits.jsonl
+9a5969bdfd013bd97bf8202c95abbdaed1a17e92ed8483260dd5f32e661ba481  positions.bits.jsonl
+e3456a247f445b26c1f1f41950dd7b8f75ad1ffdbb2e0e673a55dac5c6e5054e  quantiles.bits.jsonl
+07258b4b8c48959d7752b54a459fe4bde81085b3c7ffaddbca43f7ce7ae2bae0  reduce.bits.jsonl
+8b7d5142f6be3958ec50290b7ba77fdfbb03e60cda0d9941194231ae0b4914b3  refusals.jsonl
+484273fbddb80ac574ae6985cd97603f8138c606afa03a9e2f1742ba10ccd038  s7-additions.jsonl

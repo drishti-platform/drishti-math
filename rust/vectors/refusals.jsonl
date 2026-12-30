@@ -1,0 +1,27 @@
+{"kernel":"quantile","x":[],"p":"3fe0000000000000","words":"a quantile needs at least one value","source":"java"}
+{"kernel":"quantile","x":["3ff0000000000000","7ff8000000000000"],"p":"3fe0000000000000","words":"the values contain NaN: a quantile of data with a hole is refused","source":"java"}
+{"kernel":"quantile","x":["3ff0000000000000","4000000000000000"],"p":"3ff8000000000000","words":"the probability must lie in [0, 1]: 1.5","source":"java"}
+{"kernel":"quantile","x":["3ff0000000000000","4000000000000000"],"p":"bfb999999999999a","words":"the probability must lie in [0, 1]: -0.1","source":"java"}
+{"kernel":"quantile","x":["3ff0000000000000","4000000000000000"],"p":"7ff8000000000000","words":"the probability must lie in [0, 1]: NaN","source":"java"}
+{"kernel":"quantile","x":["3ff0000000000000","4000000000000000"],"p":"3ff000001ad7f29b","words":"the probability must lie in [0, 1]: 1.0000001","source":"java"}
+{"kernel":"quantile","x":["3ff0000000000000","4000000000000000"],"p":"be7ad7f29abcaf48","words":"the probability must lie in [0, 1]: -1.0E-7","source":"java"}
+{"kernel":"quantile","x":["3ff0000000000000","4000000000000000"],"p":"41678c29dccccccd","words":"the probability must lie in [0, 1]: 1.23456789E7","source":"java"}
+{"kernel":"quantiles","x":["3ff0000000000000","7ff8000000000000"],"p":["3fe0000000000000"],"words":"the values contain NaN: a quantile of data with a hole is refused","source":"java"}
+{"kernel":"dot","x":["3ff0000000000000"],"y":["3ff0000000000000","4000000000000000"],"words":"the vectors differ in length: 1 and 2","source":"java"}
+{"kernel":"tail","x":[],"c":"3fefae147ae147ae","words":"a tail needs at least one value","source":"stated"}
+{"kernel":"tail","x":["3ff0000000000000","7ff8000000000000"],"c":"3fefae147ae147ae","words":"the values must be finite (index 1: NaN)","source":"stated"}
+{"kernel":"tail","x":["3ff0000000000000"],"c":"3ff0000000000000","words":"the confidence must lie strictly between 0 and 1: 1.0","source":"stated"}
+{"kernel":"tail","x":["3ff0000000000000"],"c":"0000000000000000","words":"the confidence must lie strictly between 0 and 1: 0.0","source":"stated"}
+{"kernel":"weighted_tail","x":["3ff0000000000000","4000000000000000"],"w":["3ff0000000000000"],"c":"3feccccccccccccd","words":"the values and the weights differ in length: 2 and 1","source":"stated"}
+{"kernel":"weighted_tail","x":["3ff0000000000000","4000000000000000"],"w":["3ff0000000000000","bff0000000000000"],"c":"3feccccccccccccd","words":"the weights must be finite and not negative (index 1: -1.0)","source":"stated"}
+{"kernel":"weighted_tail","x":["3ff0000000000000","4000000000000000"],"w":["0000000000000000","0000000000000000"],"c":"3feccccccccccccd","words":"the weights add up to zero: a weighted tail needs a positive total","source":"stated"}
+{"kernel":"weighted_tail","x":["3ff0000000000000","4000000000000000"],"w":["0000000000000001","0000000000000000"],"c":"3feccccccccccccd","words":"the tail mass (1 - c) times the total weight is zero: a weighted tail needs a positive mass","source":"stated"}
+{"kernel":"age_weights","n":3,"lam":"3ff0000000000000","words":"the decay must lie strictly between 0 and 1: 1.0","source":"stated"}
+{"kernel":"grouped_sum","groups":2097152,"words":"groups must be at most 1048576: 2097152","source":"stated"}
+{"kernel":"grouped_sum","groups":2,"keys":[0],"values":["3ff0000000000000","4000000000000000"],"words":"the keys have 1 rows, the values 2","source":"stated"}
+{"kernel":"histogram","bins":2097152,"words":"bins must be at most 1048576: 2097152","source":"stated"}
+{"kernel":"positions","columns":[],"words":"there must be at least one position","source":"stated"}
+{"kernel":"positions","columns":[["3ff0000000000000","4000000000000000"],["3ff0000000000000"]],"words":"position 1 has 1 scenarios, position 0 has 2","source":"stated"}
+{"kernel":"scaled_total","columns":[["3ff0000000000000","4000000000000000"]],"scale":["7ff8000000000000"],"words":"the scale of position 0 must be finite","source":"stated"}
+{"kernel":"mask_and","a":3,"b":5,"words":"the masks differ in length: 3 and 5","source":"stated"}
+{"kernel":"column","n":9,"validity":"ff","words":"the validity bitmap has 1 bytes, 9 rows need 2","source":"stated"}
