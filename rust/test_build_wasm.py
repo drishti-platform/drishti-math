@@ -36,37 +36,59 @@ def name(s):
     return leb(len(b)) + b
 
 
-def module(imports=b"", memory=None, exports=("memory", "dr_alloc", "dr_free", "dr_call"), start=False, abi=True):
-    """A module with one function type and three functions doing nothing; the parts are swapped to make each refusal."""
+I32 = b"\x7f"
+TYPES = [(I32 * 2, I32), (I32 * 3, b""), (I32 * 3, I32), (b"", b"")]   # dr_alloc, dr_free, dr_call, a function of nothing
+RET0 = b"\x41\x00\x0b"                                             # i32.const 0; end
+BODIES = {"plain": [RET0, b"\x0b", RET0],
+          "first-empty": [b"\x0b", b"\x0b", RET0],
+          "simd": [RET0, b"\xfd\x0c" + bytes(16) + b"\x1a\x0b", RET0],          # v128.const 0; drop
+          "atomics": [RET0, b"\x41\x00\xfe\x10\x02\x00\x1a\x0b", RET0]}      # i32.const 0; i32.atomic.load; drop
+
+
+def functype(params, results):
+    return b"\x60" + leb(len(params)) + params + leb(len(results)) + results
+
+
+def module(imports=b"", memory=None, exports=None, start=False, abi=None, bodies="plain", types=(0, 1, 2)):
+    """A module with the three ABI functions (their bodies swapped to make the opcode refusals) and one memory."""
     out = b"\0asm\x01\0\0\0"
-    out += section(1, leb(1) + b"\x60\x00\x00")                      # type: () -> ()
+    out += section(1, leb(len(TYPES)) + b"".join(functype(p, r) for p, r in TYPES))
     if imports:
         out += section(2, imports)
-    out += section(3, leb(3) + b"\x00\x00\x00")                      # three functions of type 0
+    out += section(3, leb(3) + b"".join(leb(t) for t in types))
     mem = memory if memory is not None else b"\x01" + leb(17) + leb(16384)
     out += section(5, leb(1) + mem)
-    exp = b""
-    for i, e in enumerate(exports):
-        exp += name(e) + (b"\x02" + leb(0) if e == "memory" else b"\x00" + leb(min(i, 2)))
-    out += section(7, leb(len(exports)) + exp)
+    exports = exports or (("memory", 2, 0), ("dr_alloc", 0, 0), ("dr_free", 0, 1), ("dr_call", 0, 2))
+    out += section(7, leb(len(exports)) + b"".join(name(e) + bytes([k]) + leb(x) for e, k, x in exports))
     if start:
         out += section(8, leb(0))
-    out += section(10, leb(3) + (leb(2) + b"\x00\x0b") * 3)          # three empty bodies
-    if abi:
-        out += section(0, name("drishti.abi") + json.dumps({"abi": 1, "crate": "f", "version": "0", "functions": [{"name": "f", "in": [], "out": []}]}).encode())
+    code = [leb(0) + b for b in BODIES[bodies]]
+    out += section(10, leb(3) + b"".join(leb(len(c)) + c for c in code))
+    doc = abi if abi is not None else {"abi": 1, "crate": "f", "version": "0", "functions": [{"name": "f", "in": [], "out": []}]}
+    if doc is not False:
+        out += section(0, name("drishti.abi") + json.dumps(doc).encode())
     return out
+
+
+STD = (("memory", 2, 0), ("dr_alloc", 0, 0), ("dr_free", 0, 1), ("dr_call", 0, 2))
 
 
 def make_fixtures():
     return {
         "valid.wasm": module(),
-        "import.wasm": module(imports=leb(1) + name("env") + name("f") + b"\x00" + leb(0)),
-        "start.wasm": module(start=True),
+        "import.wasm": module(imports=leb(1) + name("env") + name("f") + b"\x00" + leb(3)),
+        "start.wasm": module(start=True, types=(3, 1, 2), bodies="first-empty"),
         "no-maximum.wasm": module(memory=b"\x00" + leb(17)),
         "maximum-too-large.wasm": module(memory=b"\x01" + leb(17) + leb(16385)),
         "shared-memory.wasm": module(memory=b"\x03" + leb(17) + leb(16384)),
-        "foreign-export.wasm": module(exports=("memory", "dr_alloc", "dr_free", "dr_call", "spin")),
+        "memory64.wasm": module(memory=b"\x05" + leb(17) + leb(16384)),
+        "foreign-export.wasm": module(exports=STD + (("spin", 0, 0),)),
+        "export-wrong-kind.wasm": module(exports=(("memory", 0, 0), ("dr_alloc", 0, 0), ("dr_free", 0, 1), ("dr_call", 0, 2))),
+        "export-wrong-signature.wasm": module(types=(3, 1, 2), bodies="first-empty"),
+        "simd-opcode.wasm": module(bodies="simd"),
+        "atomics-opcode.wasm": module(bodies="atomics"),
         "no-abi-section.wasm": module(abi=False),
+        "abi-bad-name.wasm": module(abi={"abi": 1, "functions": [{"name": "Spin", "in": [], "out": []}]}),
     }
 
 
@@ -76,18 +98,27 @@ EXPECT = {
     "no-maximum.wasm": "its memory has no declared maximum",
     "maximum-too-large.wasm": "is above 1073741824",
     "shared-memory.wasm": "its memory is shared",
+    "memory64.wasm": "Memory64",
     "foreign-export.wasm": "foreign ['spin']",
+    "export-wrong-kind.wasm": "the export memory is of kind 0, not a memory",
+    "export-wrong-signature.wasm": "the export dr_alloc has the signature",
+    "simd-opcode.wasm": "function 1 uses SIMD",
+    "atomics-opcode.wasm": "function 1 uses threads (atomics)",
     "no-abi-section.wasm": "no drishti.abi section",
+    "abi-bad-name.wasm": "the function name 'Spin'",
 }
 
 
 class StaticChecks(unittest.TestCase):
     def test_fixture_files_are_what_this_file_makes(self):
-        for fname, data in make_fixtures().items():
+        made = make_fixtures()
+        self.assertEqual(sorted(p.name for p in FIXTURES.glob("*.wasm")), sorted(made))
+        for fname, data in made.items():
             self.assertEqual((FIXTURES / fname).read_bytes(), data, fname)
 
     def test_each_refusal_in_words(self):
         build_wasm.check((FIXTURES / "valid.wasm").read_bytes())
+        self.assertEqual(sorted(EXPECT), sorted(set(make_fixtures()) - {"valid.wasm"}))
         for fname, words in EXPECT.items():
             with self.assertRaises(SystemExit) as e:
                 build_wasm.check((FIXTURES / fname).read_bytes())

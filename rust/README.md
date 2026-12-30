@@ -34,6 +34,15 @@ python -m unittest rust/test_build_wasm.py           # the static checks against
   section, one memory with a declared maximum of 1 024 MiB. The function list is the `drishti.abi` section (`kernel.abi.json`).
 - **Resident use:** columns are written once into `dr_alloc` blocks and stay; requests point at them; the caller frees every request
   and response block with `dr_free`. 10 000 calls on one instance leave its memory size unchanged after the first 100 (Node test).
+- **What the file checks, and what stays the caller's duty:** every request offset and length is checked against the memory, and
+  every field ABI 1 says is zero must be zero (status 1 otherwise), so no request can make the file read or write outside its own
+  linear memory. The file cannot check the ownership rule: freeing a wrong address or length, freeing twice, or pointing an item at
+  memory the caller does not own (a freed block, the allocator's free space). That stays inside the one instance (no imports), but
+  can corrupt it and give a wrong figure rather than a trap. So the caller frees each block once, and drops the instance after any
+  malformed answer, trap or status 1 it did not expect.
+- **The profile is proven on the file:** `build_wasm.py check` decodes every instruction (immediates included) and refuses SIMD,
+  atomics, Memory64, reference types, tail calls, exceptions and multi-memory by name; exports are checked by kind and signature;
+  the `drishti.abi` section by size (64 KiB), count (64 functions), names and types.
 - **Never a trap for memory:** a buffer the memory cannot hold is status 2 in words, and the instance keeps answering.
 - **Wrapper conventions:** a missing value is left out (sums skip it; quantiles, tails and histograms take the present values); an
   empty `weights` means none and an empty `mask` means every row; masks are `bool[]`; a P&L matrix is `f64[][]` with one row per

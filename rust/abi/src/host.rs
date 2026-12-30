@@ -161,6 +161,13 @@ impl Bump {
         dispatch(table, f, req, req_len, &move || mem, self)
     }
 
+    /// Calls as the file is called (three `i32`, see [`crate::call_i32`]) and reads the response.
+    pub fn call_raw(&mut self, table: &[Function], f: i32, req: i32, req_len: i32) -> Response {
+        let mem = self.mem;
+        let at = crate::call_i32(table, f, req, req_len, &move || mem, self);
+        self.response(at)
+    }
+
     /// Calls and reads the response.
     pub fn call_read(&mut self, table: &[Function], f: u32, req: usize, req_len: usize) -> Response {
         let at = self.call(table, f, req, req_len);

@@ -163,7 +163,7 @@ impl Memory {
             return Err(Fault(format!("the {what} offset {off} is not a non-zero multiple of 8")));
         }
         match off.checked_add(len) {
-            Some(end) if end <= self.size => Ok(()),
+            Some(end) if end <= self.size && len <= isize::MAX as usize => Ok(()),
             _ => Err(Fault(format!(
                 "the {what} ({len} bytes at {off}) lies outside the memory of {} bytes",
                 self.size
@@ -320,8 +320,14 @@ pub trait Arena {
     fn alloc(&mut self, len: usize, align: usize) -> Option<usize>;
 }
 
-fn align8(n: usize) -> usize {
-    (n + 7) & !7
+/// `dr_call` as the file receives it (three `i32`): a negative request length is status 1 in words; a negative function number is
+/// status 3; else [`dispatch`].
+pub fn call_i32(table: &[Function], f: i32, req: i32, req_len: i32, mem_now: &dyn Fn() -> Memory, arena: &mut dyn Arena) -> usize {
+    if req_len < 0 {
+        return write_response(mem_now, arena, STATUS_NOT_UNDERSTOOD, &[], "the request length is negative");
+    }
+    let f = u32::try_from(f).unwrap_or(u32::MAX);
+    dispatch(table, f, req as u32 as usize, req_len as usize, mem_now, arena)
 }
 
 /// Reads and checks a request block against the function's inputs.
@@ -340,6 +346,11 @@ pub fn read_request<'m>(mem: &'m Memory, req: usize, req_len: usize, f: &Functio
         return Err(Fault(format!("the request says {total} bytes, the call passed {req_len}")));
     }
     let n = mem.u32_at(req + 12) as usize;
+    if mem.u32_at(req + 4) != 0 || mem.u32_at(req + 16) != 0 || mem.u32_at(req + 20) != 0 || mem.u64_at(req + 24) != 0 {
+        return Err(Fault(
+            "the request header must have status, message offset, message length and the reserved field all 0".into(),
+        ));
+    }
     if n > MAX_ITEMS || HEADER + n * ITEM > req_len {
         return Err(Fault(format!("the request names {n} items, which do not fit its {req_len} bytes")));
     }
@@ -366,6 +377,31 @@ pub fn read_request<'m>(mem: &'m Memory, req: usize, req_len: usize, f: &Functio
         let values_off = mem.u32_at(d + 12) as usize;
         let validity_off = mem.u32_at(d + 16) as usize;
         let scalar = mem.u64_at(d + 24);
+        let [_, _, pad0, pad1] = mem.read::<4>(d);
+        if pad0 != 0 || pad1 != 0 || mem.u32_at(d + 20) != 0 {
+            return Err(Fault(format!("item {i} ({name}): the padding of its descriptor must be 0")));
+        }
+        if has_validity > 1 {
+            return Err(Fault(format!("item {i} ({name}): has_validity must be 0 or 1, not {has_validity}")));
+        }
+        let scalar_kind = matches!(kind, Type::Number | Type::Integer | Type::Boolean);
+        if scalar_kind && (has_validity != 0 || length != 0 || width != 0 || values_off != 0 || validity_off != 0) {
+            return Err(Fault(format!(
+                "item {i} ({name}) is a scalar: validity, length, width and offsets must be 0"
+            )));
+        }
+        if !scalar_kind && scalar != 0 {
+            return Err(Fault(format!("item {i} ({name}) is an array: its scalar field must be 0")));
+        }
+        if kind == Type::Matrix && (has_validity != 0 || validity_off != 0) {
+            return Err(Fault(format!("item {i} ({name}): a matrix has no validity bitmap")));
+        }
+        if kind != Type::Matrix && !scalar_kind && width != 0 {
+            return Err(Fault(format!("item {i} ({name}): width is for a matrix only and must be 0")));
+        }
+        if !scalar_kind && has_validity == 0 && validity_off != 0 {
+            return Err(Fault(format!("item {i} ({name}): a validity offset without has_validity")));
+        }
         let item = match kind {
             Type::Number => Item::Number(f64::from_bits(scalar)),
             Type::Integer => Item::Integer(scalar as i64),
@@ -382,14 +418,9 @@ pub fn read_request<'m>(mem: &'m Memory, req: usize, req_len: usize, f: &Functio
                     .checked_mul(kind.element_bytes())
                     .ok_or_else(|| Fault(format!("item {i} ({name}): {count} values overflow the memory")))?;
                 mem.check(values_off, bytes, name)?;
-                let validity = if has_validity != 0 && kind != Type::Matrix {
+                let validity = if has_validity != 0 {
                     let vb = length.div_ceil(8);
                     mem.check(validity_off, vb, name)?;
-                    if vb > 0 && validity_off == 0 {
-                        return Err(Fault(format!(
-                            "item {i} ({name}) says it has a validity bitmap but gives no offset"
-                        )));
-                    }
                     Some(mem.slice::<u8>(validity_off, vb))
                 } else {
                     None
@@ -440,14 +471,19 @@ fn clean_message(m: &str) -> Vec<u8> {
 /// Writes a response block (status, items, message) through the arena; returns its address, or 0 when memory cannot be had.
 pub fn write_response(mem_now: &dyn Fn() -> Memory, arena: &mut dyn Arena, status: u32, outs: &[Out], message: &str) -> usize {
     let msg = clean_message(message);
-    let mut size = HEADER + outs.len() * ITEM;
+    let add = |a: usize, b: usize| a.checked_add(b.checked_add(7)? & !7);
+    let Some(mut size) = outs.len().checked_mul(ITEM).and_then(|x| x.checked_add(HEADER)) else {
+        return 0;
+    };
     let mut offsets = Vec::with_capacity(outs.len());
     for o in outs {
         offsets.push(size);
-        size += align8(o.data_len());
+        let Some(next) = add(size, o.data_len()) else { return 0 };
+        size = next;
     }
     let msg_at = size;
-    size += align8(msg.len());
+    let Some(total) = add(size, msg.len()) else { return 0 };
+    let size = total;
     if size > u32::MAX as usize {
         return 0;
     }
@@ -616,7 +652,7 @@ macro_rules! dr_export {
 /// The glue to the real linear memory; built for `wasm32` only.
 #[cfg(target_arch = "wasm32")]
 pub mod wasm {
-    use super::{dispatch, Arena, Function, Memory};
+    use super::{Arena, Function, Memory};
     use std::alloc::Layout;
 
     fn layout(len: i32, align: i32) -> Option<Layout> {
@@ -668,10 +704,7 @@ pub mod wasm {
 
     /// `dr_call`: answers the call and returns the response address (0 = no memory).
     pub fn call(table: &[Function], f: i32, req: i32, req_len: i32) -> i32 {
-        if f < 0 || req_len < 0 {
-            return dispatch(table, u32::MAX, 0, 0, &memory, &mut Global) as i32;
-        }
-        dispatch(table, f as u32, req as u32 as usize, req_len as usize, &memory, &mut Global) as i32
+        super::call_i32(table, f, req, req_len, &memory, &mut Global) as i32
     }
 }
 
@@ -746,6 +779,61 @@ mod tests {
         assert!(r.message.contains("outside the memory"), "{}", r.message);
         let r = b.call_read(&TABLE, 0, 0, 32);
         assert_eq!(r.status, STATUS_NOT_UNDERSTOOD);
+    }
+
+    #[test]
+    fn fields_that_abi_1_says_are_zero_are_refused() {
+        let fresh = |b: &mut Bump| b.request(&[Value::F64(vec![1.0, 2.0], Some(vec![0b11])), Value::Number(1.0)]);
+        let cases: [(usize, u32, &str); 9] = [
+            (4, 1, "header must have status"),  // request status
+            (16, 8, "header must have status"), // message offset
+            (24, 1, "header must have status"), // reserved u64
+            (HEADER, 0x0001_0001, "padding"),   // descriptor pad byte 2
+            (HEADER + 20, 1, "padding"),        // descriptor pad u32
+            (HEADER, 0x0000_0201, "has_validity must be 0 or 1"),
+            (HEADER + 8, 3, "width is for a matrix only"),
+            (HEADER + ITEM + 4, 1, "is a scalar"),      // a length on the number
+            (HEADER + ITEM + 1, 0x0001, "is a scalar"), // has_validity on the number (byte 1 of the u32 at +0 shifted)
+        ];
+        for (off, value, words) in cases {
+            let mut b = Bump::new(1 << 16);
+            let (req, len) = fresh(&mut b);
+            if off == HEADER + ITEM + 1 {
+                b.poke_u32(req + HEADER + ITEM, 16 | (1 << 8));
+            } else {
+                b.poke_u32(req + off, value);
+            }
+            let r = b.call_read(&TABLE, 0, req, len);
+            assert_eq!(r.status, STATUS_NOT_UNDERSTOOD, "offset {off}: {}", r.message);
+            assert!(r.message.contains(words), "offset {off}: {}", r.message);
+        }
+        // a validity bitmap on a matrix is refused, not dropped
+        static M: [Function; 1] = [Function {
+            name: "m",
+            ins: &[("m", Type::Matrix)],
+            outs: &[],
+            run: |_| Ok(vec![]),
+        }];
+        let mut b = Bump::new(1 << 16);
+        let (req, len) = b.request(&[Value::Matrix(vec![1.0, 2.0], 1, 2)]);
+        assert_eq!(b.call_read(&M, 0, req, len).status, STATUS_OK);
+        b.poke_u32(req + HEADER, 6 | (1 << 8));
+        b.poke_u32(req + HEADER + 16, 8);
+        let r = b.call_read(&M, 0, req, len);
+        assert!(
+            r.status == STATUS_NOT_UNDERSTOOD && r.message.contains("a matrix has no validity bitmap"),
+            "{}",
+            r.message
+        );
+        // the door: a negative request length and a negative function number
+        let mut b = Bump::new(1 << 16);
+        let (req, _) = fresh(&mut b);
+        let r = b.call_raw(&TABLE, 0, req as i32, -8);
+        assert_eq!(
+            (r.status, r.message.as_str()),
+            (STATUS_NOT_UNDERSTOOD, "the request length is negative")
+        );
+        assert_eq!(b.call_raw(&TABLE, -1, req as i32, 64).status, STATUS_NO_SUCH_FUNCTION);
     }
 
     #[test]

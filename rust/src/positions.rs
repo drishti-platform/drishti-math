@@ -69,7 +69,8 @@ impl<'a> Positions<'a> {
     }
 
     fn totals_with(&self, scale: impl Fn(usize) -> Option<f64>) -> Result<Vec<f64>> {
-        let factors: Vec<(usize, f64)> = (0..self.columns.len()).filter_map(|j| scale(j).map(|f| (j, f))).collect();
+        let mut factors: Vec<(usize, f64)> = room(self.columns.len())?;
+        factors.extend((0..self.columns.len()).filter_map(|j| scale(j).map(|f| (j, f))));
         let mut out = room(self.scenarios)?;
         out.extend((0..self.scenarios).map(|i| {
             let mut s = Summer::new();
@@ -163,10 +164,10 @@ impl<'a> Positions<'a> {
         prefix.sort_unstable_by(key);
         let m = self.columns.len();
         let mut out = ComponentTail {
-            kth: vec![0.0; m],
-            interp: vec![0.0; m],
-            mean_kth: vec![0.0; m],
-            mean_fractional: vec![0.0; m],
+            kth: crate::error::alloc(m, 0.0)?,
+            interp: crate::error::alloc(m, 0.0)?,
+            mean_kth: crate::error::alloc(m, 0.0)?,
+            mean_fractional: crate::error::alloc(m, 0.0)?,
         };
         for (j, col) in self.columns.iter().enumerate() {
             let at = |r: usize| col[order[r]];

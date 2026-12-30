@@ -133,7 +133,9 @@ export class Kernel {
     const n = dv.getUint32(at + 12, true);
     const moff = dv.getUint32(at + 16, true);
     const mlen = dv.getUint32(at + 20, true);
-    if (at + totalLen > buf.byteLength) throw new Error('the kernel answered a block outside its memory');
+    if (at + totalLen > buf.byteLength || n > 64 || 32 + 32 * n > totalLen) throw new Error('the kernel answered a block outside its memory');
+    const inside = (off, len) => len === 0 || (off >= at + 32 + 32 * n && off + len <= at + totalLen);
+    if (!inside(moff, mlen)) throw new Error('the kernel answered a message outside its block');
     const message = mlen ? new TextDecoder().decode(new Uint8Array(buf, moff, mlen)) : '';
     const items = [];
     for (let i = 0; i < n; i++) {
@@ -143,7 +145,9 @@ export class Kernel {
       const width = dv.getUint32(o + 8, true);
       const off = dv.getUint32(o + 12, true);
       const count = code === 6 ? length * width : length;
-      const bytes = buf.slice(off, off + count * (ELEMENT[code] ?? 0));
+      const byteLen = count * (ELEMENT[code] ?? 0);
+      if (!inside(off, byteLen)) throw new Error(`item ${i} of the answer lies outside its block`);
+      const bytes = buf.slice(off, off + byteLen);
       if (code === 1) items.push(new Float64Array(bytes));
       else if (code === 2) items.push(new BigInt64Array(bytes));
       else if (code === 3) items.push(new Int32Array(bytes));

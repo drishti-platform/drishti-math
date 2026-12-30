@@ -110,8 +110,26 @@ fn mask(item: &Item<'_>, rows: usize) -> Result<Option<Mask>, Refusal> {
     Ok(Some(m))
 }
 
-fn bools(m: &Mask) -> Out {
-    Out::Bool(m.to_bools().into_iter().map(u8::from).collect())
+/// Room for `len` values, or status 2 in words (never a trap).
+fn room<T>(len: usize) -> Result<Vec<T>, Refusal> {
+    let mut v = Vec::new();
+    v.try_reserve_exact(len).map_err(|_| Refusal {
+        status: STATUS_OUT_OF_MEMORY,
+        message: format!("not enough memory for {len} values"),
+    })?;
+    Ok(v)
+}
+
+fn bools(m: &Mask) -> Result<Out, Refusal> {
+    let mut v = room(m.len())?;
+    v.extend((0..m.len()).map(|i| u8::from(m.get(i))));
+    Ok(Out::Bool(v))
+}
+
+fn counts(c: &[u64]) -> Result<Out, Refusal> {
+    let mut v = room(c.len())?;
+    v.extend(c.iter().map(|&x| x as i64));
+    Ok(Out::I64(v))
 }
 
 fn rule(r: i64) -> Result<QuantileRule, Refusal> {
@@ -123,13 +141,19 @@ fn rule(r: i64) -> Result<QuantileRule, Refusal> {
 }
 
 fn size(x: i64, what: &str) -> Result<usize, Refusal> {
-    usize::try_from(x).map_err(|_| domain(format!("{what} must not be negative: {x}")))
+    if x < 0 {
+        return Err(domain(format!("{what} must not be negative: {x}")));
+    }
+    usize::try_from(x).map_err(|_| domain(format!("{what} is too large: {x}")))
 }
 
 fn block<'a>(item: &Item<'a>) -> Result<Positions<'a>, Refusal> {
     let Item::Matrix { values, rows, width } = *item else {
         return Err(shape());
     };
+    if width == 0 {
+        return Err(domain("a P&L matrix needs at least one scenario (width 0)".into()));
+    }
     Positions::from_block(values, rows, width).map_err(refusal)
 }
 
@@ -184,7 +208,13 @@ fn f_weighted_tail(a: &[Item<'_>]) -> Answer {
     let t = if x.validity().is_none() && w.validity().is_none() {
         weighted_tail(x.values(), w.values(), c)
     } else {
-        let (xs, ws): (Vec<f64>, Vec<f64>) = (0..x.len()).filter_map(|i| Some((x.get(i)?, w.get(i)?))).unzip();
+        let (mut xs, mut ws) = (room(x.len())?, room(x.len())?);
+        for i in 0..x.len() {
+            if let (Some(a), Some(b)) = (x.get(i), w.get(i)) {
+                xs.push(a);
+                ws.push(b);
+            }
+        }
         weighted_tail(&xs, &ws, c)
     }
     .map_err(refusal)?;
@@ -200,11 +230,7 @@ fn f_histogram(a: &[Item<'_>]) -> Answer {
     let x = present(col(&a[0])?)?;
     let bins = size(integer(&a[1])?, "bins")?;
     let h = histogram(&x, bins, number(&a[2])?, number(&a[3])?).map_err(refusal)?;
-    Ok(vec![
-        Out::F64(h.edges),
-        Out::I64(h.counts.into_iter().map(|c| c as i64).collect()),
-        Out::Integer(h.outside as i64),
-    ])
+    Ok(vec![Out::F64(h.edges), counts(&h.counts)?, Out::Integer(h.outside as i64)])
 }
 
 fn f_grouped_sum(a: &[Item<'_>]) -> Answer {
@@ -215,7 +241,7 @@ fn f_grouped_sum(a: &[Item<'_>]) -> Answer {
     let w = if w.is_empty() { None } else { Some(w) };
     let m = mask(&a[4], v.len())?;
     let g = grouped_sum(k, groups, v, w, m.as_ref()).map_err(refusal)?;
-    Ok(vec![Out::F64(g.sums), Out::I64(g.counts.into_iter().map(|c| c as i64).collect())])
+    Ok(vec![Out::F64(g.sums), counts(&g.counts)?])
 }
 
 fn f_filter_compare(a: &[Item<'_>]) -> Answer {
@@ -228,20 +254,20 @@ fn f_filter_compare(a: &[Item<'_>]) -> Answer {
         5 => Cmp::Ne,
         o => return Err(domain(format!("the comparison must be 0 to 5 (lt, le, gt, ge, eq, ne): {o}"))),
     };
-    Ok(vec![bools(&filter::compare(col(&a[0])?, op, number(&a[2])?).map_err(refusal)?)])
+    Ok(vec![bools(&filter::compare(col(&a[0])?, op, number(&a[2])?).map_err(refusal)?)?])
 }
 
 fn f_filter_between(a: &[Item<'_>]) -> Answer {
     Ok(vec![bools(
         &filter::between(col(&a[0])?, number(&a[1])?, number(&a[2])?).map_err(refusal)?,
-    )])
+    )?])
 }
 
 fn f_filter_keys_in(a: &[Item<'_>]) -> Answer {
     let Item::U32 { values: wanted, .. } = a[1] else {
         return Err(shape());
     };
-    Ok(vec![bools(&filter::keys_in(keys(&a[0])?, wanted).map_err(refusal)?)])
+    Ok(vec![bools(&filter::keys_in(keys(&a[0])?, wanted).map_err(refusal)?)?])
 }
 
 fn f_positions_total(a: &[Item<'_>]) -> Answer {
@@ -255,8 +281,11 @@ fn f_positions_scaled_total(a: &[Item<'_>]) -> Answer {
 
 fn f_positions_kept_total(a: &[Item<'_>]) -> Answer {
     let p = block(&a[0])?;
-    let keep = mask(&a[1], p.count())?.unwrap_or(Mask::all(p.count()));
-    Ok(vec![Out::F64(p.kept_total(&keep).map_err(refusal)?)])
+    let total = match mask(&a[1], p.count())? {
+        Some(keep) => p.kept_total(&keep),
+        None => p.total(),
+    };
+    Ok(vec![Out::F64(total.map_err(refusal)?)])
 }
 
 fn f_component_tail(a: &[Item<'_>]) -> Answer {
