@@ -146,7 +146,8 @@ public final class Moments {
     /**
      * PREVIEW: A histogram of {@code bins} equal-width bins over {@code [lo, hi]}; NaN for {@code lo} or {@code hi} takes the values' own minimum or maximum.
      * Bin {@code i} counts the values with {@code edge_i <= v < edge_{i+1}}, the last bin also holding {@code hi}; values outside the range are
-     * counted only in {@code outside}. A single repeated value with no range given gets {@code [v - 0.5, v + 0.5]}. NaN in the values is refused,
+     * counted only in {@code outside}. A single repeated value with no range given gets {@code [v - 0.5, v + 0.5]};
+     * with one bound given and equal to the data's, the other is set 1 beyond it: a given bound is never changed. NaN in the values is refused,
      * as are no values without both bounds.
      */
     @MathFunction(family = "Moments", since = "0.4.0", complexity = "O(n) time, O(bins) memory",
@@ -179,14 +180,22 @@ public final class Moments {
             if (!own) {
                 throw new IllegalArgumentException("the histogram range is empty: " + from);
             }
-            from -= 0.5;
-            to += 0.5;
+            if (!Double.isNaN(lo)) {
+                to += 1;
+            } else if (!Double.isNaN(hi)) {
+                from -= 1;
+            } else {
+                from -= 0.5;
+                to += 0.5;
+            }
         }
         double[] edges = new double[bins + 1];
         double[] counts = new double[bins];
-        double width = (to - from) / bins;
+        boolean huge = !Double.isFinite(to - from);             // bounds of opposite sign near the largest double
+        double width = huge ? to / bins - from / bins : (to - from) / bins;
         for (int i = 0; i <= bins; i++) {
-            edges[i] = i == bins ? to : from + i * width;
+            double t = (double) i / bins;
+            edges[i] = i == bins ? to : huge ? from * (1 - t) + to * t : from + i * width;
         }
         int outside = 0;
         for (int i = 0; i < n; i++) {
@@ -195,7 +204,7 @@ public final class Moments {
                 outside++;
                 continue;
             }
-            int b = v == to ? bins - 1 : (int) Math.min(bins - 1, Math.floor((v - from) / width));
+            int b = v == to ? bins - 1 : (int) Math.min(bins - 1, Math.floor(huge ? v / width - from / width : (v - from) / width));
             while (b > 0 && v < edges[b]) {
                 b--;
             }

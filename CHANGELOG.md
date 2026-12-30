@@ -5,7 +5,7 @@ Entries are written per release; the work of the next release is listed first, u
 
 ## 0.4.0 (unreleased)
 
-- **Preview: returns, cumulative figures, drawdown and resampling (`Series`).** `simpleReturns`, `logReturns`, `cumulativeSum` (compensated),
+- **Preview: changes, cumulative figures, drawdown and resampling (`Series`).** `relativeChanges`, `logChanges`, `cumulativeSum` (compensated),
   `cumulativeReturns`, `drawdown` (relative or absolute, with the peak and trough) and `resample` onto other times (`LINEAR` or `PREVIOUS`; NaN outside the observed span).
 - **Preview: histograms (`Moments.histogram`).** Equal-width bins over a given range or the values' own.
 - **Preview: integration (`quadrature.Quadrature`).** The composite Simpson rule and the adaptive Gauss-Kronrod 7-15 rule, with finite or infinite bounds.

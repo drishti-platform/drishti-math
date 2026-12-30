@@ -98,21 +98,21 @@ The period, in observations, of the strongest cycle: `n / k` for the largest per
 - complexity: O(n log n) time, O(n) memory
 - accuracy: exact for a cycle whose period divides n; otherwise within the frequency spacing 1 / n
 
-## `double[] simpleReturns(Vec prices)`
+## `double[] relativeChanges(Vec values)`
 
-PREVIEW: Simple returns of a price series, `r[i] = p[i + 1] / p[i] - 1`: `n - 1` values (none for fewer than two prices). Prices must be positive and finite.
+PREVIEW: Relative changes of a series, `r[i] = x[i + 1] / x[i] - 1`: `n - 1` values (none for fewer than two values). Values must be positive and finite.
 
 - since: 0.4.0
 - complexity: O(n) time, O(n) memory (the result)
 - accuracy: one subtraction and one division per value; against exact BigDecimal references to 1e-12 relative
 
-## `double[] logReturns(Vec prices)`
+## `double[] logChanges(Vec values)`
 
-PREVIEW: Log returns of a price series, `r[i] = ln(p[i + 1] / p[i])`: `n - 1` values (none for fewer than two prices). Prices must be positive and finite.
+PREVIEW: Log changes of a series, `r[i] = ln(x[i + 1] / x[i])`: `n - 1` values (none for fewer than two values). Values must be positive and finite.
 
 - since: 0.4.0
 - complexity: O(n) time, O(n) memory (the result)
-- accuracy: log1p of the simple return while the two prices are within a factor of two, so small returns keep their digits; against exact BigDecimal references to 1e-12 relative
+- accuracy: log1p of the relative change while the two values are within a factor of two, so small changes keep their digits; against exact BigDecimal references to 1e-12 relative
 
 ## `double[] cumulativeSum(Vec x)`
 
@@ -128,7 +128,7 @@ PREVIEW: The cumulative return of simple returns, `c_i = (1 + r_0) ... (1 + r_i)
 
 - since: 0.4.0
 - complexity: O(n) time, O(n) memory (the result)
-- accuracy: the compensated sum of log1p, then expm1: small returns keep their digits; against exact BigDecimal references to 1e-12 relative
+- accuracy: the compensated sum of log1p, then expm1: small changes keep their digits; against exact BigDecimal references to 1e-12 relative
 
 ## `Drawdown drawdown(Vec x, boolean absolute)`
 

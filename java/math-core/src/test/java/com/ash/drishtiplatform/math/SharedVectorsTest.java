@@ -58,8 +58,8 @@ class SharedVectorsTest {
     @SuppressWarnings("unchecked")
     private static Object call(String fn, List<Object> a) {
         return switch (fn) {
-            case "simpleReturns" -> Series.simpleReturns(vec(a.get(0)));
-            case "logReturns" -> Series.logReturns(vec(a.get(0)));
+            case "relativeChanges" -> Series.relativeChanges(vec(a.get(0)));
+            case "logChanges" -> Series.logChanges(vec(a.get(0)));
             case "cumulativeSum" -> Series.cumulativeSum(vec(a.get(0)));
             case "cumulativeReturns" -> Series.cumulativeReturns(vec(a.get(0)));
             case "drawdown" -> {

@@ -349,36 +349,36 @@ public final class Series {
         return (double) x.length() / best;
     }
 
-    private static void positivePrices(Vec p) {
+    private static void positiveValues(Vec p) {
         for (int i = 0; i < p.length(); i++) {
             double v = p.get(i);
             if (!(v > 0) || !Double.isFinite(v)) {
-                throw new IllegalArgumentException("a return needs positive finite prices (index " + i + " is " + v + ")");
+                throw new IllegalArgumentException("a change needs positive finite values (index " + i + " is " + v + ")");
             }
         }
     }
 
-    /** PREVIEW: Simple returns of a price series, {@code r[i] = p[i + 1] / p[i] - 1}: {@code n - 1} values (none for fewer than two prices). Prices must be positive and finite. */
+    /** PREVIEW: Relative changes of a series, {@code r[i] = x[i + 1] / x[i] - 1}: {@code n - 1} values (none for fewer than two values). Values must be positive and finite. */
     @MathFunction(family = "Series", since = "0.4.0", complexity = "O(n) time, O(n) memory (the result)",
             accuracy = "one subtraction and one division per value; against exact BigDecimal references to 1e-12 relative")
-    public static double[] simpleReturns(Vec prices) {
-        positivePrices(prices);
-        double[] r = new double[Math.max(0, prices.length() - 1)];
+    public static double[] relativeChanges(Vec values) {
+        positiveValues(values);
+        double[] r = new double[Math.max(0, values.length() - 1)];
         for (int i = 0; i < r.length; i++) {
-            r[i] = (prices.get(i + 1) - prices.get(i)) / prices.get(i);
+            r[i] = (values.get(i + 1) - values.get(i)) / values.get(i);
         }
         return r;
     }
 
-    /** PREVIEW: Log returns of a price series, {@code r[i] = ln(p[i + 1] / p[i])}: {@code n - 1} values (none for fewer than two prices). Prices must be positive and finite. */
+    /** PREVIEW: Log changes of a series, {@code r[i] = ln(x[i + 1] / x[i])}: {@code n - 1} values (none for fewer than two values). Values must be positive and finite. */
     @MathFunction(family = "Series", since = "0.4.0", complexity = "O(n) time, O(n) memory (the result)",
-            accuracy = "log1p of the simple return while the two prices are within a factor of two, so small returns keep their digits; against exact BigDecimal references to 1e-12 relative")
-    public static double[] logReturns(Vec prices) {
-        positivePrices(prices);
-        double[] r = new double[Math.max(0, prices.length() - 1)];
+            accuracy = "log1p of the relative change while the two values are within a factor of two, so small changes keep their digits; against exact BigDecimal references to 1e-12 relative")
+    public static double[] logChanges(Vec values) {
+        positiveValues(values);
+        double[] r = new double[Math.max(0, values.length() - 1)];
         for (int i = 0; i < r.length; i++) {
-            double a = prices.get(i);
-            double b = prices.get(i + 1);
+            double a = values.get(i);
+            double b = values.get(i + 1);
             r[i] = b >= 0.5 * a && b <= 2.0 * a ? Math.log1p((b - a) / a) : Math.log(b / a);
         }
         return r;

@@ -72,7 +72,7 @@ chunk and so works on data larger than the heap and larger than 2 GiB. The signa
 | A typical value with outliers | `Robust.huberLocation`, `trimmedMean`, `mad` | the plain mean when the data are known to be clean |
 | Replace the extremes | `Robust.winsorise` | trimming removes values and changes the count |
 | A covariance with heavy tails | `Robust.tCovariance` | `Covariance` when the data are close to normal |
-| Returns, cumulative figures, drawdown | `Series.simpleReturns`, `logReturns`, `cumulativeSum`, `cumulativeReturns`, `drawdown` | |
+| Relative changes, cumulative figures, drawdown | `Series.relativeChanges`, `logChanges`, `cumulativeSum`, `cumulativeReturns`, `drawdown` | |
 | A series on other times | `Series.resample` | `Interpolate.curve` for splines or extrapolation |
 | A histogram | `Moments.histogram` | `Quantiles` when only cut points are needed |
 | Smoothed or rolling statistics | `Series.rollingMean/Variance/Max/Min`, `ewma`, `ewmaVariance` | the frame windows when the data are in a frame ([Tutorial 9](../tutorials/09-frames-to-maths.md)) |
