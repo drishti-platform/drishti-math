@@ -1,0 +1,21 @@
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved.
+# Drishti Math. Proprietary: see the LICENSE file at the root of this repository.
+#
+# The browser file of Drishti Math: every kernel of drishti-math-kernel behind ABI 1, built into kernel.wasm by build_wasm.py.
+
+[package]
+name = "drishti-math-wasm"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.98.1"
+publish = false
+license-file = "../../LICENSE"
+description = "Drishti Math kernels as one WebAssembly file (ABI 1)"
+
+[lib]
+path = "src/lib.rs"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+drishti-math-kernel = { path = ".." }
+drishti-wasm-abi = { path = "../abi" }

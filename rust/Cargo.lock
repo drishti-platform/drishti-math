@@ -5,3 +5,15 @@ version = 4
 [[package]]
 name = "drishti-math-kernel"
 version = "0.1.0"
+
+[[package]]
+name = "drishti-math-wasm"
+version = "0.1.0"
+dependencies = [
+ "drishti-math-kernel",
+ "drishti-wasm-abi",
+]
+
+[[package]]
+name = "drishti-wasm-abi"
+version = "0.1.0"

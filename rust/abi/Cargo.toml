@@ -1,0 +1,19 @@
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved.
+# Drishti Math. Proprietary: see the LICENSE file at the root of this repository.
+#
+# ABI 1 of Drishti browser kernels (FD-1 section 3): request and response blocks, dr_alloc, dr_free, dr_call, the drishti.abi
+# section, the dr_export! macro. The only crate of the workspace that holds unsafe code. No dependencies.
+
+[package]
+name = "drishti-wasm-abi"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.98.1"
+publish = false
+license-file = "../../LICENSE"
+description = "ABI 1 of Drishti browser kernels: blocks, allocation, dispatch and the drishti.abi section"
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]

@@ -1,0 +1,391 @@
+{
+ "abi": 1,
+ "crate": "drishti-math-kernel",
+ "version": "0.1.0",
+ "functions": [
+  {
+   "name": "sum",
+   "in": [
+    {
+     "name": "x",
+     "type": "f64[]"
+    }
+   ],
+   "out": [
+    {
+     "name": "sum",
+     "type": "number"
+    },
+    {
+     "name": "count",
+     "type": "integer"
+    }
+   ]
+  },
+  {
+   "name": "dot",
+   "in": [
+    {
+     "name": "x",
+     "type": "f64[]"
+    },
+    {
+     "name": "y",
+     "type": "f64[]"
+    }
+   ],
+   "out": [
+    {
+     "name": "dot",
+     "type": "number"
+    }
+   ]
+  },
+  {
+   "name": "wsum",
+   "in": [
+    {
+     "name": "values",
+     "type": "f64[]"
+    },
+    {
+     "name": "weights",
+     "type": "f64[]"
+    },
+    {
+     "name": "mask",
+     "type": "bool[]"
+    }
+   ],
+   "out": [
+    {
+     "name": "sum",
+     "type": "number"
+    },
+    {
+     "name": "count",
+     "type": "integer"
+    }
+   ]
+  },
+  {
+   "name": "quantiles",
+   "in": [
+    {
+     "name": "x",
+     "type": "f64[]"
+    },
+    {
+     "name": "p",
+     "type": "f64[]"
+    },
+    {
+     "name": "rule",
+     "type": "integer"
+    }
+   ],
+   "out": [
+    {
+     "name": "values",
+     "type": "f64[]"
+    }
+   ]
+  },
+  {
+   "name": "tail",
+   "in": [
+    {
+     "name": "pnl",
+     "type": "f64[]"
+    },
+    {
+     "name": "confidence",
+     "type": "number"
+    }
+   ],
+   "out": [
+    {
+     "name": "kth",
+     "type": "number"
+    },
+    {
+     "name": "interp",
+     "type": "number"
+    },
+    {
+     "name": "mean_kth",
+     "type": "number"
+    },
+    {
+     "name": "mean_fractional",
+     "type": "number"
+    }
+   ]
+  },
+  {
+   "name": "weighted_tail",
+   "in": [
+    {
+     "name": "pnl",
+     "type": "f64[]"
+    },
+    {
+     "name": "weights",
+     "type": "f64[]"
+    },
+    {
+     "name": "confidence",
+     "type": "number"
+    }
+   ],
+   "out": [
+    {
+     "name": "quantile",
+     "type": "number"
+    },
+    {
+     "name": "mean",
+     "type": "number"
+    }
+   ]
+  },
+  {
+   "name": "age_weights",
+   "in": [
+    {
+     "name": "n",
+     "type": "integer"
+    },
+    {
+     "name": "decay",
+     "type": "number"
+    }
+   ],
+   "out": [
+    {
+     "name": "weights",
+     "type": "f64[]"
+    }
+   ]
+  },
+  {
+   "name": "histogram",
+   "in": [
+    {
+     "name": "x",
+     "type": "f64[]"
+    },
+    {
+     "name": "bins",
+     "type": "integer"
+    },
+    {
+     "name": "lo",
+     "type": "number"
+    },
+    {
+     "name": "hi",
+     "type": "number"
+    }
+   ],
+   "out": [
+    {
+     "name": "edges",
+     "type": "f64[]"
+    },
+    {
+     "name": "counts",
+     "type": "i64[]"
+    },
+    {
+     "name": "outside",
+     "type": "integer"
+    }
+   ]
+  },
+  {
+   "name": "grouped_sum",
+   "in": [
+    {
+     "name": "keys",
+     "type": "u32[]"
+    },
+    {
+     "name": "groups",
+     "type": "integer"
+    },
+    {
+     "name": "values",
+     "type": "f64[]"
+    },
+    {
+     "name": "weights",
+     "type": "f64[]"
+    },
+    {
+     "name": "mask",
+     "type": "bool[]"
+    }
+   ],
+   "out": [
+    {
+     "name": "sums",
+     "type": "f64[]"
+    },
+    {
+     "name": "counts",
+     "type": "i64[]"
+    }
+   ]
+  },
+  {
+   "name": "mask_compare",
+   "in": [
+    {
+     "name": "values",
+     "type": "f64[]"
+    },
+    {
+     "name": "op",
+     "type": "integer"
+    },
+    {
+     "name": "x",
+     "type": "number"
+    }
+   ],
+   "out": [
+    {
+     "name": "mask",
+     "type": "bool[]"
+    }
+   ]
+  },
+  {
+   "name": "mask_between",
+   "in": [
+    {
+     "name": "values",
+     "type": "f64[]"
+    },
+    {
+     "name": "lo",
+     "type": "number"
+    },
+    {
+     "name": "hi",
+     "type": "number"
+    }
+   ],
+   "out": [
+    {
+     "name": "mask",
+     "type": "bool[]"
+    }
+   ]
+  },
+  {
+   "name": "mask_in",
+   "in": [
+    {
+     "name": "keys",
+     "type": "u32[]"
+    },
+    {
+     "name": "wanted",
+     "type": "u32[]"
+    }
+   ],
+   "out": [
+    {
+     "name": "mask",
+     "type": "bool[]"
+    }
+   ]
+  },
+  {
+   "name": "matrix_total",
+   "in": [
+    {
+     "name": "pnl",
+     "type": "f64[][]"
+    }
+   ],
+   "out": [
+    {
+     "name": "total",
+     "type": "f64[]"
+    }
+   ]
+  },
+  {
+   "name": "matrix_scaled",
+   "in": [
+    {
+     "name": "pnl",
+     "type": "f64[][]"
+    },
+    {
+     "name": "scale",
+     "type": "f64[]"
+    }
+   ],
+   "out": [
+    {
+     "name": "total",
+     "type": "f64[]"
+    }
+   ]
+  },
+  {
+   "name": "matrix_kept",
+   "in": [
+    {
+     "name": "pnl",
+     "type": "f64[][]"
+    },
+    {
+     "name": "keep",
+     "type": "bool[]"
+    }
+   ],
+   "out": [
+    {
+     "name": "total",
+     "type": "f64[]"
+    }
+   ]
+  },
+  {
+   "name": "component_tail",
+   "in": [
+    {
+     "name": "pnl",
+     "type": "f64[][]"
+    },
+    {
+     "name": "confidence",
+     "type": "number"
+    }
+   ],
+   "out": [
+    {
+     "name": "kth",
+     "type": "f64[]"
+    },
+    {
+     "name": "interp",
+     "type": "f64[]"
+    },
+    {
+     "name": "mean_kth",
+     "type": "f64[]"
+    },
+    {
+     "name": "mean_fractional",
+     "type": "f64[]"
+    }
+   ]
+  }
+ ]
+}

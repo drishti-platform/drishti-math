@@ -10,12 +10,29 @@ use std::fmt;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct KernelError {
     message: String,
+    out_of_memory: bool,
 }
 
 impl KernelError {
     /// A refusal with the given reason.
     pub fn new(message: impl Into<String>) -> Self {
-        KernelError { message: message.into() }
+        KernelError {
+            message: message.into(),
+            out_of_memory: false,
+        }
+    }
+
+    /// A refusal because memory could not be had (the ABI answers it with status 2, not 4).
+    pub fn out_of_memory(message: impl Into<String>) -> Self {
+        KernelError {
+            message: message.into(),
+            out_of_memory: true,
+        }
+    }
+
+    /// Whether the refusal is for want of memory.
+    pub fn is_out_of_memory(&self) -> bool {
+        self.out_of_memory
     }
 
     /// The reason in words.
@@ -44,7 +61,7 @@ pub(crate) fn refuse<T>(message: impl Into<String>) -> Result<T> {
 pub(crate) fn alloc<T: Clone>(len: usize, fill: T) -> Result<Vec<T>> {
     let mut v = Vec::new();
     if v.try_reserve_exact(len).is_err() {
-        return refuse(format!("not enough memory for {len} values"));
+        return Err(KernelError::out_of_memory(format!("not enough memory for {len} values")));
     }
     v.resize(len, fill);
     Ok(v)
@@ -54,7 +71,7 @@ pub(crate) fn alloc<T: Clone>(len: usize, fill: T) -> Result<Vec<T>> {
 pub(crate) fn room<T>(len: usize) -> Result<Vec<T>> {
     let mut v = Vec::new();
     if v.try_reserve_exact(len).is_err() {
-        return refuse(format!("not enough memory for {len} values"));
+        return Err(KernelError::out_of_memory(format!("not enough memory for {len} values")));
     }
     Ok(v)
 }

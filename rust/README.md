@@ -5,8 +5,41 @@ The crate `drishti-math-kernel`: kernels of Drishti Math written once in Rust, w
 tested against vector files written by the Java reference (and, for the tail kernels, the shared s7 table). They are plain functions over slices the caller owns: no dependencies, no I/O, no clock, no
 randomness, no threads and no global state.
 
-**Status: preview.** The functions and their tests are here. The exported ABI and the WebAssembly build are not: they follow the Rust
-module contract, which is designed first.
+**Status: preview.** The kernels are built into one WebAssembly file for the browser
+(`kernel/kernel.wasm`), which the Elements library `drishti-analytics` will vendor by hash. The server keeps its Java maths.
+
+## The workspace
+
+| Crate | Folder | Kind | What |
+|---|---|---|---|
+| `drishti-math-kernel` | `.` | rlib, `unsafe` forbidden | the kernels (this file's tables) |
+| `drishti-wasm-abi` | `abi/` | rlib, the only hand-written `unsafe` | ABI 1: request and response blocks, `dr_alloc`, `dr_free`, `dr_call`, the `drishti.abi` section, the `dr_export!` macro; a native host (`abi::host`) so every block path runs under `cargo test` |
+| `drishti-math-wasm` | `wasm/` | cdylib | the function table over the kernels, exported with `dr_export!`; built into `kernel/kernel.wasm` |
+
+The ABI crate is a library rather than the file itself so that other browser kernels (a module's own crate) use the same blocks.
+
+## The browser file
+
+`kernel/kernel.wasm` (+ `kernel.wasm.sha256`, `kernel.abi.json` = its `drishti.abi` section, `kernel.bits.json`) is committed.
+
+```
+python rust/build_wasm.py build  --target-dir DIR    # the one build command (FD-1 section 4) on the pinned 1.98.1, then the static checks
+python rust/build_wasm.py verify --target-dir DIR    # fails unless the sources build the committed bytes
+python rust/build_wasm.py twice  --target-dir DIR    # two copies of the sources in two folders must give the committed bytes
+node rust/node/kernel_vectors.mjs [--write]          # Node runs the committed file (empty import object); --write writes kernel.bits.json
+python -m unittest rust/test_build_wasm.py           # the static checks against the hand-made refusal fixtures (tests/fixtures/refusals)
+```
+
+- **Exports:** exactly `memory`, `dr_alloc`, `dr_free`, `dr_call` (plus the linker's `__data_end`, `__heap_base`); no imports, no start
+  section, one memory with a declared maximum of 1 024 MiB. The function list is the `drishti.abi` section (`kernel.abi.json`).
+- **Resident use:** columns are written once into `dr_alloc` blocks and stay; requests point at them; the caller frees every request
+  and response block with `dr_free`. 10 000 calls on one instance leave its memory size unchanged after the first 100 (Node test).
+- **Never a trap for memory:** a buffer the memory cannot hold is status 2 in words, and the instance keeps answering.
+- **Wrapper conventions:** a missing value is left out (sums skip it; quantiles, tails and histograms take the present values); an
+  empty `weights` means none and an empty `mask` means every row; masks are `bool[]`; a P&L matrix is `f64[][]` with one row per
+  position, read in place; a kernel refusal is status 4 with its words.
+- **Parity:** `kernel.bits.json` is written by Node only (never the native target), and the Node test also runs the Java-written
+  vectors through the file: every value bit for bit.
 
 ## What it computes
 

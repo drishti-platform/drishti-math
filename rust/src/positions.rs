@@ -36,6 +36,28 @@ impl<'a> Positions<'a> {
         Ok(Positions { columns, scenarios })
     }
 
+    /// Positions over one row-major block (the ABI's `f64[][]`): `positions` rows of `scenarios` values each, row `j` being position
+    /// `j`. The rows are borrowed in place; nothing is copied. A block whose length is not `positions * scenarios` is refused.
+    pub fn from_block(block: &'a [f64], positions: usize, scenarios: usize) -> Result<Self> {
+        if positions == 0 {
+            return refuse("there must be at least one position");
+        }
+        if positions.checked_mul(scenarios) != Some(block.len()) {
+            return refuse(format!(
+                "the block holds {} values, {positions} positions of {scenarios} scenarios need {}",
+                block.len(),
+                positions.saturating_mul(scenarios)
+            ));
+        }
+        let mut columns = room(positions)?;
+        if scenarios == 0 {
+            columns.extend((0..positions).map(|_| &block[..0]));
+        } else {
+            columns.extend(block.chunks_exact(scenarios));
+        }
+        Ok(Positions { columns, scenarios })
+    }
+
     /// The number of positions.
     pub fn count(&self) -> usize {
         self.columns.len()
@@ -181,6 +203,19 @@ mod tests {
         assert_eq!(dropped[7], a[7] + c[7]);
         let half = p.scaled_total(&[0.5, 1.0, 2.0]).unwrap();
         assert_eq!(half[3], 0.5 * a[3] + b[3] + 2.0 * c[3]);
+    }
+
+    #[test]
+    fn a_block_view_equals_the_columns() {
+        let (a, b, c) = book();
+        let block: Vec<f64> = a.iter().chain(&b).chain(&c).copied().collect();
+        let v = Positions::from_block(&block, 3, 250).unwrap();
+        let p = Positions::new(vec![&a, &b, &c]).unwrap();
+        assert_eq!(v.total().unwrap(), p.total().unwrap());
+        assert_eq!(v.component_tail(0.99).unwrap(), p.component_tail(0.99).unwrap());
+        assert!(std::ptr::eq(v.columns[1].as_ptr(), block[250..].as_ptr()));
+        assert!(Positions::from_block(&block, 4, 250).is_err());
+        assert!(Positions::from_block(&block, 0, 250).is_err());
     }
 
     #[test]

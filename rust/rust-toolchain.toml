@@ -1,11 +1,10 @@
 # Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved.
 # Drishti Math. Proprietary: see the LICENSE file at the root of this repository.
 #
-# The pinned toolchain (Rust module contract FD-1, section 4). The WebAssembly target is needed from the wasm build on; it is not
-# listed here yet, because rustup fetches a listed target that is missing, and nothing may be fetched without the owner's step:
-#   rustup +1.98.1 target add wasm32-unknown-unknown
-# then add  targets = ["wasm32-unknown-unknown"]  below.
+# The pinned toolchain (Rust module contract FD-1, section 4), with the WebAssembly target the browser kernel is built for. Both are
+# installed by the owner; rustup never installs them here on its own.
 [toolchain]
 channel = "1.98.1"
 components = ["rustfmt", "clippy"]
+targets = ["wasm32-unknown-unknown"]
 profile = "minimal"

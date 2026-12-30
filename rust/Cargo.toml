@@ -2,7 +2,8 @@
 # Drishti Math. Proprietary: see the LICENSE file at the root of this repository.
 #
 # The Rust kernels of Drishti Math: plain functions over slices, no dependencies, no I/O, no clock, no randomness, no threads.
-# The exported ABI and the WebAssembly build come later, after the Rust module contract is designed.
+# The workspace also holds the ABI crate (abi/, drishti-wasm-abi: blocks, dr_alloc, dr_call, dr_export!) and the browser file crate
+# (wasm/, drishti-math-wasm: the cdylib built into kernel.wasm by build_wasm.py).
 
 [package]
 name = "drishti-math-kernel"
@@ -17,6 +18,10 @@ description = "Drishti Math kernels in Rust: quantiles, tail means, sums, groupe
 path = "src/lib.rs"
 
 [dependencies]
+
+[workspace]
+members = [".", "abi", "wasm"]
+resolver = "2"
 
 [profile.release]
 opt-level = 3
