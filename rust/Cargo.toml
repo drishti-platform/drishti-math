@@ -1,0 +1,23 @@
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved.
+# Drishti Math. Proprietary: see the LICENSE file at the root of this repository.
+#
+# The Rust kernels of Drishti Math: plain functions over slices, no dependencies, no I/O, no clock, no randomness, no threads.
+# The exported ABI and the WebAssembly build come later, after the Rust module contract is designed.
+
+[package]
+name = "drishti-math-kernel"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.98"
+publish = false
+license-file = "../LICENSE"
+description = "Drishti Math kernels in Rust: quantiles, tail means, sums, grouped sums, filter masks, histograms and position what-ifs"
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+
+[profile.release]
+codegen-units = 1
+panic = "abort"
