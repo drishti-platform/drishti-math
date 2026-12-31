@@ -1,8 +1,8 @@
 <!-- Copyright (c) 2026 Ashutosh Sinha. Proprietary: see LICENSE. -->
 # Kernel vector files
 
-Expected values for the Rust kernels, written from the real drishti-math Java functions (Drishti Math 0.4.0 preview classes of
-`s15/math-additions`, commit 8d78061) by a throw-away generator outside the repository. The Rust tests read them in place; each file is
+Expected values for the Rust kernels, written from the real drishti-math Java functions (Drishti Math 0.4.0 preview classes,
+commit 8d78061) by a throw-away generator outside the repository. The Rust tests read them in place; each file is
 pinned by its SHA-256 in `SHA256SUMS`, and a missing or changed file fails the tests. Doubles are 16 hex digits of their IEEE bits
 (NaN written canonical, `7ff8000000000000`). A long input may be given as `{"seed": s, "n": n}`: the shared generator, SplitMix64
 then `(u - 0.4) * 2^((z & 63) - 32)` with `u` the top 53 bits (`tests/common/mod.rs`, `gen`).
