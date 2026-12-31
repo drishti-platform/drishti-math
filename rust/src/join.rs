@@ -2,7 +2,7 @@
  * Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved.
  * Drishti Math. Proprietary: see the LICENSE file at the root of this repository.
  */
-//! Joins of two tables (AN-J): index pairs, never values. The caller gathers the columns it wants by the pairs.
+//! Joins of two tables: index pairs, never values. The caller gathers the columns it wants by the pairs.
 //!
 //! **Twin:** `Tables.join` and `Tables.joinAsof` of the math-frame Java engine (`JavaFrameEngine`, keys of `Keys.normal`).
 //!

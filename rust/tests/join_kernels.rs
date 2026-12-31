@@ -2,13 +2,12 @@
  * Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved.
  * Drishti Math. Proprietary: see the LICENSE file at the root of this repository.
  */
-//! The join kernels (AN-J) against a plain nested-loop restatement of the Java `Tables.join` / `Tables.joinAsof` (math-frame), on
+//! The join kernels against a plain nested-loop restatement of the Java `Tables.join` / `Tables.joinAsof` (math-frame), on
 //! generated tables: lengths 0, 1, 2, 127 to 129, 257 and 1 000; duplicate keys; missing rows; NaN, `±0.0` and infinite `f64` keys;
 //! `u32`, `i64` and composite keys. `hash_join` and `merge_join` must give the same pairs as the restatement, pair for pair.
 //!
-//! **Waiting for the Java twin vectors (no JVM in this lane):** `join_pairs_equal_the_java_twin_vectors` reads
-//! `vectors/join/join.bits.jsonl`, pinned by `vectors/join/SHA256SUMS`, both written by `JoinVectorsGen` (math-frame test scope)
-//! from `JavaFrameEngine`, and is ignored until they exist. Everything else here runs now.
+//! **The Java twin vectors:** `join_pairs_equal_the_java_twin_vectors` reads `vectors/join/join.bits.jsonl`, pinned by
+//! `vectors/join/SHA256SUMS`, both written by `JoinVectorsGen` (math-frame test scope) from `JavaFrameEngine`.
 
 mod common;
 
@@ -367,7 +366,6 @@ fn on_values(t: &TwinOn) -> OnValues<'_> {
 }
 
 #[test]
-#[ignore = "needs rust/vectors/join/join.bits.jsonl from the Java twin (JoinVectorsGen in math-frame test scope, a JVM run); no JVM in this lane"]
 fn join_pairs_equal_the_java_twin_vectors() {
     let dir = kernel_dir().join("join");
     let sums = std::fs::read_to_string(dir.join("SHA256SUMS")).expect("vectors/join/SHA256SUMS");

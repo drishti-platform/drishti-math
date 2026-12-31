@@ -24,3 +24,7 @@ The analytics kernel vectors live in `kernel/` with their own `SHA256SUMS`. Unli
 repository: `KernelVectors` in the test sources of `math-core`, run by `KernelVectorsTest`, which fails when a committed file differs
 from what the Java functions write today. Each row names its source: the Java function, or the stated definition where the kernel goes
 past its Java twin (missing values, masks, descending orders, several keys, dense ranks, partitions, partial windows).
+
+The join vectors live in `join/` with their own `SHA256SUMS`: `join.bits.jsonl`, written by `JoinVectorsGen` in the test sources of
+`math-frame` from `JavaFrameEngine` (`LazyFrame.join`, `joinAsof`, `joinAsofWithin`): the pairs, the as-of matches and Java's refusal
+words, compared exactly by `tests/join_kernels.rs`. The generator is deterministic (a fixed SplitMix64 stream): two runs give one file.

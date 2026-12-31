@@ -17,7 +17,7 @@ import java.util.HexFormat;
 import java.util.List;
 
 /**
- * Writes {@code rust/vectors/join/join.bits.jsonl} and its {@code SHA256SUMS}: the Java twin of the Rust join kernels (AN-J), from
+ * Writes {@code rust/vectors/join/join.bits.jsonl} and its {@code SHA256SUMS}: the Java twin of the Rust join kernels, from
  * {@link LazyFrame#join}, {@link LazyFrame#joinAsof} and {@link LazyFrame#joinAsofWithin} run on {@link JavaFrameEngine}. Not a test
  * (no JUnit, never run by the build); run by hand after {@code test-compile}:
  *
