@@ -16,6 +16,7 @@ use drishti_math_kernel::column::{Column, Ints, Keys, Mask};
 use drishti_math_kernel::filter::{self, Cmp};
 use drishti_math_kernel::group::{group_agg, group_pivot, Agg};
 use drishti_math_kernel::histogram::histogram;
+use drishti_math_kernel::join::{asof_join, hash_join, JoinHow, JoinKey, OnValues, MAX_JOIN_PAIRS};
 use drishti_math_kernel::keys::{key_combine, key_compact};
 use drishti_math_kernel::moments::{minmax, moments};
 use drishti_math_kernel::order::{argsort, gather_f64, gather_i64, gather_u32, rank, topk, KeyValues, RankMethod, SortKey};
@@ -528,6 +529,69 @@ fn f_rank(a: &[Item<'_>]) -> Answer {
     present_out(v, &p)
 }
 
+/// The key columns of one join side: `kinds` (1 f64, 2 i64, 3 u32, one per key; empty = none, for an as-of join without `by`), then
+/// four slots of (f64[], i64[], u32[]) from `start`; key s reads the array of its kind in slot s.
+fn join_side<'a>(a: &[Item<'a>], kinds: &Item<'a>, start: usize, side: &str) -> Result<Vec<JoinKey<'a>>, Refusal> {
+    let kinds = codes(kinds, "kinds")?;
+    if kinds.len() > 4 {
+        return Err(domain(format!(
+            "a join takes 1 to 4 key columns a side: {} on the {side}",
+            kinds.len()
+        )));
+    }
+    let mut out = room(kinds.len())?;
+    for (s, &kind) in kinds.iter().enumerate() {
+        let slot = &a[start + 3 * s..start + 3 + 3 * s];
+        out.push(match kind {
+            1 => JoinKey::F64(col(&slot[0])?),
+            2 => JoinKey::I64(ints(&slot[1])?),
+            3 => JoinKey::U32(keys(&slot[2])?),
+            k => {
+                return Err(domain(format!(
+                    "the kind of key {s} on the {side} must be 1 (f64), 2 (i64) or 3 (u32): {k}"
+                )))
+            }
+        });
+    }
+    Ok(out)
+}
+
+/// An equi-join as index pairs: `how` 0 inner, 1 left; `max_pairs` 0 = the kernel's ceiling (2^26). The hash path moves to the
+/// sort-merge path by itself when crafted keys crowd it (same pairs).
+fn f_join_pairs(a: &[Item<'_>]) -> Answer {
+    let how = choice(&[JoinHow::Inner, JoinHow::Left], integer(&a[0])?, "how (inner, left)")?;
+    let cap = match size(integer(&a[1])?, "max_pairs")? {
+        0 => MAX_JOIN_PAIRS,
+        n => n,
+    };
+    let left = join_side(a, &a[2], 4, "left")?;
+    let right = join_side(a, &a[3], 16, "right")?;
+    let p = hash_join(&left, &right, how, cap).map_err(refusal)?;
+    Ok(vec![Out::U32(p.left), Out::U32(p.right), bools(&p.right_present)?])
+}
+
+fn on_values<'a>(kind: i64, f: &Item<'a>, i: &Item<'a>, side: &str) -> Result<OnValues<'a>, Refusal> {
+    match kind {
+        1 => Ok(OnValues::F64(col(f)?)),
+        2 => Ok(OnValues::I64(ints(i)?)),
+        k => Err(domain(format!("the kind of the on column on the {side} must be 1 (f64) or 2 (i64): {k}"))),
+    }
+}
+
+/// The name the as-of words give the `on` column: the file never sees text, so the caller puts the column's own name in place of
+/// `'on'` in a refusal.
+pub const ASOF_ON_NAME: &str = "on";
+
+/// An as-of join: for each left row the matched right row (`present` false where none); a tolerance of +infinity is none.
+fn f_join_asof(a: &[Item<'_>]) -> Answer {
+    let left_on = on_values(integer(&a[0])?, &a[1], &a[2], "left")?;
+    let right_on = on_values(integer(&a[3])?, &a[4], &a[5], "right")?;
+    let left = join_side(a, &a[7], 9, "left")?;
+    let right = join_side(a, &a[8], 21, "right")?;
+    let m = asof_join(left_on, right_on, &left, &right, number(&a[6])?, ASOF_ON_NAME).map_err(refusal)?;
+    Ok(vec![Out::U32(m.right), bools(&m.present)?])
+}
+
 const fn fun(
     name: &'static str,
     ins: &'static [(&'static str, Type)],
@@ -567,12 +631,49 @@ const TOPK_INS: [(&str, Type); 16] = {
     t
 };
 
+/// The inputs of a join function: `lead`, then the four key slots of (f64[], i64[], u32[]) of the left side and of the right side.
+const fn key_slots<const L: usize, const N: usize>(lead: [(&'static str, Type); L]) -> [(&'static str, Type); N] {
+    const NAMES: [&str; 24] = [
+        "lf0", "li0", "lu0", "lf1", "li1", "lu1", "lf2", "li2", "lu2", "lf3", "li3", "lu3", "rf0", "ri0", "ru0", "rf1", "ri1", "ru1",
+        "rf2", "ri2", "ru2", "rf3", "ri3", "ru3",
+    ];
+    assert!(N == L + 24);
+    let mut t = [("", Integer); N];
+    let mut i = 0;
+    while i < L {
+        t[i] = lead[i];
+        i += 1;
+    }
+    let kinds = [F64, I64, U32];
+    let mut s = 0;
+    while s < 24 {
+        t[L + s] = (NAMES[s], kinds[s % 3]);
+        s += 1;
+    }
+    t
+}
+
+const JOIN_INS: [(&str, Type); 28] =
+    key_slots([("how", Integer), ("max_pairs", Integer), ("left_kinds", U32), ("right_kinds", U32)]);
+
+const ASOF_INS: [(&str, Type); 33] = key_slots([
+    ("left_on_kind", Integer),
+    ("left_on_f", F64),
+    ("left_on_i", I64),
+    ("right_on_kind", Integer),
+    ("right_on_f", F64),
+    ("right_on_i", I64),
+    ("tolerance", Number),
+    ("left_kinds", U32),
+    ("right_kinds", U32),
+]);
+
 const PRESENT: &[(&str, Type)] = &[("values", F64), ("present", Bool)];
 const MASK: &[(&str, Type)] = &[("mask", Bool)];
 
-/// The function table in the order of FD-2b section 4 (the index is the function number of `dr_call`; fixed for ABI 1 from the
+/// The function table: the analytics functions, then the joins (the index is the function number of `dr_call`; fixed for ABI 1 from the
 /// first release).
-pub static TABLE: [Function; 36] = [
+pub static TABLE: [Function; 38] = [
     fun(
         "mask_compare",
         &[("x", F64), ("op", Integer), ("value", Number)],
@@ -755,6 +856,13 @@ pub static TABLE: [Function; 36] = [
         PRESENT,
         f_rank,
     ),
+    fun(
+        "join_pairs",
+        &JOIN_INS,
+        &[("left", U32), ("right", U32), ("present", Bool)],
+        f_join_pairs,
+    ),
+    fun("join_asof", &ASOF_INS, &[("right", U32), ("present", Bool)], f_join_asof),
 ];
 
 /// The `drishti.abi` section: equal to `abi_json("drishti-math-kernel", version, &TABLE)` (a native test checks it).
@@ -795,7 +903,9 @@ pub const ABI_JSON: &str = concat!(
     "{\"name\":\"cumulate\",\"in\":[{\"name\":\"x\",\"type\":\"f64[]\"},{\"name\":\"op\",\"type\":\"integer\"},{\"name\":\"partition\",\"type\":\"u32[]\"},{\"name\":\"order\",\"type\":\"u32[]\"}],\"out\":[{\"name\":\"values\",\"type\":\"f64[]\"},{\"name\":\"present\",\"type\":\"bool[]\"}]},",
     "{\"name\":\"rolling\",\"in\":[{\"name\":\"x\",\"type\":\"f64[]\"},{\"name\":\"window\",\"type\":\"integer\"},{\"name\":\"op\",\"type\":\"integer\"},{\"name\":\"partition\",\"type\":\"u32[]\"},{\"name\":\"order\",\"type\":\"u32[]\"}],\"out\":[{\"name\":\"values\",\"type\":\"f64[]\"},{\"name\":\"present\",\"type\":\"bool[]\"}]},",
     "{\"name\":\"lag_diff\",\"in\":[{\"name\":\"x\",\"type\":\"f64[]\"},{\"name\":\"lag\",\"type\":\"integer\"},{\"name\":\"diff\",\"type\":\"boolean\"},{\"name\":\"partition\",\"type\":\"u32[]\"},{\"name\":\"order\",\"type\":\"u32[]\"}],\"out\":[{\"name\":\"values\",\"type\":\"f64[]\"},{\"name\":\"present\",\"type\":\"bool[]\"}]},",
-    "{\"name\":\"rank\",\"in\":[{\"name\":\"x\",\"type\":\"f64[]\"},{\"name\":\"descending\",\"type\":\"boolean\"},{\"name\":\"method\",\"type\":\"integer\"},{\"name\":\"partition\",\"type\":\"u32[]\"}],\"out\":[{\"name\":\"values\",\"type\":\"f64[]\"},{\"name\":\"present\",\"type\":\"bool[]\"}]}",
+    "{\"name\":\"rank\",\"in\":[{\"name\":\"x\",\"type\":\"f64[]\"},{\"name\":\"descending\",\"type\":\"boolean\"},{\"name\":\"method\",\"type\":\"integer\"},{\"name\":\"partition\",\"type\":\"u32[]\"}],\"out\":[{\"name\":\"values\",\"type\":\"f64[]\"},{\"name\":\"present\",\"type\":\"bool[]\"}]},",
+    "{\"name\":\"join_pairs\",\"in\":[{\"name\":\"how\",\"type\":\"integer\"},{\"name\":\"max_pairs\",\"type\":\"integer\"},{\"name\":\"left_kinds\",\"type\":\"u32[]\"},{\"name\":\"right_kinds\",\"type\":\"u32[]\"},{\"name\":\"lf0\",\"type\":\"f64[]\"},{\"name\":\"li0\",\"type\":\"i64[]\"},{\"name\":\"lu0\",\"type\":\"u32[]\"},{\"name\":\"lf1\",\"type\":\"f64[]\"},{\"name\":\"li1\",\"type\":\"i64[]\"},{\"name\":\"lu1\",\"type\":\"u32[]\"},{\"name\":\"lf2\",\"type\":\"f64[]\"},{\"name\":\"li2\",\"type\":\"i64[]\"},{\"name\":\"lu2\",\"type\":\"u32[]\"},{\"name\":\"lf3\",\"type\":\"f64[]\"},{\"name\":\"li3\",\"type\":\"i64[]\"},{\"name\":\"lu3\",\"type\":\"u32[]\"},{\"name\":\"rf0\",\"type\":\"f64[]\"},{\"name\":\"ri0\",\"type\":\"i64[]\"},{\"name\":\"ru0\",\"type\":\"u32[]\"},{\"name\":\"rf1\",\"type\":\"f64[]\"},{\"name\":\"ri1\",\"type\":\"i64[]\"},{\"name\":\"ru1\",\"type\":\"u32[]\"},{\"name\":\"rf2\",\"type\":\"f64[]\"},{\"name\":\"ri2\",\"type\":\"i64[]\"},{\"name\":\"ru2\",\"type\":\"u32[]\"},{\"name\":\"rf3\",\"type\":\"f64[]\"},{\"name\":\"ri3\",\"type\":\"i64[]\"},{\"name\":\"ru3\",\"type\":\"u32[]\"}],\"out\":[{\"name\":\"left\",\"type\":\"u32[]\"},{\"name\":\"right\",\"type\":\"u32[]\"},{\"name\":\"present\",\"type\":\"bool[]\"}]},",
+    "{\"name\":\"join_asof\",\"in\":[{\"name\":\"left_on_kind\",\"type\":\"integer\"},{\"name\":\"left_on_f\",\"type\":\"f64[]\"},{\"name\":\"left_on_i\",\"type\":\"i64[]\"},{\"name\":\"right_on_kind\",\"type\":\"integer\"},{\"name\":\"right_on_f\",\"type\":\"f64[]\"},{\"name\":\"right_on_i\",\"type\":\"i64[]\"},{\"name\":\"tolerance\",\"type\":\"number\"},{\"name\":\"left_kinds\",\"type\":\"u32[]\"},{\"name\":\"right_kinds\",\"type\":\"u32[]\"},{\"name\":\"lf0\",\"type\":\"f64[]\"},{\"name\":\"li0\",\"type\":\"i64[]\"},{\"name\":\"lu0\",\"type\":\"u32[]\"},{\"name\":\"lf1\",\"type\":\"f64[]\"},{\"name\":\"li1\",\"type\":\"i64[]\"},{\"name\":\"lu1\",\"type\":\"u32[]\"},{\"name\":\"lf2\",\"type\":\"f64[]\"},{\"name\":\"li2\",\"type\":\"i64[]\"},{\"name\":\"lu2\",\"type\":\"u32[]\"},{\"name\":\"lf3\",\"type\":\"f64[]\"},{\"name\":\"li3\",\"type\":\"i64[]\"},{\"name\":\"lu3\",\"type\":\"u32[]\"},{\"name\":\"rf0\",\"type\":\"f64[]\"},{\"name\":\"ri0\",\"type\":\"i64[]\"},{\"name\":\"ru0\",\"type\":\"u32[]\"},{\"name\":\"rf1\",\"type\":\"f64[]\"},{\"name\":\"ri1\",\"type\":\"i64[]\"},{\"name\":\"ru1\",\"type\":\"u32[]\"},{\"name\":\"rf2\",\"type\":\"f64[]\"},{\"name\":\"ri2\",\"type\":\"i64[]\"},{\"name\":\"ru2\",\"type\":\"u32[]\"},{\"name\":\"rf3\",\"type\":\"f64[]\"},{\"name\":\"ri3\",\"type\":\"i64[]\"},{\"name\":\"ru3\",\"type\":\"u32[]\"}],\"out\":[{\"name\":\"right\",\"type\":\"u32[]\"},{\"name\":\"present\",\"type\":\"bool[]\"}]}",
     "]}"
 );
 

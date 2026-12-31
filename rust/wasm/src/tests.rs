@@ -330,3 +330,139 @@ fn codes_that_may_not_be_missing_are_refused() {
         STATUS_OK
     );
 }
+
+/// The 24 key slots of a join (left then right): each side's keys go into the array of their kind in slot s.
+fn join_slots(left: &[Value], right: &[Value]) -> Vec<Value> {
+    let mut a = Vec::new();
+    for side in [left, right] {
+        for s in 0..4 {
+            let mut slot = [f64v(&[]), Value::I64(vec![], None), u32v(&[])];
+            if let Some(v) = side.get(s) {
+                let at = match v {
+                    Value::F64(..) => 0,
+                    Value::I64(..) => 1,
+                    _ => 2,
+                };
+                slot[at] = v.clone();
+            }
+            a.extend(slot);
+        }
+    }
+    a
+}
+
+fn kinds_of(keys: &[Value]) -> Value {
+    u32v(&keys
+        .iter()
+        .map(|v| match v {
+            Value::F64(..) => 1,
+            Value::I64(..) => 2,
+            _ => 3,
+        })
+        .collect::<Vec<_>>())
+}
+
+fn join_args(how: i64, cap: i64, left: &[Value], right: &[Value]) -> Vec<Value> {
+    let mut a = vec![Value::Integer(how), Value::Integer(cap), kinds_of(left), kinds_of(right)];
+    a.extend(join_slots(left, right));
+    a
+}
+
+fn asof_args(left_on: Value, right_on: Value, tolerance: f64, left: &[Value], right: &[Value]) -> Vec<Value> {
+    let on = |v: Value| match v {
+        Value::I64(..) => vec![Value::Integer(2), f64v(&[]), v],
+        _ => vec![Value::Integer(1), v, Value::I64(vec![], None)],
+    };
+    let mut a = on(left_on);
+    a.extend(on(right_on));
+    a.push(Value::Number(tolerance));
+    a.push(kinds_of(left));
+    a.push(kinds_of(right));
+    a.extend(join_slots(left, right));
+    a
+}
+
+#[test]
+fn joins_answer_the_kernel_pairs() {
+    use drishti_math_kernel::column::Keys;
+    // u32 codes with a missing left key (row 3): inner and left, against the kernel itself
+    let lk = Value::U32(vec![1, 2, 2, 7, 1], Some(vec![0b10111]));
+    let rk = u32v(&[2, 1, 2, 9]);
+    let v = ok("join_pairs", &join_args(0, 0, &[lk.clone()], &[rk.clone()]));
+    let lkeys = [1u32, 2, 2, 7, 1];
+    let want = hash_join(
+        &[JoinKey::U32(Keys::new(&lkeys, Some(&[0b10111])).unwrap())],
+        &[JoinKey::U32(Keys::new(&[2, 1, 2, 9], None).unwrap())],
+        JoinHow::Inner,
+        MAX_JOIN_PAIRS,
+    )
+    .unwrap();
+    assert_eq!(v[0], u32v(&want.left));
+    assert_eq!(v[1], u32v(&want.right));
+    assert_eq!(v[0], u32v(&[0, 1, 1, 2, 2, 4]));
+    assert_eq!(v[1], u32v(&[1, 0, 2, 0, 2, 1]));
+    assert_eq!(v[2], boolv(&[1; 6]));
+    let v = ok("join_pairs", &join_args(1, 0, &[lk.clone()], &[rk.clone()]));
+    assert_eq!(v[0], u32v(&[0, 1, 1, 2, 2, 3, 4]));
+    assert_eq!(v[2], boolv(&[1, 1, 1, 1, 1, 0, 1]));
+    // two keys of other kinds: f64 (-0.0 equals 0.0) and i64
+    let v = ok(
+        "join_pairs",
+        &join_args(
+            0,
+            0,
+            &[f64v(&[0.0, 1.5]), Value::I64(vec![5, 6], None)],
+            &[f64v(&[1.5, -0.0]), Value::I64(vec![6, 5], None)],
+        ),
+    );
+    assert_eq!((&v[0], &v[1]), (&u32v(&[0, 1]), &u32v(&[1, 0])));
+    // the cap: counted before anything is written, refused in words
+    let r = call("join_pairs", &join_args(0, 2, &[lk.clone()], &[rk.clone()]));
+    assert_eq!((r.status, r.message.as_str()), (STATUS_DOMAIN, "the join gives 6 pairs, above the cap of 2"));
+    // the kernel's words for keys of two kinds; the wrapper's for a fifth key and a wrong how
+    let r = call("join_pairs", &join_args(0, 0, &[lk.clone()], &[f64v(&[1.0])]));
+    assert_eq!(r.message, "key column 0 is u32 on the left and f64 on the right");
+    let mut a = join_args(0, 0, &[lk.clone()], &[rk.clone()]);
+    a[2] = u32v(&[3, 3, 3, 3, 3]);
+    assert_eq!(call("join_pairs", &a).message, "a join takes 1 to 4 key columns a side: 5 on the left");
+    assert_eq!(call("join_pairs", &join_args(2, 0, &[lk], &[rk])).message, "how (inner, left) must be 0 to 1: 2");
+}
+
+#[test]
+fn as_of_joins_answer_one_entry_a_left_row() {
+    // by a u32 key; i64 times; tolerance 5
+    let v = ok(
+        "join_asof",
+        &asof_args(
+            Value::I64(vec![10, 20, 30, 40], None),
+            Value::I64(vec![8, 12, 19, 39], None),
+            5.0,
+            &[u32v(&[0, 1, 0, 1])],
+            &[u32v(&[0, 0, 1, 0])],
+        ),
+    );
+    // row 0 (key 0, t 10) -> right 0 (t 8); row 1 (key 1, t 20) -> right 2 (t 19); row 2 (key 0, t 30) -> right 1 (t 12) is 18 away;
+    // row 3 (key 1, t 40) -> right 2 (t 19) is 21 away
+    assert_eq!(v[0], u32v(&[0, 2, 0, 0]));
+    assert_eq!(v[1], boolv(&[1, 1, 0, 0]));
+    // no by keys, f64 times, no tolerance
+    let v = ok(
+        "join_asof",
+        &asof_args(f64v(&[1.0, 2.5, 9.0]), f64v(&[2.0, 3.0]), f64::INFINITY, &[], &[]),
+    );
+    assert_eq!((&v[0], &v[1]), (&u32v(&[0, 0, 1]), &boolv(&[0, 1, 1])));
+    // Java's words, with the on column named 'on' for the caller to replace
+    let r = call(
+        "join_asof",
+        &asof_args(f64v(&[2.0, 1.0]), f64v(&[1.0]), f64::INFINITY, &[], &[]),
+    );
+    assert_eq!(
+        (r.status, r.message.as_str()),
+        (STATUS_DOMAIN, "join_asof needs the left side sorted ascending by 'on' (row 1 is lower than the row before)")
+    );
+    let r = call(
+        "join_asof",
+        &asof_args(f64v(&[1.0]), Value::I64(vec![1], None), f64::INFINITY, &[], &[]),
+    );
+    assert_eq!(r.message, "join_asof 'on' column 'on' must be a number of the same type on both sides");
+}

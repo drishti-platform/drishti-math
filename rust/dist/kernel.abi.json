@@ -1006,6 +1006,284 @@
      "type": "bool[]"
     }
    ]
+  },
+  {
+   "name": "join_pairs",
+   "in": [
+    {
+     "name": "how",
+     "type": "integer"
+    },
+    {
+     "name": "max_pairs",
+     "type": "integer"
+    },
+    {
+     "name": "left_kinds",
+     "type": "u32[]"
+    },
+    {
+     "name": "right_kinds",
+     "type": "u32[]"
+    },
+    {
+     "name": "lf0",
+     "type": "f64[]"
+    },
+    {
+     "name": "li0",
+     "type": "i64[]"
+    },
+    {
+     "name": "lu0",
+     "type": "u32[]"
+    },
+    {
+     "name": "lf1",
+     "type": "f64[]"
+    },
+    {
+     "name": "li1",
+     "type": "i64[]"
+    },
+    {
+     "name": "lu1",
+     "type": "u32[]"
+    },
+    {
+     "name": "lf2",
+     "type": "f64[]"
+    },
+    {
+     "name": "li2",
+     "type": "i64[]"
+    },
+    {
+     "name": "lu2",
+     "type": "u32[]"
+    },
+    {
+     "name": "lf3",
+     "type": "f64[]"
+    },
+    {
+     "name": "li3",
+     "type": "i64[]"
+    },
+    {
+     "name": "lu3",
+     "type": "u32[]"
+    },
+    {
+     "name": "rf0",
+     "type": "f64[]"
+    },
+    {
+     "name": "ri0",
+     "type": "i64[]"
+    },
+    {
+     "name": "ru0",
+     "type": "u32[]"
+    },
+    {
+     "name": "rf1",
+     "type": "f64[]"
+    },
+    {
+     "name": "ri1",
+     "type": "i64[]"
+    },
+    {
+     "name": "ru1",
+     "type": "u32[]"
+    },
+    {
+     "name": "rf2",
+     "type": "f64[]"
+    },
+    {
+     "name": "ri2",
+     "type": "i64[]"
+    },
+    {
+     "name": "ru2",
+     "type": "u32[]"
+    },
+    {
+     "name": "rf3",
+     "type": "f64[]"
+    },
+    {
+     "name": "ri3",
+     "type": "i64[]"
+    },
+    {
+     "name": "ru3",
+     "type": "u32[]"
+    }
+   ],
+   "out": [
+    {
+     "name": "left",
+     "type": "u32[]"
+    },
+    {
+     "name": "right",
+     "type": "u32[]"
+    },
+    {
+     "name": "present",
+     "type": "bool[]"
+    }
+   ]
+  },
+  {
+   "name": "join_asof",
+   "in": [
+    {
+     "name": "left_on_kind",
+     "type": "integer"
+    },
+    {
+     "name": "left_on_f",
+     "type": "f64[]"
+    },
+    {
+     "name": "left_on_i",
+     "type": "i64[]"
+    },
+    {
+     "name": "right_on_kind",
+     "type": "integer"
+    },
+    {
+     "name": "right_on_f",
+     "type": "f64[]"
+    },
+    {
+     "name": "right_on_i",
+     "type": "i64[]"
+    },
+    {
+     "name": "tolerance",
+     "type": "number"
+    },
+    {
+     "name": "left_kinds",
+     "type": "u32[]"
+    },
+    {
+     "name": "right_kinds",
+     "type": "u32[]"
+    },
+    {
+     "name": "lf0",
+     "type": "f64[]"
+    },
+    {
+     "name": "li0",
+     "type": "i64[]"
+    },
+    {
+     "name": "lu0",
+     "type": "u32[]"
+    },
+    {
+     "name": "lf1",
+     "type": "f64[]"
+    },
+    {
+     "name": "li1",
+     "type": "i64[]"
+    },
+    {
+     "name": "lu1",
+     "type": "u32[]"
+    },
+    {
+     "name": "lf2",
+     "type": "f64[]"
+    },
+    {
+     "name": "li2",
+     "type": "i64[]"
+    },
+    {
+     "name": "lu2",
+     "type": "u32[]"
+    },
+    {
+     "name": "lf3",
+     "type": "f64[]"
+    },
+    {
+     "name": "li3",
+     "type": "i64[]"
+    },
+    {
+     "name": "lu3",
+     "type": "u32[]"
+    },
+    {
+     "name": "rf0",
+     "type": "f64[]"
+    },
+    {
+     "name": "ri0",
+     "type": "i64[]"
+    },
+    {
+     "name": "ru0",
+     "type": "u32[]"
+    },
+    {
+     "name": "rf1",
+     "type": "f64[]"
+    },
+    {
+     "name": "ri1",
+     "type": "i64[]"
+    },
+    {
+     "name": "ru1",
+     "type": "u32[]"
+    },
+    {
+     "name": "rf2",
+     "type": "f64[]"
+    },
+    {
+     "name": "ri2",
+     "type": "i64[]"
+    },
+    {
+     "name": "ru2",
+     "type": "u32[]"
+    },
+    {
+     "name": "rf3",
+     "type": "f64[]"
+    },
+    {
+     "name": "ri3",
+     "type": "i64[]"
+    },
+    {
+     "name": "ru3",
+     "type": "u32[]"
+    }
+   ],
+   "out": [
+    {
+     "name": "right",
+     "type": "u32[]"
+    },
+    {
+     "name": "present",
+     "type": "bool[]"
+    }
+   ]
   }
  ]
 }

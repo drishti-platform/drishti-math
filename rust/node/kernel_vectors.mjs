@@ -122,6 +122,21 @@ function anCases() {
     a.push({ values: mask });
     return a;
   };
+  // join key slots: [kind, column] per key (1 f64, 2 i64, 3 u32), left then right, each kind in its place of the slot
+  const slots = (keys) => {
+    const a = [];
+    for (let s = 0; s < 4; s++) {
+      const slot = [e, e, e];
+      if (keys[s]) slot[keys[s][0] - 1] = keys[s][1];
+      a.push(...slot);
+    }
+    return a;
+  };
+  const kindsOf = (keys) => ({ values: keys.map((k) => k[0]) });
+  const join = (how, cap, left, right) => [String(how), String(cap), kindsOf(left), kindsOf(right), ...slots(left), ...slots(right)];
+  // as-of: [on kind, on column] a side (1 f64, 2 i64), the tolerance as hex bits, then the by keys as for a join
+  const on = ([kind, column]) => (kind === '2' ? [kind, e, column] : [kind, column, e]);
+  const asof = (l, r, tolerance, left, right) => [...on(l), ...on(r), tolerance, kindsOf(left), kindsOf(right), ...slots(left), ...slots(right)];
   const codes = [1, 0, 2, 0, 1, 1, 2, 0];
   const out = [
     { fn: 'mask_present', args: [{ values: x, validity: xv }] },
@@ -155,7 +170,17 @@ function anCases() {
     { fn: 'lag_diff', args: [{ values: x, validity: xv }, '2', false, e, e] },
     { fn: 'rank', args: [{ values: H([10, 20, 10, 30, 20, 10]) }, false, '4', e] },
     { fn: 'rank', args: [{ values: x, validity: xv }, true, '2', { values: codes }] },
+    { fn: 'join_pairs', args: join(0, 0, [[3, { values: [1, 2, 2, 7, 1], validity: '17' }]], [[3, { values: [2, 1, 2, 9] }]]) },
+    { fn: 'join_pairs', args: join(1, 0, [[3, { values: [1, 2, 2, 7, 1], validity: '17' }]], [[3, { values: [2, 1, 2, 9] }]]) },
+    { fn: 'join_pairs', args: join(0, 0, [[1, { values: H([0, 1.5, Number.NaN]) }], [2, { values: ['5', '6', '7'] }]],
+      [[1, { values: H([1.5, -0, Number.NaN]) }], [2, { values: ['6', '5', '7'] }]]) },
+    { fn: 'join_asof', args: asof(['2', { values: ['10', '20', '30', '40'] }], ['2', { values: ['8', '12', '19', '39'] }], hex(5),
+      [[3, { values: [0, 1, 0, 1] }]], [[3, { values: [0, 0, 1, 0] }]]) },
+    { fn: 'join_asof', args: asof(['1', { values: H([1, 2.5, 9]) }], ['1', { values: H([2, 3]) }], hex(Infinity), [], []) },
     // refusals in words
+    { fn: 'join_pairs', args: join(0, 2, [[3, { values: [1, 2, 2, 7, 1], validity: '17' }]], [[3, { values: [2, 1, 2, 9] }]]) },
+    { fn: 'join_pairs', args: join(0, 0, [[3, { values: [1] }]], [[1, { values: H([1]) }]]) },
+    { fn: 'join_asof', args: asof(['1', { values: H([2, 1]) }], ['1', { values: H([1]) }], hex(Infinity), [], []) },
     { fn: 'argsort', args: order([5], 0, []) },
     { fn: 'rolling', args: [{ values: H([1, 2]) }, '3', '0', e, e] },
     { fn: 'key_combine', args: [{ values: [70000] }, { values: [70000] }, e, e, { values: [70000, 70000] }] },
