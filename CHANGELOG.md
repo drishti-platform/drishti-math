@@ -9,6 +9,9 @@ Entries are written per release; the work of the next release is listed first, u
   `cumulativeReturns`, `drawdown` (relative or absolute, with the peak and trough) and `resample` onto other times (`LINEAR` or `PREVIOUS`; NaN outside the observed span).
 - **Preview: histograms (`Moments.histogram`).** Equal-width bins over a given range or the values' own.
 - **Preview: integration (`quadrature.Quadrature`).** The composite Simpson rule and the adaptive Gauss-Kronrod 7-15 rule, with finite or infinite bounds.
+- **The browser kernel's analytics functions are checked against the Java library.** Moments, minmax, group aggregates, pivots,
+  block sums, orders, top-k, ranks, keys, gathers, running, rolling and lagged figures are compared bit for bit with vectors the Java
+  functions write; a test of `math-core` fails when those vectors and the Java functions disagree.
 - These functions may still change. They are tested against the same vectors as the browser maths of Drishti Elements.
 
 ## 0.3.1 (2026-12-30)

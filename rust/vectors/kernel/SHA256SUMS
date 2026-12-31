@@ -1,0 +1,8 @@
+# SHA-256 of the analytics kernel vector files (sha256sum format; lines starting with # are comments)
+76b8082b8576a60bba228e14f698086cf68ee84f33144a454b3abe8ae7debbb1  group.bits.jsonl
+e1b0d3b8954e81bd87ef00546cc999842970d74d112c76288a44904df6687e42  keys.jsonl
+113b35e697f52eac3f7cc1a48362f7d3d0664df76744294b275d6b5e71a3949e  moments.bits.jsonl
+d2baa0ca62e219bc67d5832222a2f94469aeed401d2853c8ed4ba57cf6a5a913  order.bits.jsonl
+75d326ae4dd881effdca98082d7bf42940ef11b0067f858eb3de4bb3fcb727c4  rank.bits.jsonl
+b4b430ed28a46401fb28ffe3b1ee0fd9918f672bb8a9ad0d74e9a49945d833cc  refusals.jsonl
+67107e2f242ad243c5dc7bbc50545b66d3bce0806490e0e6d726dcd285a32713  window.bits.jsonl

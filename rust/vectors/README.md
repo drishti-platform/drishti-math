@@ -19,3 +19,8 @@ then `(u - 0.4) * 2^((z & 63) - 32)` with `u` the top 53 bits (`tests/common/mod
 | `refusals.jsonl` (V8) | Java's words for the Java twins (quantile, dot); the stated words of the kernels with no Java twin | exact text |
 
 Bit files are never written or compared from the native target for functions that call a maths library (`age_weights` uses `powf`).
+
+The analytics kernel vectors live in `kernel/` with their own `SHA256SUMS`. Unlike the files above, their generator is in the
+repository: `KernelVectors` in the test sources of `math-core`, run by `KernelVectorsTest`, which fails when a committed file differs
+from what the Java functions write today. Each row names its source: the Java function, or the stated definition where the kernel goes
+past its Java twin (missing values, masks, descending orders, several keys, dense ranks, partitions, partial windows).

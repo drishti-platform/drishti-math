@@ -94,7 +94,10 @@ cargo test --offline -j 1 -- --test-threads=1
 | `rust/vectors/*.jsonl`, pinned by `rust/vectors/SHA256SUMS` | sums, dots, all nine quantile rules, histograms, group sums (`group_agg`), filter masks, position totals, bit for bit against the Java `Reduce`, `Quantiles` and `Moments`; refusal words (see `vectors/README.md`) |
 | `java/math-core/src/test/resources/tables/s7.jsonl` (read in place, never written) and `rust/vectors/s7-additions.jsonl` | tail quantile and means, weighted tails, age weights, tail split by position, against the numpy formulations of `tools/math_tables.py s7` (the tail kernels have no Java twin in drishti-math), 1e-12 relative |
 
-A missing or changed vector file fails the tests; nothing is skipped.
+A missing or changed vector file fails the tests; nothing is skipped. The analytics vectors are written by
+`java/math-core/src/test/java/com/ash/drishtiplatform/math/testsupport/KernelVectors.java` and guarded by `KernelVectorsTest`, which fails
+when the files differ from what the Java functions write; after a change of a Java function, write them again with
+`./mvnw -o -pl math-core test -Dtest=KernelVectorsTest -Dkernel.vectors.write=true` (in `java/`).
 
 ## Toolchain and build
 
