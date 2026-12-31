@@ -493,7 +493,11 @@ fn f_gather_u32(a: &[Item<'_>]) -> Answer {
 }
 
 fn f_matrix_group_sum(a: &[Item<'_>]) -> Answer {
-    let p = block(&a[0])?;
+    // a group sum of no scenarios is well defined (no totals), as in the Java function: only this kernel takes a width of 0
+    let Item::Matrix { values, rows, width } = a[0] else {
+        return Err(shape());
+    };
+    let p = Positions::from_block(values, rows, width).map_err(refusal)?;
     let groups = size(integer(&a[2])?, "groups")?;
     Ok(vec![Out::Matrix(
         p.group_sum(keys(&a[1])?, groups).map_err(refusal)?,

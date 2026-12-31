@@ -330,3 +330,9 @@ fn codes_that_may_not_be_missing_are_refused() {
         STATUS_OK
     );
 }
+
+#[test]
+fn a_group_sum_of_no_scenarios_is_empty() {
+    let v = ok("matrix_group_sum", &[Value::Matrix(vec![], 1, 0), u32v(&[1]), Value::Integer(2)]);
+    assert_eq!(v[0], Value::Matrix(vec![], 0, 0));
+}

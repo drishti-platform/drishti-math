@@ -12,6 +12,7 @@ Entries are written per release; the work of the next release is listed first, u
 - **The browser kernel's analytics functions are checked against the Java library.** Moments, minmax, group aggregates, pivots,
   block sums, orders, top-k, ranks, keys, gathers, running, rolling and lagged figures are compared bit for bit with vectors the Java
   functions write; a test of `math-core` fails when those vectors and the Java functions disagree.
+- **The browser kernel's group sum of a P&L block takes a block of no scenarios** and answers no totals, as the Java function does.
 - These functions may still change. They are tested against the same vectors as the browser maths of Drishti Elements.
 
 ## 0.3.1 (2026-12-30)
