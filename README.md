@@ -15,6 +15,12 @@ buffers the host owns** (heap arrays, direct and memory-mapped buffers), with pu
 behind the same functions (BLAS and LAPACK through OpenBLAS, with a switch back to Java). It takes numbers and returns numbers; it never takes a trade, an instrument or a payoff, and it has no Drishti
 dependency. It is not published to any registry: consumers build it from source.
 
+## Version 0.4.0
+
+Drishti Math 0.4.0 belongs to Drishti s15: the framework, the API, the platform engines and Drishti Risk of that release build on it. New, as previews that
+may still change: changes, cumulative figures, drawdown and resampling (`Series`), histograms and numerical integration. The browser kernel's
+analytics functions are checked bit for bit against the Java library, and its group sum takes a P&L block with no scenarios.
+
 ## What works today
 
 | Part | What |
@@ -30,7 +36,7 @@ dependency. It is not published to any registry: consumers build it from source.
 | Applied maths | interpolation of curves and surfaces on supplied nodes (linear, log-linear, natural and not-a-knot splines, monotone PCHIP, bilinear, bicubic); optimisation (Brent, Nelder-Mead, L-BFGS, Levenberg-Marquardt, linear and quadratic programs); simulation (factor draws, resampling, Brownian bridge, exact GBM and mean-reverting paths); numerical integration (`Quadrature`: Simpson and adaptive Gauss-Kronrod); quadratic forms (`QuadraticForms`: the root `sqrt(w' R w)`, Euler shares, the two-level form) |
 | Frames | `math-frame`: `Frame`, `Column` (float64 as a `Vec` view), `Expr`, a lazy plan (`LazyFrame`) that checks every step and writes as canonical JSON, and the Java frame engine (select, filter, with-columns, group-by, inner and left joins, as-of join, sort, concat, pivot, unpivot, rolling and cumulative windows); the parity fixture every frame engine must meet; `math-frame-polars`: a second frame engine that sends the canonical plan and Arrow IPC files to a Polars worker and maps the answer file back, so a frame larger than memory is answered in a bounded pool |
 | Native | `math-native-openblas`: BLAS and LAPACK through the bundled OpenBLAS behind guards, a canary and a live switch to Java; the Java kernels always serve when it cannot ([NATIVE.md](docs/NATIVE.md)) |
-| Previews (Java 25, not wired) | `math-native-ffm`: the same OpenBLAS over the foreign-function API, behind the same guards, only in mode `ffm`; `math-simd-vector`: float32 rows widened into float64 sums on the incubator Vector API, bit-equal to its scalar twin ([NATIVE.md](docs/NATIVE.md) sections 6 and 7). In `math-core`, returns, cumulative figures, drawdown, resampling, `Moments.histogram` and `Quadrature` are preview too: they may still change |
+| Previews (Java 25, not wired) | `math-native-ffm`: the same OpenBLAS over the foreign-function API, behind the same guards, only in mode `ffm`; `math-simd-vector`: float32 rows widened into float64 sums on the incubator Vector API, bit-equal to its scalar twin ([NATIVE.md](docs/NATIVE.md) sections 6 and 7). In `math-core`, `Series` (relative and log changes, cumulative figures, drawdown, resampling), `Moments.histogram` and `Quadrature` are preview too: they may still change |
 | Health | `DrishtiMath.health()`: UP, DEGRADED or DOWN with reasons in words |
 
 ## Layout
