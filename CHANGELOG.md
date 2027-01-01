@@ -3,7 +3,7 @@
 
 Entries are written per release; the work of the next release is listed first, under Unreleased.
 
-## 0.4.0 (unreleased)
+## 0.4.0 (2027-01-01)
 
 - **Preview: changes, cumulative figures, drawdown and resampling (`Series`).** `relativeChanges`, `logChanges`, `cumulativeSum` (compensated),
   `cumulativeReturns`, `drawdown` (relative or absolute, with the peak and trough) and `resample` onto other times (`LINEAR` or `PREVIOUS`; NaN outside the observed span).
